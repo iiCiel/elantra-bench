@@ -30,7 +30,7 @@ An interactive 3D model of Soliman's 2018 Hyundai Elantra SEL and its 2.0 L engi
 It is a single file with plain JS and no build step. three.js 0.160.0 is loaded through an import map from jsdelivr.
 
 - **Units:** 1 unit = 100 mm. The engine sits in the `engine` group, offset +0.8 in x. The car parts sit in the `car` group, in world coordinates.
-- **Directions:** +x is the passenger side, where the timing end and cylinder 1 are. +z is the front of the car. The front axle is at z = -1.05. The ground is at y = -3.4.
+- **Directions (authoring):** +x is the passenger side, where the timing end and cylinder 1 are (the world is mirrored for display, see Body). +z is the front of the car. The front axle is at z = -1.05. The ground is at y = -3.4.
 - **Data tables at the top:** `SYSTEMS`, `INFO` (the part cards), `DIAG` (symptoms), `JOBS` (steps with `out`/`in`/`focus` part ids), `SPECS`, `FLUIDS`, `SCHED`, and `SPOTS` (the dots on the bay photo).
 - **`part(id, name, system, opts, build)`** registers every part. Its options:
   - `ex` is the explode vector.
@@ -38,7 +38,9 @@ It is a single file with plain JS and no build step. three.js 0.160.0 is loaded 
   - `body` marks a body panel that follows the Solid / See-through / Off setting.
   - `car` marks a part that belongs to the car rather than the engine.
   - `real` is a material preset; `realColor` is the real-looking color.
-- **Body:** a lofted shell built from cross-sections (the tables `TOP`, `BELT`, `HW`, `GW`, `FLOOR`, `ROCK`, sampled with Catmull-Rom curves). Its faces are sorted into paint, glass, hood, trunk and the four doors. It matches the car's real length, width, wheelbase and tire size, but it is a generic sedan, not the factory shape. For the real look, load a body model (above).
+- **Body:** a lofted shell built from cross-sections (the tables `TOP`, `BELT`, `HW`, `GW`, `FLOOR`, `ROCK`, `CREASE`, `LOWC`). The profiles were traced from a scaled 1:25 four-view drawing of the 2017 Elantra (4569 x 1800 x 1435 mm, 2700 mm wheelbase). Lamps, grille, vents and the fuel door are drawn as outlines on "projectors" (`projector()`), which read the curved surface from one direction, so features sit on the real shell. It is a hand-built approximation of the 2017-18 shape, with no badges.
+- **Engine bay:** laid out against Soliman's top-down bay photo (`photos/06-bay-top.jpg`). The engine sits 17 cm toward the passenger side (`ENGX`); parts bolted to the body (battery, air box, radiator, reservoirs) use `fixed: true` so they stay put when the engine moves.
+- **Mirrored world:** the model was authored with +x toward the passenger side, then `world.scale.x = -1` puts the driver on the left with +z forward. Canvas textures are pre-flipped in `drawTex`.
 - **Rendering:** procedural studio lighting (PMREM), ACES tone mapping, soft shadows, GTAO ambient occlusion ("Quality: High/Fast" under More), and canvas-generated normal and roughness maps for paint flake, cast aluminium, rubber, fabric and so on.
 - **Loader code:** `useModel(name, arrayBuffer, flip)` and `removeModel()` near the end of the script; the loaders come from `three/addons/loaders/`.
 - **Test hooks:** `window.__bench` exposes state and helpers (`select`, `startJob`, `setTab`, `setView`, `setBody`, `setOpen`, `useModel`, `removeModel`, `model`) for tests.
@@ -59,7 +61,7 @@ It is a single file with plain JS and no build step. three.js 0.160.0 is loaded 
 
 - No torque values. The pages point to the factory service manual for every torque spec and sequence.
 - Every part number carries "confirm by VIN". Only add a part number after finding a source for it.
-- The built-in body stays a generic shape with no Hyundai logos or badges. A real Elantra body only comes in as a model Soliman bought or has a license for; don't commit a paid model to a public repo.
+- The built-in body has no Hyundai logos or badges. A real Elantra body only comes in as a model Soliman bought or has a license for; don't commit a paid model to a public repo.
 - Test before saying it works: run `node tests\smoke.cjs` and look at the screenshots.
 - Never post the page publicly. The claude.ai artifact is private to Soliman.
 
