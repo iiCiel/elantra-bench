@@ -1,0 +1,93 @@
+// Smoke test for the Elantra Engine Bench.
+// Serves this folder, opens index.html in headless Chromium, exercises the main features,
+// fails on any page error, and saves screenshots to .shots/ (git-ignored) to look at.
+// Usage (Windows PowerShell, from this folder): node build.mjs; node tests\smoke.cjs
+// Needs internet: three.js loads from cdn.jsdelivr.net.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PW = process.env.PLAYWRIGHT_PATH || 'C:/Users/solim/Documents/Internship Path/tools/intern/node_modules/playwright';
+const { chromium } = require(PW);
+
+const root = path.join(__dirname, '..');
+const shots = path.join(root, '.shots');
+fs.mkdirSync(shots, { recursive: true });
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
+const server = http.createServer((req, res) => {
+  const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
+  const file = path.join(root, rel);
+  if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/index.html`;
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const errors = [];
+  const checks = [];
+  const ok = (name, pass) => { checks.push(`${pass ? 'PASS' : 'FAIL'} ${name}`); if (!pass) errors.push(`check failed: ${name}`); };
+
+  async function open(width, height) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(`console: ${m.text()}`); });
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__bench, null, { timeout: 30000 });
+    await wait(4000);
+    return page;
+  }
+
+  // Desktop: whole car, hood open
+  let page = await open(1400, 860);
+  ok('starts on the whole car', await page.evaluate(() => window.__bench.S.view === 'car'));
+  ok('has 80+ parts', await page.evaluate(() => Object.keys(window.__bench.parts).length >= 80));
+  await page.screenshot({ path: path.join(shots, 'desktop-car.png') });
+
+  // Select a part from the list
+  await page.evaluate(() => window.__bench.select('brakesF', true));
+  await wait(1500);
+  ok('part card opens', (await page.textContent('#pane')).includes('Front brakes'));
+
+  // See-through body + a diagnose entry
+  await page.evaluate(() => window.__bench.setTab('diag'));
+  await page.click('[data-diag="brakenoise"]');
+  await wait(1500);
+  ok('diagnose highlights parts', await page.evaluate(() => window.__bench.S.focusSet && window.__bench.S.focusSet.has('brakesF')));
+  await page.screenshot({ path: path.join(shots, 'desktop-diagnose.png') });
+
+  // A job: tire rotation removes the wheels
+  await page.evaluate(() => window.__bench.startJob('rotate'));
+  await page.click('#jNext'); await page.click('#jNext');
+  await wait(2000);
+  ok('job removes wheels', await page.evaluate(() => window.__bench.parts.wheelsF.removeTo === 1));
+  await page.screenshot({ path: path.join(shots, 'desktop-job.png') });
+
+  // Engine view + explode
+  await page.evaluate(() => { window.__bench.setTab('part'); window.__bench.setView('engine'); window.__bench.S.explode = 1; });
+  await wait(2000);
+  ok('engine view', await page.evaluate(() => window.__bench.S.view === 'engine'));
+  await page.screenshot({ path: path.join(shots, 'desktop-engine-exploded.png') });
+  ok('no sideways scroll (desktop)', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.close();
+
+  // Phone
+  page = await open(390, 844);
+  ok('no sideways scroll (phone)', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: path.join(shots, 'phone-car.png') });
+  await page.close();
+
+  await browser.close();
+  server.close();
+  console.log(checks.join('\n'));
+  if (errors.length) { console.error(`\n${errors.length} problem(s):\n${errors.join('\n')}`); process.exit(1); }
+  console.log(`\nAll good. Screenshots in ${shots}`);
+})().catch((e) => { console.error(e); server.close(); process.exit(1); });
