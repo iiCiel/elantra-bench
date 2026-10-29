@@ -71,6 +71,20 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('job removes wheels', await page.evaluate(() => window.__bench.parts.wheelsF.removeTo === 1));
   await page.screenshot({ path: path.join(shots, 'desktop-job.png') });
 
+  // Body-model loader: a small OBJ box replaces the generic shell, then goes back
+  const fit = await page.evaluate(async () => {
+    const v = [[-0.9, 0, -2.3], [0.9, 0, -2.3], [0.9, 1.4, -2.3], [-0.9, 1.4, -2.3], [-0.9, 0, 2.3], [0.9, 0, 2.3], [0.9, 1.4, 2.3], [-0.9, 1.4, 2.3]];
+    const f = [[1, 2, 3, 4], [5, 8, 7, 6], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 8, 4], [4, 8, 5, 1]];
+    const txt = v.map((a) => 'v ' + a.join(' ')).join('\n') + '\n' + f.map((a) => 'f ' + a.join(' ')).join('\n');
+    await window.__bench.useModel('test-box.obj', new TextEncoder().encode(txt).buffer, false, false);
+    const w = window.__bench.model().wrap; w.updateMatrixWorld(true);
+    let z0 = Infinity, z1 = -Infinity; w.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); z0 = Math.min(z0, b.min.z); z1 = Math.max(z1, b.max.z); } });
+    return z1 - z0;
+  });
+  ok('body model loads at car length', Math.abs(fit - 45.7) < 0.5);
+  await page.evaluate(() => window.__bench.removeModel(true));
+  ok('body model removed', await page.evaluate(() => !window.__bench.model()));
+
   // Engine view + explode
   await page.evaluate(() => { window.__bench.setTab('part'); window.__bench.setView('engine'); window.__bench.S.explode = 1; });
   await wait(2000);

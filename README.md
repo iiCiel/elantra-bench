@@ -7,12 +7,13 @@ An interactive 3D model of Soliman's 2018 Hyundai Elantra SEL and its 2.0 L engi
 
 ## What it does
 
-- **Whole car / Engine views.** The body can be solid, see-through, or off. The hood and trunk open. The engine runs in slow motion: the pistons, crank, cams, valves and timing chain move in sync with the real 1-3-4-2 firing order, and a readout shows each cylinder's stroke.
-- **Parts tab.** 86 parts can be tapped in 3D or picked from a list. Each card has what the part does, its failure signs, service notes, difficulty, and part numbers where they were verified. A photo of his own engine bay has tappable dots that jump to each part.
+- **Whole car / Engine views.** The body can be solid, see-through, or off. The hood, trunk and doors open. The engine runs in slow motion: the pistons, crank, cams, valves and timing chain move in sync with the real 1-3-4-2 firing order, and a readout shows each cylinder's stroke.
+- **Parts tab.** 80+ parts can be tapped in 3D or picked from a list. Each card has what the part does, its failure signs, service notes, difficulty, and part numbers where they were verified. A photo of his own engine bay has tappable dots that jump to each part.
 - **Diagnose tab.** 22 symptoms and codes. Picking one makes the suspect parts glow in 3D, ranked most likely first.
 - **Jobs tab.** 12 step-by-step practice repairs. Parts come off and go back on in 3D in order: oil change, spark plugs, air filter, cabin filter, tire rotation, front brakes, thermostat, belt and water pump, valve cover gasket, CVVT valve, O2 sensors, timing chain.
 - **Specs tab.** Engine specs, fluids, part numbers, and a "what's due next" calculator from the odometer.
 - **Explode, X-ray, Color-code.** Pull everything apart, see through the engine shells, or color the parts by system.
+- **Your own body model (Specs tab → Body model).** Load a .glb, .gltf, .obj or .fbx of a 2017–2018 Elantra. It is turned upright, scaled to the real 4.57 m length, set on the wheels, and replaces the generic shell; the engine and chassis stay inside. It is saved in the browser (IndexedDB) and nothing is uploaded. "Flip front and back" fixes a model that loads backwards. A loaded model's hood and doors don't open, so the Hood button switches the body to see-through instead.
 
 ## Files
 
@@ -37,8 +38,10 @@ It is a single file with plain JS and no build step. three.js 0.160.0 is loaded 
   - `body` marks a body panel that follows the Solid / See-through / Off setting.
   - `car` marks a part that belongs to the car rather than the engine.
   - `real` is a material preset; `realColor` is the real-looking color.
-- **Body:** a lofted shell built from cross-sections (`section(z)`, the tables `TOP`, `BELT`, `WID`, `FLOOR`). Its faces are sorted into paint, glass, hood and trunk. It matches the car's real length, width, wheelbase and tire size. The styling is a simplified sedan, not a copy of the factory body.
-- **Test hooks:** `window.__bench` exposes state and helpers (`select`, `startJob`, `setTab`, `setView`, `setBody`) for tests.
+- **Body:** a lofted shell built from cross-sections (the tables `TOP`, `BELT`, `HW`, `GW`, `FLOOR`, `ROCK`, sampled with Catmull-Rom curves). Its faces are sorted into paint, glass, hood, trunk and the four doors. It matches the car's real length, width, wheelbase and tire size, but it is a generic sedan, not the factory shape. For the real look, load a body model (above).
+- **Rendering:** procedural studio lighting (PMREM), ACES tone mapping, soft shadows, GTAO ambient occlusion ("Quality: High/Fast" under More), and canvas-generated normal and roughness maps for paint flake, cast aluminium, rubber, fabric and so on.
+- **Loader code:** `useModel(name, arrayBuffer, flip)` and `removeModel()` near the end of the script; the loaders come from `three/addons/loaders/`.
+- **Test hooks:** `window.__bench` exposes state and helpers (`select`, `startJob`, `setTab`, `setView`, `setBody`, `setOpen`, `useModel`, `removeModel`, `model`) for tests.
 
 ## Verified facts (sources in the Specs tab)
 
@@ -56,11 +59,13 @@ It is a single file with plain JS and no build step. three.js 0.160.0 is loaded 
 
 - No torque values. The pages point to the factory service manual for every torque spec and sequence.
 - Every part number carries "confirm by VIN". Only add a part number after finding a source for it.
-- The body stays a simplified shape with no Hyundai logos or badges.
+- The built-in body stays a generic shape with no Hyundai logos or badges. A real Elantra body only comes in as a model Soliman bought or has a license for; don't commit a paid model to a public repo.
 - Test before saying it works: run `node tests\smoke.cjs` and look at the screenshots.
 - Never post the page publicly. The claude.ai artifact is private to Soliman.
 
 ## Next
+
+- [ ] Get a licensed 2017–2018 Elantra model (for example the 2017 Elantra Limited on 3D CAD Browser, same body as the SEL; FBX/OBJ) and load it. Export as .glb from Blender if the FBX looks off.
 
 - [ ] Bring in a phone 3D scan (Polycam or Scaniverse, GLB) of his engine bay and line it up with the model.
 - [ ] Keep a service log in the page (mileage, what was done, receipts) so "what's due next" uses his real history.
