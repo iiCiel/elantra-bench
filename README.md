@@ -8,11 +8,12 @@ An interactive 3D model of Soliman's 2018 Hyundai Elantra SEL and its 2.0 L engi
 ## What it does
 
 - **Whole car / Engine views.** The body can be solid, see-through, or off. The hood, trunk and doors open. The engine runs in slow motion: the pistons, crank, cams, valves and timing chain move in sync with the real 1-3-4-2 firing order, and a readout shows each cylinder's stroke.
-- **Parts tab.** 80+ parts can be tapped in 3D or picked from a list. Each card has what the part does, its failure signs, service notes, difficulty, and part numbers where they were verified. A photo of his own engine bay has tappable dots that jump to each part.
-- **Diagnose tab.** 22 symptoms and codes. Picking one makes the suspect parts glow in 3D, ranked most likely first.
+- **Parts tab.** 93 parts can be tapped in 3D or picked from a list. Each card has what the part does, its failure signs, service notes, difficulty, and part numbers where they were verified. A photo of his own engine bay has tappable dots that jump to each part.
+- **Diagnose tab.** 80 symptoms in 13 groups: noises, shakes, brakes, steering and suspension, tires and wheels, under the car, engine running and starting, warning lights and codes, transmission, smells, leaks and smoke, electrical, A/C and heat. Search by words ("grinding", "smell") and filter by when it happens (cold start, braking, turning, over bumps...). Each entry has what you notice, a safe-to-drive rating, what to check first, ranked causes that glow in 3D, a test to narrow it down, and matching Hyundai TSB numbers where found. 26 noise entries have a synthesized example sound (WebAudio) to compare against. Part cards list the symptoms that point to them.
 - **Jobs tab.** 12 step-by-step practice repairs. Parts come off and go back on in 3D in order: oil change, spark plugs, air filter, cabin filter, tire rotation, front brakes, thermostat, belt and water pump, valve cover gasket, CVVT valve, O2 sensors, timing chain.
 - **Specs tab.** Engine specs, fluids, part numbers, and a "what's due next" calculator from the odometer.
 - **Explode, X-ray, Color-code.** Pull everything apart, see through the engine shells, or color the parts by system.
+- **Interior:** dark upper and grey lower dash with the silver trim line, 7" screen, cluster, console, grey cloth seats.
 - **Your own body model (Specs tab → Body model).** Load a .glb, .gltf, .obj or .fbx of a 2017–2018 Elantra. It is turned upright, scaled to the real 4.57 m length, set on the wheels, and replaces the generic shell; the engine and chassis stay inside. It is saved in the browser (IndexedDB) and nothing is uploaded. "Flip front and back" fixes a model that loads backwards. A loaded model's hood and doors don't open, so the Hood button switches the body to see-through instead.
 
 ## Files

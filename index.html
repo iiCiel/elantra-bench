@@ -171,6 +171,16 @@ a{color:var(--accent)}
   .hud{font-size:10px;padding:5px 7px}
   .st{min-width:66px}
 }
+.search{width:100%;box-sizing:border-box;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.fchip[aria-pressed="true"]{background:var(--fg);color:var(--surface);border-color:transparent}
+.safe{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;margin:2px 0 4px}
+.safe.ok{background:#e3f4e8;color:#1f6b3a}.safe.soon{background:#fdf0d9;color:#8a5a00}.safe.stop{background:#fbe1df;color:#a3261c}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 7px 1px 0;vertical-align:middle}
+.dot.ok{background:#3aa864}.dot.soon{background:#e0a020}.dot.stop{background:#d9453a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .safe.ok{background:#173d25;color:#8fdcaa}:root:not([data-theme="light"]) .safe.soon{background:#3d2e0e;color:#f0c26a}:root:not([data-theme="light"]) .safe.stop{background:#43191a;color:#f2a39b}}
+:root[data-theme="dark"] .safe.ok{background:#173d25;color:#8fdcaa}:root[data-theme="dark"] .safe.soon{background:#3d2e0e;color:#f0c26a}:root[data-theme="dark"] .safe.stop{background:#43191a;color:#f2a39b}
 </style>
 
 <div class="app">
@@ -347,7 +357,7 @@ const INFO = {
   struts:{what:'Front MacPherson struts: a coil spring around a shock absorber, mounted to the steering knuckle and the strut tower.',signs:'Bouncy ride, nose-diving when braking, clunk over bumps, oil on the shock body.',service:'Replace in pairs, then get an alignment.',diff:'advanced'},
   controlArms:{what:'Front lower control arms with ball joints and bushings. They locate the bottom of each knuckle.',signs:'Clunk over bumps, wandering steering, uneven tire wear.',service:'Ball joints and bushings come with a new arm. Alignment after.',diff:'moderate'},
   subframe:{what:'Front subframe (crossmember). Carries the control arms and the steering rack, and supports the engine and transmission from below.',signs:'Rust on its welds; clunks if the mounting bolts loosen.',service:'Rarely serviced. Inspect for rust.',diff:'advanced'},
-  steering:{what:'Rack-and-pinion steering with electric power assist, tie rods to each knuckle, and the column to the wheel.',signs:'Play in the wheel, clunk when turning, heavy steering (assist fault light).',service:'Inner and outer tie rods are common wear parts. Alignment after replacing them.',diff:'moderate'},
+  steering:{what:'Rack-and-pinion steering. The electric power-assist motor (MDPS) sits on the steering column under the dash, so there is no power steering fluid.',signs:'Knock or clunk felt in the wheel when turning (column bearing), heavy steering with a warning light, play in the wheel.',service:'Column and rack noises are often covered by Hyundai bulletins; ask a dealer to check your VIN. Tie rods are a separate part.',diff:'advanced'},
   axles:{what:'CV axles (half shafts) from the transmission to each front wheel. A rubber boot packs grease around each joint.',signs:'Clicking when turning sharply (outer CV joint), grease sprayed inside the wheel (torn boot).',service:'A torn boot means the axle is next. Replacing the axle is often cheaper than the joint.',diff:'moderate'},
   torsionBeam:{what:'Rear torsion-beam axle with coil springs and shocks. The beam twists to act like an anti-roll bar.',signs:'Bouncy rear, clunks from worn bushings or shock mounts.',service:'Shocks in pairs. Beam bushings are a press job.',diff:'moderate'},
   exhaustPipe:{what:'Rear exhaust: flex section, center pipe, resonator, muffler and tailpipe, hung on rubber hangers.',signs:'Louder exhaust, rattling underneath, broken hanger letting it sag.',service:'Rusty clamps and hangers are cheap fixes. Avoid touching it hot.',diff:'moderate'},
@@ -356,55 +366,306 @@ const INFO = {
   seats:{what:'Front bucket seats and the rear bench.',signs:'—',service:'—',diff:'easy'},
   dash:{what:'Dashboard, center console and glovebox.',signs:'—',service:'The cabin air filter sits behind the glovebox.',diff:'easy',job:'cabin'},
   steeringWheel:{what:'Steering wheel with the driver airbag.',signs:'Off-center wheel when driving straight: alignment.',service:'Leave the airbag alone; it needs special handling.',diff:'advanced'},
+  swayBar:{what:'Front anti-roll (sway) bar: a steel bar linking the two front struts through short end links with ball joints. It keeps the car flat in turns.',signs:'Small sharp knocks or rattles over little bumps (end links), creaks over speed bumps (dry bushings), more body lean.',service:'End links are cheap and a common wear item; replace in pairs. Bushings are clamp-on.',diff:'easy'},
+  tieRods:{what:'Tie rods connect the steering rack to each front knuckle. The inner rod threads into the rack; the outer end has a ball joint.',signs:'Loose or wandering steering, clunk when turning, uneven wear on one edge of a front tire.',service:'Replace and then get an alignment. Count the turns when you remove the old outer end to get close.',diff:'moderate'},
+  bearings:{what:'Sealed hub bearings at each wheel, with the ABS wheel speed sensor reading a tone ring in the hub.',signs:'Hum or growl that rises with road speed and changes when you weave; play when you rock the wheel top-to-bottom; ABS light.',service:'Replaced as a hub assembly (bolt-on). The ABS sensor plugs into it.',diff:'moderate'},
+  blower:{what:'The HVAC blower motor under the passenger side of the dash, behind the cabin filter. It pushes air through the vents.',signs:'Ticking or rattle that changes with fan speed (debris), squeal or no air on some speeds.',service:'Check the cabin filter area for leaves first. The motor unbolts from under the dash.',diff:'easy'},
+  purge:{what:'EVAP purge solenoid: lets fuel vapor from the charcoal canister into the intake to be burned. It clicks rapidly when working.',signs:'Fast ticking at idle (normal), codes P0441/P0443/P0455, rough idle right after refueling if stuck open.',service:'Plug-in part on a hose by the intake. Inexpensive.',diff:'easy'},
+  rollRod:{what:'The rear lower engine mount (roll stopper). It stops the engine rocking back under acceleration and forward when braking.',signs:'Clunk when shifting into Drive/Reverse or hitting the gas, vibration at idle in Drive.',service:'Usually the first mount to wear. Bolt-on from underneath.',diff:'moderate'},
   cabinFilter:{what:'Cabin (climate control) air filter behind the glovebox. Cleans the air coming out of the vents.',signs:'Weak airflow, musty smell, foggy windows.',service:'Replace every 15,000 mi. A 10-minute job.',diff:'easy',job:'cabin'},
 };
 
+const DIAG_CATS = {
+  noise: 'Noises', vibe: 'Shakes & vibration', brakes: 'Brakes', steer: 'Steering & suspension', tires: 'Tires & wheels', under: 'Under the car',
+  run: 'Engine running & starting', lights: 'Warning lights & codes', trans: 'Transmission', smell: 'Smells', leak: 'Leaks & smoke', elec: 'Electrical', hvac: 'A/C & heat',
+};
+const WHEN = { cold: 'Cold start', idle: 'Idling', accel: 'Speeding up', speed: 'At speed', brake: 'Braking', turn: 'Turning', bump: 'Over bumps', ac: 'A/C on', park: 'Parked / off' };
+// safe: ok = fine to keep driving and watch it, soon = get it looked at this week, stop = stop driving / don't drive until checked
 const DIAG = [
-  {id:'knock',t:'Knock that gets faster with RPM',tip:'Check the oil level right now. If it\'s low or the light is on, stop driving it.',
-   causes:[['hi','Low oil level → rod bearing wear',['rods','dipstick']],['hi','Worn piston rings burning oil until the level runs low',['pistons']],['','Piston slap (cold only, fades when warm)',['pistons']],['','Loose flexplate bolts (knock at idle)',['flexplate']]],
-   note:'Recall 21V301 (piston oil rings) covers 2019–2020 Elantras built from Nov 2018. A 2018 is outside it, but run your VIN at nhtsa.gov/recalls anyway.'},
-  {id:'oiluse',t:'Burning oil / level drops between changes',tip:'Measure it: fill to Full, mark the mileage, check every 500 mi. Over 1 qt per 1,000 mi is a problem worth documenting.',
+  /* ── Noises from the engine bay ── */
+  {id:'knock',snd:'knock',cat:'noise',when:['idle','accel'],safe:'stop',t:'Deep knock that gets faster with RPM',sound:'A heavy, hollow "knock-knock" from low in the engine, speeding up and getting louder as you rev. Often worse under load.',
+   tip:'Check the oil level right now. If it\'s low or the oil light came on, stop driving it.',
+   causes:[['hi','Low oil → connecting rod bearing wear (rod knock)',['rods','dipstick']],['hi','Oil burned off between changes by worn piston rings',['pistons']],['','Piston slap: cold only, fades once warm',['pistons']],['','Loose flexplate bolts: knock at idle that changes in gear',['flexplate']]],
+   test:'Rod knock is deeper and follows RPM, even revving in Park. A knock that only happens on bumps is suspension, not engine.',
+   note:'Hyundai TSB 21-EM-004H covers checking rod bearing clearance on this engine family. Recall 21V301 (piston oil rings) covers 2019–2020 Elantras built from Nov 2018; run your VIN at nhtsa.gov/recalls anyway.'},
+  {id:'tick',snd:'tick',cat:'noise',when:['idle','cold'],safe:'ok',t:'Light ticking at idle, like a sewing machine',sound:'Fast, light "tick-tick-tick" from the top of the engine, steady with RPM. Loudest with the hood open.',
+   tip:'Some ticking is normal on this engine: the fuel injectors and the EVAP purge valve both click. Check the oil level anyway.',
+   causes:[['hi','Fuel injectors clicking (normal)',['injectors']],['hi','EVAP purge valve clicking (normal, louder when warm)',['purge']],['','Low oil → noisy valve train',['dipstick','camIn','camEx','valves']],['','Small exhaust manifold leak: ticks cold, quiets as it warms',['exManifold']]],
+   test:'Use a long screwdriver as a stethoscope: handle to your ear, tip on the part. Injectors tick at each injector; the purge valve sits on the hose by the intake.'},
+  {id:'rattle',snd:'rattle',cat:'noise',when:['cold'],safe:'soon',t:'Rattle for 1–2 seconds at cold start',sound:'A short chain-like rattle or buzz right when the engine fires, then it goes away.',
+   tip:'Note how long it lasts and whether it\'s getting longer. Old or low oil makes it worse.',
+   causes:[['hi','Timing chain tensioner slow to pump up',['guides','chain']],['','CVVT phaser rattle (locking pin)',['phasers']],['','Low or thin oil',['dipstick','oilfilter']]],
+   test:'If it lasts more than a few seconds or appears when warm too, the chain may be stretching. Codes P0016/P0011 back that up.'},
+  {id:'squeal',snd:'squeal',cat:'noise',when:['cold','ac','idle'],safe:'soon',t:'Squeal at startup or with A/C on',sound:'High-pitched squeal or chirp from the front of the engine, worst on cold or wet mornings or when the A/C kicks on.',
+   tip:'Look at the belt with the engine off: cracks, shiny glazing or fraying edges mean replace it.',
+   causes:[['hi','Worn or glazed drive belt',['belt']],['hi','Weak belt tensioner',['tensioner']],['','Idler or tensioner pulley bearing',['tensioner']],['','A/C compressor clutch dragging',['ac']]],
+   test:'Spray a little water on the ribbed side while it squeals: if it goes quiet for a moment, it\'s the belt. If it gets louder, it\'s alignment or the tensioner.',
+   note:'Hyundai bulletins (5NP-U8N3D-07, 5NP-F2Q2S-07) cover inspecting this engine\'s V-ribbed belt for fraying.'},
+  {id:'whine',snd:'whine',cat:'noise',when:['accel','idle'],safe:'soon',t:'Whine that rises with engine RPM',sound:'A steady electrical or bearing whine that rises and falls with RPM (not with road speed).',
+   tip:'Check whether it changes with headlights or the A/C on. Electrical load changes alternator whine.',
+   causes:[['hi','Alternator bearing or diode',['alternator']],['','Idler/tensioner pulley bearing',['tensioner']],['','Water pump bearing (often with a coolant drip)',['waterpump']],['','Low transmission fluid (whine in gear)',['trans']]],
+   test:'A whine that follows road speed instead, even coasting in Neutral, is a wheel bearing or tire (see "Hum or growl").'},
+  {id:'grindrpm',snd:'growl',cat:'noise',when:['idle','accel'],safe:'soon',t:'Grinding or growl from a pulley',sound:'Rough rumbling growl from the front of the engine, steady with RPM.',
+   tip:'Engine off: wiggle each pulley by hand. Any rock or rough spin is the culprit.',
+   causes:[['hi','Idler or tensioner pulley bearing',['tensioner']],['','Water pump bearing',['waterpump']],['','Alternator bearing',['alternator']],['','A/C compressor bearing (with A/C off too)',['ac']]]},
+  {id:'hiss',snd:'hiss',cat:'noise',when:['idle','accel'],safe:'soon',t:'Hissing from the engine bay',sound:'Air or steam hiss. Steam smells sweet; air hiss gets louder with throttle.',
+   tip:'If you see steam or smell sweet coolant, stop and let it cool. Don\'t open the radiator cap hot.',
+   causes:[['hi','Coolant leak on a hot part',['hoses','radiator','reservoir']],['hi','Vacuum leak: cracked hose or loose intake boot (rough idle, lean codes)',['airbox','pcv','intakeManifold']],['','Exhaust leak at the manifold gasket',['exManifold']]]},
+  {id:'starterNoise',snd:'grind',cat:'noise',when:['cold'],safe:'soon',t:'Grinding or whirring when you start it',sound:'Metal grind as the engine turns over, or a high whir with the engine not turning.',
+   tip:'Don\'t keep cranking. Repeated grinding damages the flexplate teeth.',
+   causes:[['hi','Starter drive not engaging properly',['starter']],['','Damaged flexplate ring gear',['flexplate']],['','Weak battery: slow crank',['battery']]]},
+  {id:'clunkShift',snd:'clunk',cat:'noise',when:['accel'],safe:'soon',t:'Clunk when shifting into Drive or Reverse, or when you hit the gas',sound:'One solid thunk from under the front as the engine rocks.',
+   tip:'Have someone watch the engine with the hood open while you shift between D and R, foot on the brake. Big movement = mount.',
+   causes:[['hi','Worn engine/transmission mounts',['mounts']],['hi','Worn rear roll-stopper mount',['rollRod']],['','Worn CV joint',['axles']],['','Low transmission fluid (harsh engagement)',['trans']]]},
+
+  /* ── Noises from the wheels, brakes and underbody ── */
+  {id:'brakenoise',snd:'squeal',cat:'brakes',when:['brake'],safe:'soon',t:'Squeal or grinding when braking',sound:'High squeal that stops when you brake harder (wear indicator), or a harsh metal grind (pads gone).',
+   tip:'Look through the wheel spokes at the pad: under ~3 mm of material, replace. Grinding means stop soon: you\'re cutting the rotor.',
+   causes:[['hi','Pads worn to the wear indicator',['brakesF','brakesR']],['hi','Pads worn to metal: rotors damaged',['brakesF','brakesR']],['','Glazed pads or dust: squeal that comes and goes',['brakesF','brakesR']],['','Stone stuck in the dust shield (constant scrape)',['brakesF','brakesR']]],
+   note:'Hyundai TSB 21-BR-002H gives brake service best practice; 20-BR-002H covers fluid seen around the caliper.'},
+  {id:'brakeclick',snd:'click1',cat:'brakes',when:['brake'],safe:'ok',t:'Click or clunk when you first press the brake',sound:'One click from a front wheel when you brake after changing direction (forward then reverse).',
+   tip:'Usually pads shifting in the caliper bracket. Check the anti-rattle clips next time the wheels are off.',
+   causes:[['hi','Worn or missing pad clips',['brakesF']],['','Loose caliper bracket bolts',['brakesF']],['','Worn control-arm bushing',['controlArms']]]},
+  {id:'shake',cat:'brakes',when:['brake','speed'],safe:'soon',t:'Steering wheel shakes when braking',sound:'Pulsing in the pedal and a shake in the wheel, worst braking from highway speed.',
+   tip:'Note whether it\'s the steering wheel (front rotors) or the seat and pedal (rear).',
+   causes:[['hi','Front rotors with thickness variation ("warped")',['brakesF']],['','Rear rotors',['brakesR']],['','Uneven lug nut tightening after a tire job',['wheelsF']],['','Worn control-arm bushings',['controlArms']]]},
+  {id:'softpedal',cat:'brakes',when:['brake'],safe:'stop',t:'Soft or sinking brake pedal',sound:'Pedal goes farther than usual or slowly sinks at a stop.',
+   tip:'Check the brake fluid reservoir level. If it\'s low, look for wet spots inside each wheel. Don\'t drive with a sinking pedal.',
+   causes:[['hi','Fluid leak at a caliper, hose or line',['brakesF','brakesR','brakefluid']],['','Air in the lines after service',['brakefluid']],['','Worn pads (level drops as pads wear)',['brakesF','brakesR']],['','Master cylinder internal leak',['brakefluid']]]},
+  {id:'brakepull',cat:'brakes',when:['brake'],safe:'soon',t:'Car pulls to one side only when braking',sound:'Steering tugs left or right as you brake.',
+   tip:'After a drive, carefully feel near each wheel (not the rotor). One much hotter wheel = sticking caliper.',
+   causes:[['hi','Sticking caliper or slide pin',['brakesF']],['','Contaminated pad (oil or brake fluid)',['brakesF']],['','Worn control-arm bushing',['controlArms']]]},
+  {id:'hum',snd:'hum',cat:'tires',when:['speed','turn'],safe:'soon',t:'Hum or growl that rises with speed',sound:'Low "wom-wom" or airplane drone that grows with road speed, not RPM. Often changes when you weave.',
+   tip:'On a safe empty road, weave gently left and right at 40 mph. If it gets louder turning one way, it\'s the bearing on the opposite side.',
+   causes:[['hi','Wheel bearing',['bearings']],['hi','Cupped or unevenly worn tires',['wheelsF','wheelsR']],['','Tire noise from a new or aggressive tread',['wheelsF','wheelsR']]],
+   test:'Louder turning left loads the right side, so suspect the right bearing (and the reverse). Rotating the tires front to back and seeing if the noise moves tells tire vs. bearing.'},
+  {id:'cv',snd:'cvclick',cat:'steer',when:['turn','accel'],safe:'soon',t:'Clicking when turning sharply',sound:'Rapid "click-click-click" under the front, louder in tight turns while accelerating, like a parking lot U-turn.',
+   tip:'Look behind the front wheels for a torn rubber boot and grease sprayed around.',
+   causes:[['hi','Worn outer CV joint (often after a torn boot)',['axles']],['','Loose or worn strut mount (clicks while steering, even at low speed)',['struts']]],
+   test:'Turn full left and drive a slow circle, then full right. The side that clicks is the worn axle.'},
+  {id:'clunk',snd:'clunk',cat:'steer',when:['bump'],safe:'soon',t:'Clunk over bumps',sound:'Hollow clunk or knock from a corner over potholes, speed bumps or rough roads.',
+   tip:'With the car parked, push down hard on each corner and listen. Then look at the rubber bushings and end links for cracks or play.',
+   causes:[['hi','Sway bar end links',['swayBar']],['hi','Strut top mount or worn strut',['struts']],['','Lower control arm bushing or ball joint',['controlArms']],['','Rear shock or shock mount',['torsionBeam']],['','Loose exhaust hitting the body',['exhaustPipe']]],
+   test:'Small sharp knocks over little bumps point to end links. A deeper clunk over big bumps points to struts or mounts.'},
+  {id:'steerKnock',snd:'clunk',cat:'steer',when:['turn','park'],safe:'soon',t:'Knock or clunk in the steering wheel when turning',sound:'A light knock or clunk you can feel in the wheel, mostly at low speed or turning the wheel while stopped.',
+   tip:'Note whether it\'s in the wheel itself (column) or from down by the front wheels (rack, tie rods).',
+   causes:[['hi','Electric power steering column: worm-shaft bearing noise',['steering','steeringWheel']],['','Inner/outer tie rod end',['tieRods']],['','Steering rack noise',['steering']],['','Strut mount bearing',['struts']]],
+   note:'Hyundai has several bulletins for this generation on MDPS column worm-shaft bearing noise (20-ST-003H, 21-ST-003H, 22-ST-005H) and one on steering rack noise (5NP-H6P9S-06). A dealer can check if they apply to your VIN.'},
+  {id:'squeakBump',snd:'creak',cat:'steer',when:['bump','turn'],safe:'ok',t:'Squeak or creak over bumps or turning',sound:'Rubbery creak or squeak, like an old mattress, over speed bumps or when turning into a driveway.',
+   tip:'Bounce each corner by hand and listen for which one creaks.',
+   causes:[['hi','Dry sway bar bushings',['swayBar']],['','Control arm bushings',['controlArms']],['','Strut mount',['struts']],['','Ball joint drying out',['controlArms']]]},
+  {id:'pull',cat:'steer',when:['speed'],safe:'ok',t:'Car pulls to one side',sound:'You have to hold the wheel slightly off-center to go straight.',
+   tip:'Check all four tire pressures cold first. Low pressure on one side is the top cause.',
+   causes:[['hi','Uneven tire pressure',['wheelsF','wheelsR']],['hi','Alignment out of spec',['steering','controlArms']],['','Tire pull (internal belt shift)',['wheelsF']],['','Sticking brake caliper',['brakesF']]],
+   test:'Swap the two front tires side to side. If the pull switches direction, it\'s a tire.',
+   note:'Hyundai TSB 20-SS-001H covers alignment requirements for this model.'},
+  {id:'wander',cat:'steer',when:['speed'],safe:'soon',t:'Loose, wandering steering or play in the wheel',sound:'The car drifts and you keep correcting; a dead spot in the middle of the wheel.',
+   tip:'With the car on the ground, have someone rock the wheel side to side while you watch the tie rods for slack.',
+   causes:[['hi','Worn outer tie rod ends',['tieRods']],['','Worn inner tie rods',['tieRods']],['','Lower ball joints',['controlArms']],['','Wheel bearing play',['bearings']]]},
+  {id:'heavySteer',cat:'steer',when:['turn','park'],safe:'soon',t:'Steering suddenly heavy',sound:'No assist: the wheel feels like an old truck, often with a steering warning light.',
+   tip:'This car has electric power steering (no fluid). Check for the steering light and a weak battery.',
+   causes:[['hi','Electric power steering fault (MDPS)',['steering']],['','Low battery voltage / charging problem',['battery','alternator']],['','Very low front tire pressure',['wheelsF']]]},
+  {id:'bouncy',cat:'steer',when:['bump','brake'],safe:'soon',t:'Bouncy, floaty ride or nose dive when braking',sound:'The car keeps bobbing after a bump, or the front dips hard when you brake.',
+   tip:'Push down on each corner and let go. More than one rebound means the shock is weak. Look for oil on the shock body.',
+   causes:[['hi','Worn front struts',['struts']],['hi','Worn rear shocks',['torsionBeam']],['','Broken coil spring (car sits low on one corner)',['struts','torsionBeam']]]},
+
+  /* ── Vibration ── */
+  {id:'vibeSpeed',cat:'vibe',when:['speed'],safe:'soon',t:'Steering wheel shakes at highway speed',sound:'A shimmy in the wheel that starts around 55–70 mph and smooths out above or below.',
+   tip:'Look for a missing wheel weight (a clean spot on the rim) or a bulge in a tire.',
+   causes:[['hi','Wheel out of balance (front)',['wheelsF']],['','Bent rim from a pothole',['wheelsF']],['','Tire with a shifted belt or bulge',['wheelsF']],['','Worn tie rods',['tieRods']]],
+   test:'Shake in the steering wheel = front wheels. Shake in the seat = rear wheels.'},
+  {id:'vibeAccel',cat:'vibe',when:['accel'],safe:'soon',t:'Shudder only when accelerating',sound:'The car shakes under throttle, mostly from a stop or going uphill, and goes away when you coast.',
+   tip:'Check the inner CV boots for tears.',
+   causes:[['hi','Worn inner CV joint',['axles']],['','Worn engine/trans mounts',['mounts','rollRod']],['','Engine misfire under load',['coils','sparkplugs']],['','Torque converter shudder',['trans']]]},
+  {id:'vibeIdle',cat:'vibe',when:['idle'],safe:'soon',t:'Car shakes at idle, smooth when driving',sound:'You feel it in the seat and steering wheel at a red light in Drive. It smooths out in Neutral.',
+   tip:'Note whether a check engine light is on. A flashing light means misfire: drive gently.',
+   causes:[['hi','Worn engine/transmission mounts',['mounts','rollRod']],['hi','Misfire',['coils','sparkplugs']],['','Dirty throttle body',['throttle']],['','Vacuum leak',['intakeManifold','pcv']]],
+   note:'Hyundai bulletin 5NP-H7S5M-07 covers rough idle in Drive after stopping with Neutral Control enabled on this model.'},
+
+  /* ── Tires & wheels ── */
+  {id:'tpms',cat:'tires',when:['park','speed'],safe:'soon',t:'Tire pressure light (TPMS)',sound:'The horseshoe "!" light on the dash. Steady = low tire. Flashing for a minute then steady = sensor fault.',
+   tip:'Check all four tires cold with a gauge and set them to the pressure on the driver\'s door sticker.',
+   causes:[['hi','Low tire (cold weather drops pressure ~1 psi per 10 °F)',['wheelsF','wheelsR']],['','Slow leak from a nail or a leaky valve stem',['wheelsF','wheelsR']],['','TPMS sensor battery dead (flashing light)',['wheelsF','wheelsR']]]},
+  {id:'wearEdges',cat:'tires',when:['park'],safe:'ok',t:'Tires worn on both outer edges',sound:'The shoulders are bald while the middle has tread.',
+   tip:'This is underinflation. Set pressures to the door sticker and check monthly.',
+   causes:[['hi','Driving underinflated',['wheelsF','wheelsR']]]},
+  {id:'wearCenter',cat:'tires',when:['park'],safe:'ok',t:'Tires worn in the middle',sound:'A bald strip down the center of the tread.',
+   tip:'This is overinflation. Don\'t go by the max pressure on the tire sidewall; use the door sticker.',
+   causes:[['hi','Overinflated tires',['wheelsF','wheelsR']]]},
+  {id:'wearInner',cat:'tires',when:['park'],safe:'soon',t:'One edge of a tire wearing fast',sound:'Inner or outer edge of a front tire worn much more than the rest.',
+   tip:'Get an alignment. Camber or toe is off, often after hitting a curb or after suspension work.',
+   causes:[['hi','Alignment (toe or camber)',['steering','controlArms']],['','Worn tie rods',['tieRods']],['','Bent strut or control arm',['struts','controlArms']]]},
+  {id:'cupping',snd:'hum',cat:'tires',when:['speed'],safe:'soon',t:'Scalloped or "cupped" tread',sound:'Tread feels like waves when you run your hand around it; usually comes with a rhythmic hum.',
+   tip:'This points to worn shocks or struts letting the tire bounce. Rotate tires every ~7,500 mi.',
+   causes:[['hi','Worn struts or rear shocks',['struts','torsionBeam']],['','Out-of-balance wheels',['wheelsF','wheelsR']],['','Skipped tire rotations',['wheelsF','wheelsR']]]},
+  {id:'bulge',cat:'tires',when:['park'],safe:'stop',t:'Bulge or bubble on a tire sidewall',sound:'A bump on the side of the tire, often after a pothole.',
+   tip:'Replace the tire. The internal cords are broken and it can blow out. Put the spare on.',
+   causes:[['hi','Impact damage (pothole, curb)',['wheelsF','wheelsR']]]},
+  {id:'flatspot',snd:'thump',cat:'tires',when:['speed'],safe:'ok',t:'Thump-thump that fades after a few miles',sound:'Rhythmic thump at low speed on cold mornings that goes away once tires warm up.',
+   tip:'Usually tires flat-spotting from sitting in the cold. If it doesn\'t fade, check for a bulge or a separated belt.',
+   causes:[['hi','Tires flat-spotting from sitting',['wheelsF','wheelsR']],['','Separated tire belt',['wheelsF','wheelsR']]]},
+
+  /* ── Under the car ── */
+  {id:'exloud',snd:'exhaust',cat:'under',when:['accel','cold'],safe:'soon',t:'Exhaust suddenly louder or rattling',sound:'Deeper, louder exhaust, a puffing sound, or a tinny buzz from under the car.',
+   tip:'With the car cold and parked, look under for a rusted-through pipe, a loose heat shield, or a broken rubber hanger.',
+   causes:[['hi','Rusted pipe, muffler or flex joint',['exhaustPipe']],['hi','Loose heat shield (tinny buzz at certain RPM)',['heatshield','exhaustPipe']],['','Broken rubber exhaust hanger (clunk over bumps)',['exhaustPipe']],['','Leaking manifold gasket (ticks when cold)',['exManifold']]],
+   note:'Hyundai TSB 20-EM-001H(1) covers a possible exhaust weld leak on this model. Exhaust leaks under the cabin can let carbon monoxide in, so fix them promptly.'},
+  {id:'shieldBuzz',snd:'buzz',cat:'under',when:['idle','accel'],safe:'ok',t:'Tinny buzz or rattle at one RPM',sound:'Metallic buzz like a loose can, at a certain RPM or at idle in gear.',
+   tip:'Engine cold: tap the heat shields under the car with your hand. A loose one rattles. A large hose clamp often fixes it.',
+   causes:[['hi','Loose heat shield',['heatshield','exhaustPipe']],['','Catalytic converter internals breaking up (rattle when you tap the cat)',['cat']],['','Loose splash shield or underbody panel',['subframe']]]},
+  {id:'catRattle',snd:'rattle',cat:'under',when:['idle','park'],safe:'soon',t:'Rattle like rocks in a can when you tap the cat',sound:'Loose rattling from the catalytic converter, often with a P0420 code or a loss of power.',
+   tip:'With it cold, tap the converter with a rubber mallet. A rattle inside means the substrate has broken up.',
+   causes:[['hi','Broken catalyst substrate',['cat']],['','Loose heat shield on the cat',['heatshield']]]},
+  {id:'drip',cat:'under',when:['park'],safe:'soon',t:'Puddle or drip under the car',sound:'Spots on the driveway. The color tells you what it is: see the leak entries.',
+   tip:'Slide white cardboard under the engine overnight. The color and position tell you the source.',
+   causes:[['hi','Clear water under the passenger footwell: A/C condensation (normal)',['ac']],['','Brown/black under the engine: oil',['oilpan','drainplug','oilfilter']],['','Green/pink under the front: coolant',['radiator','hoses','waterpump']],['','Red under the middle-front: transmission fluid',['trans']],['','Clear, oily, near a wheel: brake fluid',['brakesF','brakesR']]]},
+  {id:'scrape',snd:'scrape',cat:'under',when:['bump','speed'],safe:'ok',t:'Scraping or dragging sound from underneath',sound:'Plastic scraping on the road, or something flapping at speed.',
+   tip:'Look under the front bumper for a torn splash shield or air dam hanging down.',
+   causes:[['hi','Loose engine splash shield / underbody panel',['subframe']],['','Exhaust hanging low (broken hanger)',['exhaustPipe']],['','Brake dust shield bent into the rotor',['brakesF','brakesR']]]},
+  {id:'fuelStrap',snd:'clunk',cat:'under',when:['bump'],safe:'soon',t:'Clunk from the rear over bumps, near the tank',sound:'A dull thud from under the back seat area.',
+   tip:'Look at the fuel tank straps and the rear exhaust hangers. Smell for fuel.',
+   causes:[['hi','Loose fuel tank strap',['fuelTank']],['','Exhaust hitting the tank heat shield',['exhaustPipe']],['','Rear shock mount or torsion beam bushing',['torsionBeam']]]},
+
+  /* ── Engine running & starting ── */
+  {id:'misfire',cat:'run',when:['idle','accel'],safe:'soon',t:'Misfire P0300–P0304 / rough idle',sound:'Engine stumbles, shakes at idle, feels weak; check engine light may flash.',
+   tip:'A flashing check engine light means misfire bad enough to damage the catalytic converter. Drive gently to get it scanned.',
+   causes:[['hi','Ignition coil (swap it to another cylinder and see if the code follows)',['coils']],['hi','Worn spark plugs (due around 100k mi)',['sparkplugs']],['','Injector',['injectors']],['','Vacuum leak',['intakeManifold','pcv']]],
+   note:'Hyundai TSB 20-FL-001H covers misfire codes on the 2017 2.0L.'},
+  {id:'nocrank',cat:'run',when:['park'],safe:'ok',t:'Clicks but won\'t crank',sound:'One click or rapid clicking when you push start, dash lights dim.',
+   tip:'Check the battery terminals for white or green crust and tightness. Try a jump.',
+   causes:[['hi','Weak or dead battery',['battery']],['hi','Corroded or loose battery terminals',['battery']],['','Starter motor or solenoid',['starter']],['','Main fuse or relay',['fusebox']]]},
+  {id:'nostart',cat:'run',when:['park'],safe:'ok',t:'Cranks but won\'t start',sound:'Engine turns over normally but never catches.',
+   tip:'Listen for a 2-second hum from the back seat when you first turn the key: that\'s the fuel pump priming.',
+   causes:[['hi','Fuel pump or its relay',['fuelTank','fusebox']],['','Crank position sensor (tach doesn\'t move while cranking)',['ckp']],['','Ignition coils / plugs (fouled)',['coils','sparkplugs']],['','Immobilizer not seeing the key',['dash']]]},
+  {id:'stall',cat:'run',when:['idle'],safe:'soon',t:'Stalls at idle or when stopping',sound:'Engine dies coming to a stop or at a light.',
+   tip:'Scan for codes. Note whether it happens hot, cold, or with the A/C on.',
+   causes:[['hi','Dirty throttle body',['throttle']],['','Vacuum leak',['intakeManifold','pcv']],['','Crank or cam sensor',['ckp','cmp']],['','Fuel pump weak',['fuelTank']]]},
+  {id:'hesitate',cat:'run',when:['accel'],safe:'soon',t:'Hesitates or lacks power',sound:'Flat spot when you press the gas, slow to build speed.',
+   tip:'Check the air filter first. It\'s a 2-minute job.',
+   causes:[['hi','Clogged air filter',['airfilter']],['','Misfire under load',['coils','sparkplugs']],['','Clogged catalytic converter',['cat']],['','MAP/IAT sensor or dirty throttle',['map','throttle']],['','Transmission slipping (RPM flares)',['trans']]]},
+  {id:'oiluse',cat:'run',when:['park'],safe:'soon',t:'Burning oil / level drops between changes',sound:'You add oil between changes, maybe blue smoke on startup.',
+   tip:'Measure it: fill to Full, note the mileage, check every 500 mi. Over 1 qt per 1,000 mi is worth documenting.',
    causes:[['hi','Piston oil rings',['pistons']],['','Stuck PCV valve',['pcv']],['','Valve stem seals (smoke at startup)',['valves']],['','External leak: valve cover, drain plug, filter',['valvecover','drainplug','oilfilter']]]},
-  {id:'cam',t:'P0011 / P0014 cam timing codes',tip:'Check oil level and condition first. Old, sludgy oil is the top cause.',
-   causes:[['hi','Clogged or sticking CVVT oil control valve',['ocv']],['hi','Low or dirty oil',['dipstick','oilfilter']],['','CVVT phaser',['phasers']],['','Stretched timing chain',['chain','guides']]]},
-  {id:'p0016',t:'P0016 crank/cam correlation',tip:'The cam and crank sensors disagree about timing. Check sensors and wiring before the chain.',
-   causes:[['hi','Stretched chain or weak tensioner',['chain','guides']],['','Crank or cam position sensor',['ckp','cmp']],['','Phaser stuck out of position',['phasers','ocv']]]},
-  {id:'misfire',t:'Misfire P0300–P0304 / rough idle',tip:'Swap the coil from the misfiring cylinder to another one. If the code moves, it\'s the coil.',
-   causes:[['hi','Ignition coil',['coils']],['hi','Worn spark plug',['sparkplugs']],['','Injector',['injectors']],['','Vacuum leak at intake',['intakeManifold','pcv']],['','Valve or ring damage (low compression)',['valves','pistons']]]},
-  {id:'p0420',t:'P0420 catalyst efficiency',tip:'Fix misfires and oil burning first, or a new cat will die too.',
-   causes:[['hi','Catalytic converter worn or oil-fouled',['cat']],['','Downstream O2 sensor',['o2down']],['','Exhaust leak before the sensors',['exManifold']],['','Root cause: oil consumption',['pistons']]]},
-  {id:'hot',t:'Overheating / temp gauge climbing',tip:'Pull over and shut it off. Never open the radiator cap hot.',
-   causes:[['hi','Low coolant from a leak',['reservoir','hoses']],['hi','Thermostat stuck closed',['thermostat']],['','Radiator fan not running',['fan']],['','Water pump',['waterpump','belt']],['','Radiator clogged',['radiator']],['','Head gasket',['head']]]},
-  {id:'cold',t:'Weak heat / gauge stays low',tip:'Classic stuck-open thermostat, often with P0128.',
-   causes:[['hi','Thermostat stuck open',['thermostat']],['','Coolant temperature sensor',['ect']],['','Low coolant / air in system',['reservoir']]]},
-  {id:'squeal',t:'Squeal at startup or with A/C on',tip:'Spray a little water on the belt while it squeals. If it stops briefly, it\'s the belt.',
-   causes:[['hi','Worn or glazed drive belt',['belt']],['','Weak tensioner or noisy idler',['tensioner']],['','A/C compressor clutch or alternator bearing',['ac','alternator']]]},
-  {id:'charge',t:'Battery light / dim lights',tip:'With the engine running, battery voltage should read about 13.5–14.7 V.',
-   causes:[['hi','Alternator',['alternator']],['','Loose or worn belt',['belt','tensioner']],['','Battery or corroded terminals',['battery']]]},
-  {id:'nocrank',t:'Clicks but won\'t crank',tip:'Try a jump start. If it cranks, the battery or cables are the problem.',
-   causes:[['hi','Weak battery or bad terminal',['battery']],['','Starter motor',['starter']],['','Damaged flexplate teeth (grinding)',['flexplate']]]},
-  {id:'nostart',t:'Cranks but won\'t start',tip:'Listen for the fuel pump hum for 2 seconds at key-on. Scan for codes.',
-   causes:[['hi','Crank position sensor',['ckp']],['','No fuel pressure: pump or lines',['fuelTank','fuelLines','fuelrail']],['','Jumped timing chain',['chain']]]},
-  {id:'rattle',t:'Rattle for 1–2 seconds at cold start',tip:'Common on chain engines when the tensioner bleeds down overnight. Watch for cam codes.',
-   causes:[['hi','Timing chain tensioner',['guides']],['','CVVT phaser lock pin',['phasers']],['','Stretched chain',['chain']],['','Loose heat shield (rattle at certain RPM)',['heatshield']]]},
-  {id:'leak',t:'Oil leak / burning smell from the engine',tip:'Clean the engine, drive, then look for the highest wet spot. Oil runs down.',
-   causes:[['hi','Valve cover gasket',['valvecover']],['','Oil filter gasket or drain plug',['oilfilter','drainplug']],['','Oil pressure switch',['ops']],['','Timing cover seal',['timingcover']]]},
-  {id:'brakenoise',t:'Squeal or grinding when braking',tip:'A high squeal is the pad wear indicator. Grinding means metal on metal: get it done this week.',
-   causes:[['hi','Worn front pads',['brakesF']],['','Worn rear pads',['brakesR']],['','Grooved or rusted rotors',['brakesF','brakesR']]]},
-  {id:'shake',t:'Steering wheel shakes when braking',tip:'Shake in the wheel points front; shake in the seat points rear.',
-   causes:[['hi','Warped or uneven front rotors',['brakesF']],['','Rear rotors',['brakesR']],['','Worn suspension parts',['controlArms','steering']]]},
-  {id:'clunk',t:'Clunk over bumps',tip:'Bounce each corner hard. If it keeps bouncing, the shock is done.',
-   causes:[['hi','Strut mount or worn strut',['struts']],['','Control arm bushings or ball joint',['controlArms']],['','Rear shock or beam bushings',['torsionBeam']],['','Loose exhaust hanger',['exhaustPipe']]]},
-  {id:'pull',t:'Car pulls to one side',tip:'Check tire pressures first; one low tire will pull.',
-   causes:[['hi','Uneven tire pressure or wear',['wheelsF']],['','Alignment',['steering','controlArms']],['','Sticking front caliper (one wheel hotter)',['brakesF']]]},
-  {id:'hum',t:'Hum or growl that rises with speed',tip:'If it changes when you swerve gently left and right, suspect a wheel bearing.',
-   causes:[['hi','Wheel bearing',['wheelsF','wheelsR']],['','Cupped or uneven tires',['wheelsF','wheelsR']]]},
-  {id:'cv',t:'Clicking when turning sharply',tip:'Do slow tight circles in a parking lot. Clicking on one side points to that outer CV joint.',
-   causes:[['hi','Outer CV joint / torn boot',['axles']],['','Strut mount',['struts']]]},
-  {id:'exloud',t:'Exhaust suddenly louder or rattling',tip:'Look underneath for a broken hanger or a rusted-through pipe or muffler.',
-   causes:[['hi','Muffler or pipe rusted through',['exhaustPipe']],['','Loose heat shield',['heatshield']],['','Leaking manifold gasket (tick when cold)',['exManifold']]]},
-  {id:'fuelsmell',t:'Fuel smell',tip:'Fuel smell plus a wet spot is a fire risk. Don\'t drive it until it\'s found.',
-   causes:[['hi','Leaking fuel line',['fuelLines']],['','Injector O-ring or fuel rail',['injectors','fuelrail']],['','Tank, pump seal or filler',['fuelTank']]]},
+  {id:'hot',cat:'run',when:['idle','speed'],safe:'stop',t:'Overheating / temp gauge climbing',sound:'Gauge rising past the middle, maybe steam or a sweet smell.',
+   tip:'Pull over and turn the engine off. Turning the heater to max hot pulls heat away meanwhile. Never open the radiator cap hot.',
+   causes:[['hi','Low coolant from a leak',['reservoir','hoses','radiator']],['hi','Radiator fan not running',['fan']],['','Thermostat stuck closed',['thermostat']],['','Water pump',['waterpump']]]},
+  {id:'cold',cat:'hvac',when:['speed'],safe:'ok',t:'Weak heat / temp gauge stays low',sound:'Heater barely warm, gauge stays low on the highway.',
+   tip:'Usually a thermostat stuck open. Check the coolant level too.',
+   causes:[['hi','Thermostat stuck open (code P0128)',['thermostat']],['','Low coolant',['reservoir']],['','Coolant temp sensor',['ect']]],
+   note:'Hyundai bulletins 5NP-V2N3H-09 and 5NP-D3F4K-09 cover thermostat replacement for P0128 on this model.'},
+
+  /* ── Warning lights & codes ── */
+  {id:'cel',cat:'lights',when:['park'],safe:'ok',t:'Check engine light on (steady)',sound:'Amber engine symbol, car drives normally.',
+   tip:'First tighten the gas cap until it clicks. Then get the code read: parts stores scan free, or a $20 OBD-II reader works.',
+   causes:[['hi','Loose gas cap (EVAP codes P0455/P0456)',['fuelTank']],['','O2 / A-F sensor',['o2up','o2down']],['','EVAP purge valve (P0441/P0443)',['purge']],['','Thermostat (P0128)',['thermostat']],['','Catalyst (P0420)',['cat']]]},
+  {id:'cam',cat:'lights',when:['idle'],safe:'soon',t:'P0011 / P0014 cam timing codes',sound:'Check engine light, maybe a rough idle.',
+   tip:'Check oil level and condition first. Old, sludgy oil is the top cause.',
+   causes:[['hi','Low or dirty oil',['dipstick','oilfilter']],['hi','CVVT oil control valve sticking',['ocv']],['','Phaser',['phasers']],['','Stretched timing chain',['chain']]]},
+  {id:'p0016',cat:'lights',when:['idle'],safe:'soon',t:'P0016 crank/cam correlation',sound:'Check engine light, maybe a cold-start rattle.',
+   tip:'This means the cam and crank are out of step. Don\'t ignore it with a rattle.',
+   causes:[['hi','Stretched timing chain or worn guides',['chain','guides']],['','Cam or crank position sensor',['cmp','ckp']],['','Oil control valve',['ocv']]]},
+  {id:'p0420',cat:'lights',when:['speed'],safe:'ok',t:'P0420 catalyst efficiency',sound:'Check engine light, maybe a rotten-egg smell.',
+   tip:'Fix any misfire or exhaust leak first; they cause false P0420s.',
+   causes:[['hi','Catalytic converter worn out',['cat']],['','Downstream O2 sensor',['o2down']],['','Exhaust leak before the sensor',['exManifold','exhaustPipe']]]},
+  {id:'oilLight',cat:'lights',when:['idle','speed'],safe:'stop',t:'Oil pressure light (red oil can)',sound:'Red oil-can light, maybe ticking or knocking.',
+   tip:'Pull over and shut it off now. Check the dipstick. Running with no oil pressure destroys the engine in minutes.',
+   causes:[['hi','Low oil level',['dipstick']],['','Oil pressure switch faulty (oil level fine, no noise)',['ops']],['','Oil pump / clogged pickup',['oilpump']]]},
+  {id:'charge',cat:'lights',when:['speed'],safe:'soon',t:'Battery light / dim lights',sound:'Battery symbol on the dash, lights dimming, maybe a whine.',
+   tip:'Get the battery and alternator tested; most parts stores do it free.',
+   causes:[['hi','Alternator',['alternator']],['hi','Worn belt slipping',['belt']],['','Battery',['battery']],['','Loose cable',['fusebox']]]},
+  {id:'absLight',cat:'lights',when:['speed'],safe:'soon',t:'ABS or traction control light',sound:'ABS and/or the skidding-car light stays on.',
+   tip:'Normal brakes still work, but ABS won\'t. Have it scanned; the code names the wheel.',
+   causes:[['hi','Wheel speed sensor or its wiring',['bearings']],['','Wheel bearing with a damaged tone ring',['bearings']],['','Low brake fluid',['brakefluid']]]},
+  {id:'brakeLight',cat:'lights',when:['speed'],safe:'stop',t:'Red BRAKE light while driving',sound:'Red "BRAKE" or (!) light with the parking brake released.',
+   tip:'Check the brake fluid reservoir. Low fluid means a leak or very worn pads.',
+   causes:[['hi','Low brake fluid',['brakefluid']],['','Parking brake switch',['brakesR']]]},
+  {id:'airbag',cat:'lights',when:['park'],safe:'soon',t:'Airbag light stays on',sound:'Red seat-and-airbag light after startup.',
+   tip:'The airbags may not deploy. Have it scanned soon. Don\'t probe airbag wiring yourself.',
+   causes:[['hi','Seat wiring under a front seat',['seats']],['','Clock spring in the steering wheel',['steeringWheel']]]},
+
+  /* ── Transmission ── */
+  {id:'shiftHarsh',cat:'trans',when:['accel'],safe:'soon',t:'Harsh, late or slipping shifts',sound:'Bang into gear, RPM flare between shifts, or delayed engagement into Drive.',
+   tip:'Note the conditions (cold, hot, which gear). This 6-speed has no dipstick; fluid checks are a shop job.',
+   causes:[['hi','Transmission needs a relearn / software update',['trans']],['','Low or old fluid',['trans']],['','Worn engine/trans mounts (feels like a bang)',['mounts']]],
+   note:'Hyundai bulletins cover shift quality and clutch slip on this generation (19-AT-010H, 19-AT-012H, 20-AT-001H, 24-AT-002H) and checking the 6-speed fluid level (16-AT-004).'},
+  {id:'parkStuck',cat:'trans',when:['park'],safe:'ok',t:'Shifter won\'t come out of Park',sound:'Brake pressed but the lever is locked.',
+   tip:'If the brake lights also don\'t work, the brake light switch is the cause. There\'s a shift-lock release slot near the shifter.',
+   causes:[['hi','Brake light switch',['dash']],['','Shift lock solenoid',['dash']]],
+   note:'Hyundai bulletins 5NP-F6W6P-05 and 5NP-Q7S7E-09 cover the 6-speed lever intermittently not shifting out of Park.'},
+  {id:'transWhine',snd:'whine',cat:'trans',when:['speed','accel'],safe:'soon',t:'Whine or buzz in gear',sound:'Whine that changes with gear and speed, quieter in Neutral.',
+   tip:'Have the fluid level checked (shop job on this transmission).',
+   causes:[['hi','Low transmission fluid',['trans']],['','Differential bearing',['trans']],['','Wheel bearing (if it follows road speed in Neutral too)',['bearings']]]},
+
+  /* ── Smells ── */
+  {id:'smellSweet',cat:'smell',when:['idle','speed'],safe:'soon',t:'Sweet, syrupy smell',sound:'Maple-syrup smell from the vents or engine bay.',
+   tip:'That\'s coolant. Check the reservoir level and look for wet spots on hoses. Foggy windows inside = heater core.',
+   causes:[['hi','Coolant hose or radiator leak',['hoses','radiator']],['','Water pump seal',['waterpump']],['','Heater core (smell in the cabin, oily fog on the windshield)',['dash']]]},
+  {id:'smellBurntOil',cat:'smell',when:['idle','speed'],safe:'soon',t:'Burnt oil smell',sound:'Acrid burnt-oil smell after driving, maybe light smoke from the hood.',
+   tip:'Look for oil on the exhaust manifold side of the engine.',
+   causes:[['hi','Valve cover gasket dripping on the exhaust',['valvecover','exManifold']],['','Oil filter or drain plug leak',['oilfilter','drainplug']],['','Oil spilled during the last change',['fillcap']]]},
+  {id:'smellRubber',cat:'smell',when:['speed'],safe:'soon',t:'Burning rubber smell',sound:'Hot rubber smell, sometimes with a squeal.',
+   tip:'Check the belt for glazing and any hose touching the exhaust.',
+   causes:[['hi','Slipping drive belt',['belt','tensioner']],['','Hose melting on a hot part',['hoses']],['','Stuck brake caliper (smell from one wheel)',['brakesF','brakesR']]]},
+  {id:'smellBrake',cat:'smell',when:['brake'],safe:'soon',t:'Hot, chemical smell from a wheel',sound:'Sharp burning smell after driving, one wheel much hotter than the others.',
+   tip:'Make sure the parking brake is fully off. Then suspect a sticking caliper.',
+   causes:[['hi','Sticking caliper or slide pins',['brakesF','brakesR']],['','Parking brake dragging',['brakesR']]]},
+  {id:'fuelsmell',cat:'smell',when:['park','idle'],safe:'stop',t:'Fuel smell',sound:'Raw gasoline smell around the car or in the cabin.',
+   tip:'Don\'t ignore raw fuel smell, and don\'t drive it if you can see fuel dripping. Check the gas cap first.',
+   causes:[['hi','Loose gas cap or EVAP leak',['fuelTank']],['','Fuel line or rail leak',['fuelLines','fuelrail']],['','Injector O-ring',['injectors']]]},
+  {id:'smellEgg',cat:'smell',when:['accel'],safe:'soon',t:'Rotten egg smell',sound:'Sulfur smell from the exhaust.',
+   tip:'Often the catalytic converter overloaded by a rich mixture or misfire.',
+   causes:[['hi','Catalytic converter',['cat']],['','Engine running rich: O2 sensor',['o2up']],['','Misfire',['coils','sparkplugs']]]},
+  {id:'smellExhaust',cat:'smell',when:['idle','speed'],safe:'stop',t:'Exhaust smell in the cabin',sound:'You smell exhaust inside the car.',
+   tip:'Open the windows and get it checked. Exhaust inside means carbon monoxide risk.',
+   causes:[['hi','Exhaust leak under the car',['exhaustPipe','exManifold']],['','Trunk seal letting fumes in',['trunk']]]},
+  {id:'smellMusty',cat:'smell',when:['ac'],safe:'ok',t:'Musty smell from the vents',sound:'Wet-sock smell when the A/C or fan comes on.',
+   tip:'Replace the cabin filter behind the glovebox (5 minutes, no tools).',
+   causes:[['hi','Dirty cabin air filter',['cabinFilter']],['','Mold on the evaporator / clogged drain',['ac']]]},
+
+  /* ── Leaks & smoke ── */
+  {id:'leak',cat:'leak',when:['park'],safe:'soon',t:'Oil leak / burning smell from the engine',sound:'Brown or black drips, oily film on the engine, smoke on hot stops.',
+   tip:'Clean the area, drive, then look for where fresh oil appears first. Oil runs down and back.',
+   causes:[['hi','Valve cover gasket',['valvecover']],['hi','Drain plug washer not replaced',['drainplug']],['','Oil filter gasket',['oilfilter']],['','Oil pan seal',['oilpan']],['','Timing cover seal',['timingcover']]]},
+  {id:'leakGreen',cat:'leak',when:['park'],safe:'soon',t:'Green, pink or orange puddle (coolant)',sound:'Sweet-smelling, watery drips under the front of the car.',
+   tip:'Check the reservoir level cold. Coolant is toxic to pets; clean it up.',
+   causes:[['hi','Radiator hose or clamp',['hoses']],['','Radiator',['radiator']],['','Water pump (drip near the belt end)',['waterpump']],['','Reservoir',['reservoir']]]},
+  {id:'leakRed',cat:'leak',when:['park'],safe:'soon',t:'Red or brown puddle (transmission fluid)',sound:'Thin, reddish oily drips under the middle-front.',
+   tip:'Low transmission fluid causes harsh shifts and damage. Get it checked.',
+   causes:[['hi','Transmission cooler line or seal',['trans']],['','Axle seal at the transmission',['axles','trans']]]},
+  {id:'leakBrake',cat:'leak',when:['park'],safe:'stop',t:'Clear oily fluid near a wheel',sound:'Slippery, nearly clear fluid on the inside of a tire or under the master cylinder.',
+   tip:'That\'s likely brake fluid. Check the reservoir and the pedal. Don\'t drive if the pedal is soft.',
+   causes:[['hi','Caliper seal or brake hose',['brakesF','brakesR']],['','Brake line',['brakefluid']]]},
+  {id:'leakWater',cat:'leak',when:['ac','park'],safe:'ok',t:'Clear water dripping under the passenger side',sound:'Plain water, no smell, while or after running the A/C.',
+   tip:'Normal: A/C condensation draining. It\'s a problem only if water ends up on the passenger floor.',
+   causes:[['hi','A/C condensate drain (normal)',['ac']]]},
+  {id:'smokeBlue',cat:'leak',when:['cold','accel'],safe:'soon',t:'Blue-gray smoke from the tailpipe',sound:'Bluish smoke at startup or when accelerating after idling; burning oil.',
+   tip:'Track oil consumption between changes.',
+   causes:[['hi','Piston rings',['pistons']],['','Valve stem seals (puff at startup)',['valves']],['','PCV valve',['pcv']]]},
+  {id:'smokeWhite',cat:'leak',when:['idle','speed'],safe:'stop',t:'Thick white smoke that smells sweet',sound:'Billowing white smoke that doesn\'t clear when warm. (Thin vapor on cold mornings is normal.)',
+   tip:'Check coolant level. Losing coolant with white smoke points to a head gasket. Watch the temp gauge.',
+   causes:[['hi','Head gasket',['head']],['','Cracked head',['head']]]},
+  {id:'smokeBlack',cat:'leak',when:['accel'],safe:'soon',t:'Black smoke from the tailpipe',sound:'Sooty smoke when accelerating; running rich.',
+   tip:'Check the air filter, then scan for codes.',
+   causes:[['hi','Clogged air filter',['airfilter']],['','Leaking injector',['injectors']],['','Upstream A/F sensor',['o2up']]]},
+
+  /* ── Electrical ── */
+  {id:'drain',cat:'elec',when:['park'],safe:'ok',t:'Battery dies overnight',sound:'Car is dead after sitting, starts fine with a jump.',
+   tip:'Batteries last ~4–6 years. Get it load-tested first. Check for a glovebox or trunk light staying on.',
+   causes:[['hi','Old battery',['battery']],['','Parasitic drain (light or module staying on)',['fusebox']],['','Alternator not charging fully',['alternator']]]},
+  {id:'lightsFlicker',cat:'elec',when:['idle'],safe:'soon',t:'Lights flicker or dim at idle',sound:'Headlights pulse, dash dims when the fan or A/C comes on.',
+   tip:'Test charging voltage: about 13.8–14.7 V running is normal.',
+   causes:[['hi','Alternator',['alternator']],['','Loose or corroded battery terminal',['battery']],['','Belt slipping',['belt']]]},
+  {id:'blowerNoise',snd:'tick',cat:'hvac',when:['ac'],safe:'ok',t:'Rattle, ticking or whir from the dash when the fan runs',sound:'Ticking or a fluttering rattle behind the glovebox that changes with fan speed.',
+   tip:'Pull the cabin filter (behind the glovebox) and look for leaves or debris.',
+   causes:[['hi','Leaves or debris in the blower fan',['blower','cabinFilter']],['','Blower motor bearing wearing out',['blower']]]},
+
+  /* ── A/C & heat ── */
+  {id:'acWarm',cat:'hvac',when:['ac'],safe:'ok',t:'A/C blows warm',sound:'Air never gets cold, or cold at highway speed only.',
+   tip:'With the engine running and A/C on, look at the front of the compressor: the center clutch should be spinning.',
+   causes:[['hi','Low refrigerant from a leak',['aclines','condenser']],['','Compressor clutch not engaging',['ac']],['','Condenser blocked or radiator fan not running',['condenser','fan']]]},
+  {id:'acNoise',snd:'growl',cat:'hvac',when:['ac'],safe:'ok',t:'Grinding or rattle only when the A/C is on',sound:'Noise starts the moment you press A/C and stops when you turn it off.',
+   tip:'Watch the compressor while someone turns A/C on and off.',
+   causes:[['hi','A/C compressor or clutch bearing',['ac']],['','Belt or tensioner struggling with the extra load',['belt','tensioner']]]},
 ];
 
 const JOBS = [
@@ -804,7 +1065,13 @@ const M = {
   coolant: std({ color: 0x3db58f, roughness: 0.3, transparent: true, opacity: 0.85 }),
   brakeFluid: std({ color: 0xc58b2a, roughness: 0.25, transparent: true, opacity: 0.85 }),
   blueCap: std({ color: 0x2f6fd0, roughness: 0.45 }),
-  fabric: std({ color: 0x2e3136, roughness: 0.96, normalMap: T.fabricN, normalScale: v2(0.8) }),
+  fabric: std({ color: 0x8a8e93, roughness: 0.96, normalMap: T.fabricN, normalScale: v2(0.6) }), // SEL grey cloth
+  seatInsert: std({ color: 0x6f7378, roughness: 0.98, normalMap: T.fabricN, normalScale: v2(1.0) }),
+  dashLow: std({ color: 0x7c8086, roughness: 0.7, normalMap: T.grainN, normalScale: v2(0.2) }),
+  pianoBlack: std({ color: 0x08090a, roughness: 0.18, metalness: 0.1 }),
+  vent: std({ color: 0x111214, roughness: 0.6 }),
+  gauge: std({ color: 0x0b0c0e, roughness: 0.35, emissive: 0x1a2b44, emissiveIntensity: 0.4 }),
+  speaker: std({ color: 0x18191b, roughness: 0.8, normalMap: T.honeyN || T.grainN }),
   dash: std({ color: 0x23262a, roughness: 0.72, normalMap: T.grainN, normalScale: v2(0.7) }),
   screen: std({ color: 0xffffff, map: T.screen, emissive: 0xffffff, emissiveMap: T.screen, emissiveIntensity: 0.55, roughness: 0.08 }),
   label: std({ color: 0xffffff, map: T.battery, roughness: 0.6 }),
@@ -827,6 +1094,7 @@ const tube = (pts, r, closed = false, seg = 80, rad = 12) => new THREE.TubeGeome
 const helix = (cx, cz, y0, y1, r, turns, tr) => { const pts = []; const n = Math.round(turns * 24); for (let i = 0; i <= n; i++) { const a = i / 24 * 2 * Math.PI; pts.push(V(cx + r * Math.cos(a), y0 + (y1 - y0) * i / n, cz + r * Math.sin(a))); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, tr, 8, false); };
 const lathe = (pts, seg = 48) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0, r), y)), seg);
 const latheX = (pts, seg) => { const g = lathe(pts, seg); g.rotateZ(-Math.PI / 2); return g; };
+const latheY = (pts, seg) => lathe(pts, seg);
 const latheZ = (pts, seg) => { const g = lathe(pts, seg); g.rotateX(Math.PI / 2); return g; };
 const extr = (shape, depth, bev = 0.02, curve = 16) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: curve });
 const extrX = (shape, depth, bev = 0.02, curve) => { const g = extr(shape, depth, bev, curve); g.translate(0, 0, -depth / 2); g.rotateY(Math.PI / 2); return g; };
@@ -1172,12 +1440,27 @@ part('airbox', 'Air filter box & duct', 'intake', { shell: true, fixed: true, ex
   for (let k = 0; k < 4; k++) { const t = 0.2 + k * 0.18, p0 = sn.getPointAt(t), t0 = sn.getTangentAt(t); const r = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.03, 8, 24), m); r.position.copy(p0); r.lookAt(p0.clone().add(t0)); g.add(r); }
 });
 part('airfilter', 'Air filter', 'intake', { fixed: true, ex: [-1.4, 2.4, 1.4], m: 'paper' }, (g, m) => { mesh(g, box(-5.2, -3.1, 2.12, 2.26, 0.95, 3.3), m); mesh(g, box(-5.25, -3.05, 2.1, 2.13, 0.9, 3.35), M.greyPlastic); });
+part('fuelrail', 'Fuel rail', 'intake', { ex: [0, 0.3, 1.5], m: 'steel' }, (g, m) => { mesh(g, cylX(0.06, 3.2, 20), m, 0, 2.48, 1.08); mesh(g, tube([[-1.6, 2.48, 1.08], [-2.1, 2.4, 1.2], [-2.3, 1.2, 1.4]], 0.028), m); CX.forEach((x) => mesh(g, rbox(x - 0.07, x + 0.07, 2.4, 2.56, 1.0, 1.16, 0.02), m)); });
+part('injectors', 'Fuel injectors', 'intake', { ex: [0, 0.3, 1.1], m: 'blackPlastic' }, (g, m) => {
+  CX.forEach((x) => { const ij = mesh(g, cylY(0.05, 0.3, 16), m, x, 2.42, 0.95); ij.rotation.x = 0.6; const t = mesh(g, cylY(0.025, 0.12, 12), M.steel, x, 2.3, 0.88); t.rotation.x = 0.6; const c = mesh(g, rbox(x - 0.05, x + 0.05, 2.5, 2.6, 1.0, 1.1, 0.015), M.greyPlastic); });
+});
 part('pcv', 'PCV valve & hose', 'intake', { ex: [0, 3.6, -0.5], m: 'blackPlastic' }, (g, m) => {
   mesh(g, cylY(0.06, 0.14, 16), m, 0.6, 3.57, -0.45);
   mesh(g, tube([[0.6, 3.62, -0.45], [0.6, 3.8, -0.2], [0.4, 3.6, 0.9], [0.2, 2.3, 1.9]], 0.035, false, 60, 8), M.rubber);
 });
 
 /* Exhaust (engine bay) */
+part('purge', 'EVAP purge valve', 'intake', { ex: [-0.6, 1.2, 1.4], m: 'blackPlastic' }, (g, m) => {
+  mesh(g, cylY(0.13, 0.32, 20), m, -1.75, 2.62, 2.55); mesh(g, rbox(-1.9, -1.6, 2.8, 2.95, 2.45, 2.65, 0.02), M.greyPlastic);
+  mesh(g, tube([[-1.75, 2.48, 2.55], [-1.6, 2.2, 2.4], [-1.2, 1.95, 2.3]], 0.04, false, 16, 8), M.rubber);
+  mesh(g, tube([[-1.75, 2.78, 2.62], [-2.4, 2.9, 2.0], [-3.2, 1.2, 0.2]], 0.04, false, 30, 8), M.rubber);
+});
+part('rollRod', 'Roll-stopper mount (rear lower)', 'bottom', { ex: [0, -1.8, -1.4], m: 'castAlu' }, (g, m) => {
+  mesh(g, rbox(0.3, 1.0, -1.15, -0.75, -1.25, -0.8, 0.05), m); // bracket on the transaxle side of the block
+  mesh(g, tube([[0.65, -1.0, -1.05], [0.6, -1.25, -2.0], [0.6, -1.45, -2.75]], 0.12, false, 10, 10), M.castDark);
+  mesh(g, cylX(0.26, 0.45, 24), M.rubber, 0.6, -1.0, -1.05); mesh(g, cylX(0.3, 0.5, 24), M.rubber, 0.6, -1.5, -2.85);
+  bolts(g, [[0.6, -1.45, -2.85]], 'x');
+});
 part('exManifold', 'Exhaust manifold', 'exhaust', { ex: [0, 0.4, -2.0], m: 'exhaust' }, (g, m) => {
   CX.forEach((x) => mesh(g, tube([[x, 2.62, -0.84], [x, 2.6, -1.15], [x * 0.5, 2.3, -1.45], [0, 2.0, -1.5]], 0.12, false, 48, 14), m));
   const c = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), m); c.position.set(0, 2.0, -1.5); g.add(c);
@@ -1632,7 +1915,7 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
   [[0, 1], [0, -1], [-WB, 1], [-WB, -1]].forEach(([za, sd]) => {
     const front = za === 0, x0 = front ? 6.15 : 5.9, x1 = HW(za) - 0.3, L = x1 - x0;
     const tub = new THREE.CylinderGeometry(ARCH_R + 0.25, ARCH_R + 0.25, L, 48, 1, true, Math.PI * 172 / 180, Math.PI * 196 / 180); tub.rotateZ(-Math.PI / 2);
-    mesh(g, tub, front ? M.bayPaint : M.under, sd * (x0 + L / 2), WY, AXZ + za); mesh(g, tub, M.wellIn, sd * (x0 + L / 2), WY, AXZ + za);
+    mesh(g, tub, M.under, sd * (x0 + L / 2), WY, AXZ + za); mesh(g, tub, M.wellIn, sd * (x0 + L / 2), WY, AXZ + za);
     const disc = new THREE.CircleGeometry(ARCH_R + 0.25, 48, -Math.PI * 8 / 180, Math.PI * 196 / 180); disc.rotateY(Math.PI / 2);
     mesh(g, disc, M.well, sd * x0, WY, AXZ + za);
   });
@@ -1810,7 +2093,14 @@ part('struts', 'Front struts & springs', 'chassis', { car: true, ex: [0, 2.5, 0]
     mesh(sg, cylY(0.75, 0.16, 32), M.rubber, 0, L_ - 0.02, 0);
     mesh(sg, rbox(-0.3, 0.3, -0.3, 0.3, -0.25, 0.25, 0.08), M.caliper, 0, 0.05, 0);
   });
-  mesh(g, tube([[-6.3, GROUND + 2.9, AXZ - 1.4], [-4, GROUND + 2.5, AXZ - 2.0], [4, GROUND + 2.5, AXZ - 2.0], [6.3, GROUND + 2.9, AXZ - 1.4], [6.5, GROUND + 3.2, AXZ - 0.2]], 0.1, false, 80, 10), M.eCoat);
+});
+part('swayBar', 'Front sway bar & end links', 'chassis', { car: true, ex: [0, -1.4, -0.8], m: 'eCoat' }, (g, m) => {
+  mesh(g, tube([[-5.9, GROUND + 2.75, AXZ - 0.6], [-5.6, GROUND + 2.55, AXZ - 1.9], [-4, GROUND + 2.5, AXZ - 2.2], [4, GROUND + 2.5, AXZ - 2.2], [5.6, GROUND + 2.55, AXZ - 1.9], [5.9, GROUND + 2.75, AXZ - 0.6]], 0.11, false, 90, 12), m);
+  [-1, 1].forEach((s) => {
+    mesh(g, rbox(s * 3.0 - 0.3, s * 3.0 + 0.3, GROUND + 2.38, GROUND + 2.72, AXZ - 2.42, AXZ - 1.98, 0.08), M.rubber); // frame bushings
+    mesh(g, tube([[s * 5.9, GROUND + 2.75, AXZ - 0.6], [s * 6.55, GROUND + 4.55, AXZ - 0.25]], 0.06, false, 4, 8), M.steel); // end link
+    [[s * 5.9, GROUND + 2.75, AXZ - 0.6], [s * 6.55, GROUND + 4.55, AXZ - 0.25]].forEach(([x, y, z]) => { const b_ = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), M.rubber); b_.position.set(x, y, z); g.add(b_); });
+  });
 });
 part('controlArms', 'Lower control arms', 'chassis', { car: true, ex: [0, -1.2, 0], m: 'eCoat' }, (g, m) => {
   [-1, 1].forEach((s) => {
@@ -1830,8 +2120,26 @@ part('steering', 'Steering rack & column', 'chassis', { car: true, ex: [0, -1.0,
   const rz = AXZ - 1.15, ry = GROUND + 2.15;
   mesh(g, cylX(0.17, 7.2, 20), m, 0, ry, rz);
   [-1, 1].forEach((s) => { mesh(g, lathe([[0.1, 0], [0.2, 0.1], [0.12, 0.2], [0.24, 0.3], [0.12, 0.4], [0.24, 0.5], [0.12, 0.6], [0.2, 0.7], [0.08, 0.9]], 20).rotateZ(-s * Math.PI / 2), M.rubber, s * 3.6, ry, rz);
-    mesh(g, tube([[s * 4.4, ry, rz], [s * 6.45, ry + 0.1, AXZ - 1.05]], 0.06, false, 6, 8), M.steel); });
+});
   mesh(g, tube([[-2.6, ry, rz], [-3.0, GROUND + 4.0, AXZ - 3.2], [-3.4, GROUND + 6.9, AXZ - 7.0], [-3.7, GROUND + 8.7, AXZ - 10.4]], 0.09, false, 30, 10), M.steel);
+});
+part('tieRods', 'Tie rods (inner & outer)', 'chassis', { car: true, ex: [0, -0.8, -1.6], m: 'steel' }, (g, m) => {
+  const rz = AXZ - 1.15, ry = GROUND + 2.15;
+  [-1, 1].forEach((s) => {
+    mesh(g, tube([[s * 4.3, ry, rz], [s * 5.7, ry + 0.06, AXZ - 1.1]], 0.065, false, 6, 8), m); // inner rod
+    mesh(g, cylX(0.11, 0.35, 6), M.darkSteel, s * 5.85, ry + 0.06, AXZ - 1.1); // jam nut
+    mesh(g, rbox(-0.22, 0.22, -0.16, 0.16, -0.16, 0.16, 0.06), M.castDark, s * 6.25, ry + 0.08, AXZ - 1.08); // outer end
+    const bj = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), M.rubber); bj.position.set(s * 6.5, ry + 0.2, AXZ - 1.05); g.add(bj);
+  });
+});
+part('bearings', 'Wheel hubs & bearings', 'chassis', { car: true, ex: [0, 0, 0], m: 'machined' }, (g, m, p) => {
+  [[AXZ, 1], [RAXZ, 0]].forEach(([z, front]) => [-1, 1].forEach((s) => {
+    mesh(g, cylX(0.62, 0.55, 32), M.castDark, s * (TRK - 1.05), WY, z); // bearing housing / knuckle
+    mesh(g, cylX(0.48, 0.18, 32), m, s * (TRK - 0.72), WY, z); // hub flange
+    mesh(g, cylX(0.1, 0.25, 8), M.rubber, s * (TRK - 1.2), WY + 0.55, z - 0.35); // wheel speed sensor
+    mesh(g, tube([[s * (TRK - 1.2), WY + 0.6, z - 0.35], [s * (TRK - 2.4), WY + 1.6, z - 0.9]], 0.025, false, 6, 6), M.rubber);
+  }));
+  p.sideEx = true;
 });
 part('axles', 'CV axles', 'chassis', { car: true, ex: [0, -0.6, 0], m: 'forged' }, (g, m) => {
   const boot = lathe([[0.12, 0], [0.32, 0.1], [0.22, 0.2], [0.33, 0.3], [0.22, 0.4], [0.3, 0.5], [0.14, 0.7]], 24);
@@ -1880,40 +2188,100 @@ part('fuelLines', 'Fuel lines', 'fuel', { car: true, ex: [0, -1.0, 0], m: 'steel
 });
 
 /* Interior */
+/* Interior: dark upper dash, grey lower dash with the silver "wing" trim, 7-inch screen, console, grey cloth seats (SEL) */
+function gridGeo(nu, nv, f) { // f(u,v) -> Vector3 in local car coords, u along x, v along the profile
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = f(i / nu, j / nv); const w = W(p.x, p.y, p.z); pos.push(w.x, w.y, w.z); uv.push(p.x * 0.6, j / nv * 4); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 2, d = a + nu + 1; idx.push(a, c, d, a, b, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const DASH_W = 7.45;
+// dash profile at lateral position x: list of [z, y] from the windshield base back and down to the knee area
+function dashProfile(x) {
+  const ax = Math.abs(x), bin = Math.exp(-(((x + 3.7) / 1.25) ** 4)); // instrument hood over the driver (x = -3.7)
+  const end = smooth(DASH_W - 1.2, DASH_W, ax);
+  return [[-3.0, 9.85], [-5.2, 9.62 + 0.05 * bin], [-6.9, 9.42 + 0.48 * bin], [-7.9, 9.22 + 0.42 * bin], [-8.45 - 0.25 * bin, 8.95 + 0.1 * bin], [-8.7, 8.4], [-8.75, 7.75],
+    [-8.85 + 0.25 * end, 7.6], [-8.75 + 0.3 * end, 7.0], [-8.45 + 0.3 * end, 6.3], [-7.6, 5.7], [-6.4, 5.35]];
+}
+const dashP = (u, v, k0, k1) => { const x = lerp(-DASH_W, DASH_W, u), pr = dashProfile(x), t = lerp(k0, k1, v) * (pr.length - 1), i = Math.min(pr.length - 2, Math.floor(t)), f = t - i; return V(x, lerp(pr[i][1], pr[i + 1][1], f), lerp(pr[i][0], pr[i + 1][0], f)); };
+
+function seat(g, m, x, z, rear) { // one bucket seat: cushion with bolsters, reclined back, headrest, rails
+  const c = new THREE.Group(); c.position.set(x, GROUND, AXZ + z); g.add(c);
+  if (!rear) { [-0.9, 0.9].forEach((o) => mesh(c, box(o - 0.08, o + 0.08, 2.0, 2.25, -2.0, 1.6), M.darkSteel)); mesh(c, rbox(-1.15, 1.15, 2.25, 3.35, -1.6, 1.3, 0.12), M.eCoat); }
+  const y0 = rear ? 4.0 : 3.35;
+  mesh(c, rbox(-1.3, 1.3, y0, y0 + 0.75, -1.9, 1.75, 0.35), m); // cushion
+  [-1, 1].forEach((sd) => { const b_ = mesh(c, rbox(-0.32, 0.32, y0 + 0.2, y0 + 1.15, -1.8, 1.6, 0.3), m, sd * 1.35, 0, 0); b_.rotation.z = -sd * 0.12; }); // side bolsters
+  mesh(c, rbox(-1.05, 1.05, y0 + 0.72, y0 + 0.8, -1.6, 1.5, 0.04), M.seatInsert);
+  const bk = new THREE.Group(); bk.position.set(0, y0 + 0.55, -1.75); bk.rotation.x = 0.22; c.add(bk);
+  mesh(bk, rbox(-1.35, 1.35, 0, 5.3, -0.55, 0.35, 0.4), m);
+  [-1, 1].forEach((sd) => { const b_ = mesh(bk, rbox(-0.3, 0.3, 0.4, 4.2, -0.45, 0.75, 0.28), m, sd * 1.25, 0, 0); b_.rotation.y = sd * 0.25; });
+  mesh(bk, rbox(-0.95, 0.95, 0.5, 4.3, 0.3, 0.42, 0.06), M.seatInsert);
+  mesh(bk, rbox(-0.75, 0.75, 5.75, 6.85, -0.45, 0.4, 0.4), m); // headrest
+  [-0.42, 0.42].forEach((px) => mesh(bk, cylY(0.045, 0.6, 8), M.chrome, px, 5.5, -0.05));
+  if (!rear) mesh(c, rbox(1.2, 1.32, 2.6, 3.2, 0.2, 1.1, 0.04), M.trim);
+}
 part('seats', 'Seats', 'interior', { car: true, ex: [0, 5, 0], m: 'fabric' }, (g, m) => {
-  [-3.7, 3.7].forEach((x) => {
-    mesh(g, rbox(x - 1.2, x + 1.2, GROUND + 1.9, GROUND + 3.4, AXZ - 17.0, AXZ - 14.0, 0.1), M.eCoat);
-    mesh(g, rbox(x - 1.55, x + 1.55, GROUND + 3.4, GROUND + 4.35, AXZ - 17.3, AXZ - 13.4, 0.35), m);
-    [-1, 1].forEach((s) => mesh(g, rbox(x + s * 1.3 - 0.28, x + s * 1.3 + 0.28, GROUND + 3.9, GROUND + 4.75, AXZ - 17.2, AXZ - 13.8, 0.25), m));
-    const bk = new THREE.Group(); bk.position.set(x, GROUND + 4.3, AXZ - 17.35); bk.rotation.x = 0.24; g.add(bk);
-    mesh(bk, rbox(-1.5, 1.5, 0, 5.4, -0.5, 0.45, 0.4), m);
-    [-1, 1].forEach((s) => mesh(bk, rbox(s * 1.3 - 0.3, s * 1.3 + 0.3, 0.5, 4.6, -0.4, 0.75, 0.25), m));
-    mesh(bk, rbox(-0.75, 0.75, 5.85, 6.95, -0.45, 0.4, 0.35), m);
-    [-0.4, 0.4].forEach((px) => mesh(bk, cylY(0.04, 0.6, 8), M.chrome, px, 5.55, -0.05));
-  });
-  mesh(g, rbox(-6.3, 6.3, GROUND + 3.9, GROUND + 5.2, AXZ - 26.0, AXZ - 22.4, 0.45), m);
-  const rb = new THREE.Group(); rb.position.set(0, GROUND + 5.0, AXZ - 26.3); rb.rotation.x = 0.3; g.add(rb);
-  mesh(rb, rbox(-6.3, 6.3, 0, 5.0, -0.5, 0.5, 0.45), m);
-  [-3.7, 0, 3.7].forEach((x) => mesh(rb, rbox(x - 0.7, x + 0.7, 5.3, 6.1, -0.4, 0.4, 0.3), m));
+  seat(g, m, -3.55, -15.0); seat(g, m, 3.55, -15.0);
+  // rear bench: cushion, back with a split, three headrests
+  mesh(g, rbox(-6.3, 6.3, GROUND + 3.85, GROUND + 4.85, AXZ - 26.4, AXZ - 22.6, 0.45), m);
+  const rb = new THREE.Group(); rb.position.set(0, GROUND + 4.6, AXZ - 26.6); rb.rotation.x = 0.32; g.add(rb);
+  mesh(rb, rbox(-6.3, 6.3, 0, 4.9, -0.55, 0.45, 0.45), m);
+  mesh(rb, box(1.95, 2.0, 0.3, 4.8, 0.44, 0.47), M.trim);
+  [-4.2, 4.2].forEach((x) => mesh(rb, rbox(x - 1.4, x + 1.4, 0.5, 4.3, 0.35, 0.5, 0.08), M.seatInsert));
+  [-4.2, 0, 4.2].forEach((x) => { mesh(rb, rbox(x - 0.7, x + 0.7, 5.2, 6.0, -0.4, 0.35, 0.3), m); [-0.35, 0.35].forEach((px) => mesh(rb, cylY(0.04, 0.4, 8), M.chrome, x + px, 5.0, -0.05)); });
+  // parcel shelf with speaker grilles
+  mesh(g, rbox(-6.6, 6.6, GROUND + 10.0, GROUND + 10.15, AXZ - 31.0, AXZ - 27.6, 0.06), M.dash);
+  [-4.5, 4.5].forEach((x) => mesh(g, cylY(0.75, 0.04, 32), M.speaker, x, GROUND + 10.17, AXZ - 29.6));
 });
 part('dash', 'Dashboard & console', 'interior', { car: true, ex: [0, 4, 2], m: 'dash' }, (g, m) => {
-  const prof = poly([[4.3, 5.2], [4.3, 7.6], [4.8, 8.6], [6.2, 8.95], [7.6, 8.7], [8.4, 7.9], [8.6, 6.8], [8.0, 6.2], [6.0, 5.6], [4.6, 5.2]]);
-  const d = extrX(prof, 15.4, 0.15, 12); mesh(g, d, m, 0, GROUND, AXZ);
-  mesh(g, rbox(-1.25, 1.25, GROUND + 3.6, GROUND + 8.3, AXZ - 8.9, AXZ - 7.7, 0.2), m);
-  const scr = mesh(g, rbox(-1.3, 1.3, -0.6, 0.6, -0.06, 0.06, 0.05), M.screen, 0, GROUND + 9.35, AXZ - 6.6); scr.rotation.x = -0.25;
-  mesh(g, rbox(-5.3, -2.1, GROUND + 8.6, GROUND + 9.4, AXZ - 7.8, AXZ - 6.3, 0.3), m);
-  [[-6.3, 7.9], [-1.0, 7.95], [1.0, 7.95], [6.3, 7.9]].forEach(([x, y]) => mesh(g, rbox(x - 0.55, x + 0.55, GROUND + y - 0.25, GROUND + y + 0.25, AXZ - 8.72, AXZ - 8.6, 0.06), M.trim));
-  mesh(g, rbox(-1.0, 1.0, GROUND + 1.9, GROUND + 4.4, AXZ - 16.5, AXZ - 8.6, 0.25), m);
-  mesh(g, rbox(-1.05, 1.05, GROUND + 4.4, GROUND + 4.9, AXZ - 16.5, AXZ - 13.2, 0.2), m);
-  mesh(g, cylY(0.07, 0.8, 10), M.steel, 0, GROUND + 4.8, AXZ - 11.2); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), M.trim); knob.position.set(0, GROUND + 5.25, AXZ - 11.2); knob.scale.set(1, 1.3, 1); g.add(knob);
-  mesh(g, rbox(2.3, 5.8, GROUND + 6.3, GROUND + 7.3, AXZ - 8.75, AXZ - 8.6, 0.05), M.dash);
+  // soft upper dash (dark) and lower dash (grey), split at the silver trim line
+  mesh(g, gridGeo(60, 14, (u, v) => dashP(u, v, 0, 6 / 11)), m);
+  mesh(g, gridGeo(60, 12, (u, v) => dashP(u, v, 6 / 11, 1)), M.dashLow);
+  [-1, 1].forEach((sd) => { const pr = dashProfile(sd * DASH_W); const sh = poly(pr.map(([z, y]) => [-z, y]).concat([[3.0, 5.35]])); mesh(g, extrX(sh, 0.06, 0), M.dashLow, sd * DASH_W, GROUND, AXZ); });
+  // silver wing trim sweeping across the dash, dipping around the centre stack
+  const wing = []; for (let k = 0; k <= 40; k++) { const x = lerp(-DASH_W + 0.3, DASH_W - 0.3, k / 40), ax = Math.abs(x); const dy = -0.55 * Math.exp(-((ax / 1.9) ** 4)); const p = dashProfile(x); wing.push(W(x, 7.68 + dy, p[6][0] - 0.06 - 0.25 * Math.exp(-((ax / 1.9) ** 4)))); }
+  mesh(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wing), 120, 0.06, 8, false), M.satinChrome);
+  // centre stack: screen between two tall vents, controls and climate panel below
+  const stack = mesh(g, rbox(-1.95, 1.95, GROUND + 6.2, GROUND + 8.95, AXZ - 9.05, AXZ - 8.55, 0.15), M.pianoBlack);
+  const scr = mesh(g, rbox(-0.9, 0.9, -0.52, 0.52, -0.03, 0.03, 0.03), M.screen, 0, GROUND + 8.2, AXZ - 9.07);
+  [-1.45, 1.45].forEach((x) => { mesh(g, rbox(x - 0.38, x + 0.38, GROUND + 7.65, GROUND + 8.85, AXZ - 9.1, AXZ - 9.04, 0.06), M.vent); for (let k = 0; k < 6; k++) mesh(g, box(x - 0.36, x + 0.36, GROUND + 7.75 + k * 0.18, GROUND + 7.79 + k * 0.18, AXZ - 9.12, AXZ - 9.08), M.trim); });
+  mesh(g, rbox(-1.5, 1.5, GROUND + 6.45, GROUND + 7.0, AXZ - 9.12, AXZ - 9.04, 0.08), M.dashLow);
+  [-1.05, 1.05].forEach((x) => mesh(g, cylZ(0.14, 0.1, 24), M.satinChrome, x, GROUND + 6.72, AXZ - 9.16));
+  const hz = mesh(g, cylZ(0.1, 0.04, 3), M.red, 0, GROUND + 7.25, AXZ - 9.12);
+  // outboard vents
+  [-6.5, 6.5].forEach((x) => { mesh(g, rbox(x - 0.6, x + 0.6, GROUND + 7.9, GROUND + 8.6, AXZ - 8.8, AXZ - 8.68, 0.1), M.vent); mesh(g, new THREE.TorusGeometry(0.42, 0.03, 6, 24).scale(1.5, 0.85, 1), M.satinChrome, x, GROUND + 8.25, AXZ - 8.84); });
+  // instrument cluster under the hood: two dials and a centre display
+  [-4.6, -2.8].forEach((x) => { mesh(g, cylZ(0.5, 0.04, 40), M.gauge, x, GROUND + 8.5, AXZ - 8.76); mesh(g, new THREE.TorusGeometry(0.5, 0.03, 6, 40), M.satinChrome, x, GROUND + 8.5, AXZ - 8.79); });
+  mesh(g, rbox(-0.3, 0.3, -0.36, 0.36, -0.02, 0.02, 0.03), M.screen, -3.7, GROUND + 8.5, AXZ - 8.79);
+  // glovebox line
+  mesh(g, rbox(2.6, 5.9, GROUND + 6.45, GROUND + 6.5, AXZ - 8.86, AXZ - 8.78, 0.02), M.trim);
+  // centre console: lower stack down to the tunnel, shifter, cupholders, armrest
+  const con = poly([[8.6, 1.95], [8.6, 6.3], [9.6, 5.0], [12.3, 4.5], [15.2, 4.45], [15.4, 5.35], [18.0, 5.4], [18.2, 1.95]]);
+  mesh(g, extrX(con, 2.2, 0.12, 8), M.dashLow, 0, GROUND, AXZ);
+  mesh(g, rbox(-0.75, 0.75, GROUND + 4.55, GROUND + 4.62, AXZ - 12.9, AXZ - 10.2, 0.05), M.pianoBlack);
+  mesh(g, cylY(0.07, 0.65, 10), M.trim, 0, GROUND + 4.9, AXZ - 11.4); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), M.trim); knob.position.set(0, GROUND + 5.35, AXZ - 11.4); knob.scale.set(0.9, 1.35, 1.1); g.add(knob);
+  mesh(g, rbox(-0.9, 0.9, GROUND + 5.35, GROUND + 5.75, AXZ - 18.0, AXZ - 15.3, 0.25), M.dash);
+  [-0.42, 0.42].forEach((x) => mesh(g, cylY(0.3, 0.04, 24), M.vent, x, GROUND + 4.48, AXZ - 13.9));
+  // rear-view mirror on the windshield
+  const rv = mesh(g, rbox(-1.1, 1.1, -0.3, 0.3, -0.12, 0.12, 0.15), M.trim, 0, GROUND + 12.55, AXZ - 9.5); rv.rotation.x = 0.2;
+  mesh(g, rbox(-1.02, 1.02, -0.24, 0.24, -0.01, 0.01, 0.12), M.mirror, 0, GROUND + 12.55, AXZ - 9.63);
+  mesh(g, cylY(0.06, 0.55, 8), M.trim, 0, GROUND + 12.95, AXZ - 9.3);
 });
 part('steeringWheel', 'Steering wheel', 'interior', { car: true, ex: [0, 4, 0], m: 'dash', color: '#1c1e21' }, (g, m) => {
-  const w = new THREE.Group(); w.position.set(-3.7, GROUND + 8.9, AXZ - 10.6); w.rotation.x = -0.35; g.add(w);
-  mesh(w, new THREE.TorusGeometry(1.8, 0.16, 16, 64), m);
-  mesh(w, rbox(-0.65, 0.65, -0.55, 0.45, -0.25, 0.15, 0.25), m);
-  [0, Math.PI * 0.85, Math.PI * 1.15].forEach((a) => { const sp = mesh(w, rbox(-0.11, 0.11, 0.3, 1.75, -0.07, 0.07, 0.05), m); sp.rotation.z = a - Math.PI / 2; });
-  mesh(w, cylZ(0.18, 1.2, 16), m, 0, 0, -0.7);
+  const w = new THREE.Group(); w.position.set(-3.7, GROUND + 8.15, AXZ - 10.9); w.rotation.x = -0.42; g.add(w);
+  mesh(w, new THREE.TorusGeometry(1.75, 0.17, 16, 72), m);
+  // airbag hub with the silver lower spoke trim, three spokes
+  mesh(w, rbox(-0.72, 0.72, -0.62, 0.55, -0.32, 0.18, 0.3), m);
+  [0.5 * Math.PI + Math.PI, Math.PI * 0.08, Math.PI * 0.92].forEach((a) => { const sp = mesh(w, rbox(-0.2, 0.2, 0.55, 1.68, -0.1, 0.06, 0.06), m); sp.rotation.z = a - Math.PI / 2; });
+  mesh(w, new THREE.TorusGeometry(0.85, 0.04, 6, 40, Math.PI * 0.9).rotateZ(Math.PI * 1.05), M.satinChrome, 0, 0, 0.02);
+  [-1, 1].forEach((sd) => mesh(w, rbox(-0.22, 0.22, -0.16, 0.16, 0.0, 0.05, 0.04), M.pianoBlack, sd * 1.15, -0.05, 0.08));
+  mesh(w, cylZ(0.26, 1.5, 16), M.dashLow, 0, -0.15, 0.95); // column shroud, toward the dash
+  [-1, 1].forEach((sd) => { const st_ = mesh(w, rbox(-0.5, 0.0, -0.04, 0.04, -0.04, 0.04, 0.02), M.trim, sd * 0.3, 0.05, 0.55); st_.scale.x = sd; }); // stalks
+});
+part('blower', 'Blower motor (HVAC fan)', 'interior', { car: true, ex: [0, -1.2, 1.2], m: 'blackPlastic' }, (g, m) => {
+  mesh(g, latheY([[0.001, 0], [0.95, 0], [1.05, 0.15], [1.05, 0.9], [0.9, 1.0], [0.001, 1.0]], 32), m, 3.6, GROUND + 5.1, AXZ - 7.6);
+  mesh(g, cylY(0.45, 0.6, 24), M.darkSteel, 3.6, GROUND + 4.6, AXZ - 7.6);
+  mesh(g, rbox(2.5, 4.7, GROUND + 6.1, GROUND + 6.6, AXZ - 8.4, AXZ - 6.7, 0.08), m);
 });
 part('cabinFilter', 'Cabin air filter', 'interior', { car: true, ex: [0, 1.5, 1.5], m: 'paper' }, (g, m) => mesh(g, box(2.6, 4.6, GROUND + 6.6, GROUND + 6.85, AXZ - 8.3, AXZ - 6.8), m));
 
@@ -2156,7 +2524,7 @@ Object.entries(TABS).forEach(([k, id]) => { $(id).onclick = () => setTab(k); });
 function markTab(k) { Object.entries(TABS).forEach(([kk, id]) => $(id).setAttribute('aria-selected', kk === k)); }
 function setTab(k) { S.tab = k; markTab(k); if (k !== 'diag') clearDiag(false); if (k !== 'jobs') exitJob(false); render(); }
 
-const SEE_UNDER = new Set(['oilpan', 'drainplug', 'oilfilter', 'ladder', 'trans', 'starter', 'cat', 'ckp', 'flexplate', 'exhaustPipe', 'fuelTank', 'fuelLines', 'subframe', 'controlArms', 'steering', 'axles', 'torsionBeam', 'struts', 'seats', 'dash', 'steeringWheel', 'cabinFilter']);
+const SEE_UNDER = new Set(['oilpan', 'drainplug', 'oilfilter', 'ladder', 'trans', 'starter', 'cat', 'ckp', 'flexplate', 'exhaustPipe', 'fuelTank', 'fuelLines', 'subframe', 'controlArms', 'steering', 'axles', 'torsionBeam', 'struts', 'seats', 'dash', 'steeringWheel', 'cabinFilter', 'swayBar', 'tieRods', 'bearings', 'rollRod', 'blower', 'brakesF', 'brakesR', 'o2down', 'knock', 'ops', 'oilpump', 'crank', 'rods', 'pistons']);
 function ensureVisibleFor(ids) {
   if (ids.some((id) => parts[id].isCar) && S.view !== 'car') setView('car', false);
   if (S.view === 'car' && ids.some((id) => !parts[id].isCar) && S.bodyMode === 'solid' && !S.hood) { if (custom) setBody('ghost'); else setOpen('hood', true); }
@@ -2184,6 +2552,7 @@ pane.addEventListener('click', (e) => {
   const c = e.target.closest('[data-copy]'); if (c) { const v = c.dataset.copy; try { navigator.clipboard.writeText(v).then(() => { c.textContent = 'Copied'; setTimeout(() => (c.textContent = v), 1200); }, () => selectText(c)); } catch { selectText(c); } return; }
   const pl = e.target.closest('[data-part]'); if (pl) { select(pl.dataset.part, true); return; }
   const dj = e.target.closest('[data-job]'); if (dj) { startJob(dj.dataset.job); return; }
+  const gd = e.target.closest('[data-godiag]'); if (gd) { setTab('diag'); const b_ = pane.querySelector(`[data-diag="${gd.dataset.godiag}"]`); if (b_) b_.click(); return; }
 });
 function selectText(el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 
@@ -2207,6 +2576,7 @@ function renderPart() {
     <dl class="kv">
       <dt>Failure signs</dt><dd>${esc(i.signs || '—')}</dd>
       <dt>Service</dt><dd>${esc(i.service || '—')}</dd>
+      ${(() => { const rel = DIAG.filter((d) => d.causes.some((c) => c[2].includes(S.sel))); return rel.length ? `<dt>Symptoms</dt><dd>${rel.map((d) => `<button class="plink" data-godiag="${d.id}" style="margin:0 4px 4px 0">${esc(d.t)}</button>`).join('')}</dd>` : ''; })()}
       <dt>Difficulty</dt><dd><span class="badge d-${i.diff || 'moderate'}">${DIFF[i.diff || 'moderate']}</span></dd>
       <dt>Part no.</dt><dd>${i.pn ? i.pn.map(([n, v]) => `${esc(n)}: ${copyBtn(v)}`).join('<br>') + `<div class="muted" style="font-size:12px;margin-top:3px">${VERIFY}</div>` : `<span class="muted">${VERIFY}</span>`}</dd>
     </dl>
@@ -2222,27 +2592,86 @@ function renderPart() {
   pane.innerHTML = h;
 }
 
+/* Rough synthesized examples of common car noises (WebAudio), so "knock" vs "tick" vs "hum" is easier to tell apart */
+let AC_ = null, sndStop = null;
+function playSound(kind) {
+  try { AC_ = AC_ || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  if (sndStop) sndStop(); const LOUD = { tick: 5, rattle: 12, squeal: 3, whine: 4, growl: 30, hiss: 2.5, grind: 9, click1: 2, cvclick: 2.5, creak: 15, buzz: 7, exhaust: 12, scrape: 6, hum: 1.4 };
+  const ac = AC_, t0 = ac.currentTime + 0.05, dur = 3.2, out = ac.createGain(), comp = ac.createDynamicsCompressor(); out.gain.value = 0.5 * (LOUD[kind] || 1); out.connect(comp); comp.connect(ac.destination);
+  const nodes = [];
+  const noiseBuf = (() => { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
+  const noise = (t, len, f0, q, gain, type = 'bandpass') => { const n = ac.createBufferSource(); n.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + Math.min(0.004, len / 4)); g.gain.exponentialRampToValueAtTime(0.0008, t + len); n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + len + 0.05); nodes.push(n); return { f, g }; };
+  const tone = (t, len, f0, type, gain, f1) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.linearRampToValueAtTime(f1, t + len); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.setValueAtTime(gain, t + len - 0.05); g.gain.linearRampToValueAtTime(0, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05); nodes.push(o); return { o, g }; };
+  const thud = (t, f, gain, len = 0.12) => { const o = ac.createOscillator(); o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04); const g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); nodes.push(o); noise(t, len * 0.6, f * 3, 1.2, gain * 0.35); };
+  const K = {
+    knock: () => { for (let t = 0, p = 0.36; t < dur; t += p, p = Math.max(0.12, p * 0.93)) thud(t0 + t, 70, 0.9, 0.09); },
+    tick: () => { for (let t = 0; t < dur; t += 0.075) noise(t0 + t, 0.012, 4200, 6, 0.5); },
+    rattle: () => { for (let t = 0; t < 1.8; t += 0.012 + Math.random() * 0.02) noise(t0 + t, 0.01, 2500 + Math.random() * 1500, 4, 0.25 * (1 - t / 1.9)); },
+    squeal: () => { const { o } = tone(t0, 2.2, 2600, 'sine', 0.22, 2750); const l = ac.createOscillator(); l.frequency.value = 7; const lg = ac.createGain(); lg.gain.value = 40; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + 2.3); nodes.push(l); },
+    whine: () => { tone(t0, dur, 900, 'sine', 0.12, 1700); tone(t0, dur, 1800, 'sine', 0.04, 3400); },
+    growl: () => { for (let t = 0; t < dur; t += 0.05) noise(t0 + t, 0.06, 180 + 40 * Math.sin(t * 9), 3, 0.35); },
+    hiss: () => { noise(t0, dur, 6000, 0.6, 0.18, 'highpass'); },
+    grind: () => { for (let t = 0; t < 1.6; t += 0.02) noise(t0 + t, 0.03, 900 + Math.random() * 700, 2, 0.4); },
+    clunk: () => { [0.2, 1.4, 2.4].forEach((t) => thud(t0 + t, 55, 1.0, 0.18)); },
+    click1: () => { [0.3, 1.6].forEach((t) => { noise(t0 + t, 0.02, 3000, 3, 0.7); thud(t0 + t, 120, 0.3, 0.05); }); },
+    hum: () => { const { g } = tone(t0, dur, 95, 'triangle', 0.35); const l = ac.createOscillator(); l.frequency.value = 2.2; const lg = ac.createGain(); lg.gain.value = 0.2; l.connect(lg); lg.connect(g.gain); l.start(t0); l.stop(t0 + dur); nodes.push(l); noise(t0, dur, 160, 2, 0.15); },
+    cvclick: () => { for (let t = 0; t < dur; t += 0.14) { noise(t0 + t, 0.015, 3400, 5, 0.6); thud(t0 + t, 150, 0.25, 0.04); } },
+    creak: () => { [0.2, 1.5].forEach((t) => { const { o } = tone(t0 + t, 0.7, 380, 'sawtooth', 0.05, 520); }); },
+    buzz: () => { const { o } = tone(t0, dur, 118, 'sawtooth', 0.09); for (let t = 0; t < dur; t += 1 / 30) noise(t0 + t, 0.02, 2200, 3, 0.12); },
+    exhaust: () => { for (let t = 0; t < dur; t += 0.033) noise(t0 + t, 0.05, 110, 1.5, 0.55, 'lowpass'); },
+    scrape: () => { noise(t0, 2.5, 1800, 0.8, 0.2); for (let t = 0; t < 2.5; t += 0.09) noise(t0 + t, 0.05, 900, 2, 0.15); },
+    thump: () => { for (let t = 0; t < dur; t += 0.42) thud(t0 + t, 45, 0.8, 0.14); },
+  };
+  (K[kind] || K.tick)();
+  const stop = () => { nodes.forEach((n) => { try { n.stop(); } catch {} }); comp.disconnect(); if (sndStop === stop) sndStop = null; };
+  sndStop = stop; setTimeout(() => { if (sndStop === stop) sndStop = null; }, (dur + 0.5) * 1000);
+}
+const SAFE = { ok: ['Keep an eye on it', 'ok'], soon: ['Get it checked soon', 'soon'], stop: ['Stop driving it', 'stop'] };
+const DF = { q: '', cat: '', when: '' };
+function diagMatches(d) {
+  if (DF.cat && d.cat !== DF.cat) return false;
+  if (DF.when && !(d.when || []).includes(DF.when)) return false;
+  if (DF.q) { const q = DF.q.toLowerCase(); const hay = (d.t + ' ' + (d.sound || '') + ' ' + d.causes.map((c) => c[1]).join(' ') + ' ' + (d.tip || '')).toLowerCase(); if (!q.split(/\s+/).every((w) => hay.includes(w))) return false; }
+  return true;
+}
 function renderDiag() {
   let h = `<div><div class="eyebrow">Symptom finder</div><h2>What is the car doing?</h2></div>`;
   if (S.diag) {
-    const d = DIAG.find((x) => x.id === S.diag);
-    h += `<div class="card"><h3>${esc(d.t)}</h3><p class="note">${esc(d.tip)}</p>
-      ${d.causes.map(([lk, txt, ids]) => `<div class="cause"><span class="lik ${lk ? 'hi' : ''}">${lk ? 'Most likely' : 'Also check'}</span><span>${esc(txt)}<br>${ids.map((id) => `<button class="plink" data-part="${id}" style="margin:3px 4px 0 0">${esc(parts[id].name)}</button>`).join('')}</span></div>`).join('')}
+    const d = DIAG.find((x) => x.id === S.diag); const sf = SAFE[d.safe || 'soon'];
+    h += `<div class="card"><div class="eyebrow">${esc(DIAG_CATS[d.cat] || '')}</div><h3>${esc(d.t)}</h3>
+      <span class="safe ${sf[1]}">${sf[0]}</span>
+      ${d.sound ? `<p><b>What you notice:</b> ${esc(d.sound)}</p>` : ''}
+      ${d.snd ? `<button class="btn" id="diagPlay" style="width:fit-content">▶ Play a rough example</button><p class="muted" style="font-size:12px;margin-top:-4px">Synthesized to show the character of the sound (rhythm, pitch). Your car won't sound exactly like it.</p>` : ''}
+      ${d.when ? `<p class="muted" style="font-size:12.5px">When: ${d.when.map((w) => WHEN[w]).join(' · ')}</p>` : ''}
+      <p class="note"><b>Check first:</b> ${esc(d.tip)}</p>
+      ${d.causes.map(([lk, txt, ids]) => `<div class="cause"><span class="lik ${lk ? 'hi' : ''}">${lk ? 'Most likely' : 'Also check'}</span><span>${esc(txt)}<br>${ids.filter((id) => parts[id]).map((id) => `<button class="plink" data-part="${id}" style="margin:3px 4px 0 0">${esc(parts[id].name)}</button>`).join('')}</span></div>`).join('')}
+      ${d.test ? `<p><b>Narrow it down:</b> ${esc(d.test)}</p>` : ''}
       ${d.note ? `<p class="muted" style="font-size:12.5px">${esc(d.note)}</p>` : ''}
-      <div class="navrow"><button class="btn" id="diagClear">Clear highlight</button></div></div>`;
+      <div class="navrow"><button class="btn" id="diagClear">Back to the list</button></div></div>`;
   }
-  h += `<div class="rows">${DIAG.map((d) => `<button class="row-btn" data-diag="${d.id}" aria-current="${S.diag === d.id}"><span>${esc(d.t)}</span><small>${d.causes.length} causes</small></button>`).join('')}</div>
-  <p class="muted" style="font-size:12.5px">Suspect parts glow in 3D. Read codes with a cheap OBD-II scanner first; most parts stores scan free.</p>`;
+  const chip = (k, v, label) => `<button class="fchip" data-f="${k}" data-v="${v}" aria-pressed="${DF[k] === v}">${esc(label)}</button>`;
+  h += `<input id="diagQ" class="search" type="search" placeholder="Describe it: grinding, clunk, smell, light…" value="${esc(DF.q)}" aria-label="Search symptoms">
+    <div class="fchips">${chip('cat', '', 'All')}${Object.entries(DIAG_CATS).map(([k, v]) => chip('cat', k, v)).join('')}</div>
+    <div class="eyebrow" style="margin-top:2px">When does it happen?</div>
+    <div class="fchips">${chip('when', '', 'Any time')}${Object.entries(WHEN).map(([k, v]) => chip('when', k, v)).join('')}</div>`;
+  const list = DIAG.filter(diagMatches);
+  const groups = {}; list.forEach((d) => (groups[d.cat] ??= []).push(d));
+  h += list.length ? Object.keys(DIAG_CATS).filter((k) => groups[k]).map((k) => `<section><div class="eyebrow">${esc(DIAG_CATS[k])}</div><div class="rows">${groups[k].map((d) => `<button class="row-btn" data-diag="${d.id}" aria-current="${S.diag === d.id}"><span><i class="dot ${d.safe || 'soon'}"></i>${esc(d.t)}</span><small>${d.causes.length} causes</small></button>`).join('')}</div></section>`).join('')
+    : `<p class="muted">Nothing matches. Try one word, like "click", "smell" or "shake".</p>`;
+  h += `<p class="muted" style="font-size:12.5px"><i class="dot stop"></i>stop driving · <i class="dot soon"></i>get it checked soon · <i class="dot ok"></i>keep an eye on it. Suspect parts glow in 3D. Read codes with a cheap OBD-II scanner first; most parts stores scan free. This is a guide, not a diagnosis: when in doubt, have a mechanic look.</p>`;
   pane.innerHTML = h;
+  const q = $('diagQ'); q.oninput = () => { DF.q = q.value; const pos = q.selectionStart; renderDiag(); const q2 = $('diagQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
+  pane.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { DF[b.dataset.f] = DF[b.dataset.f] === b.dataset.v ? '' : b.dataset.v; renderDiag(); });
   pane.querySelectorAll('[data-diag]').forEach((b) => b.onclick = () => {
-    S.diag = b.dataset.diag; const d = DIAG.find((x) => x.id === S.diag); const ids = [...new Set(d.causes.flatMap((c) => c[2]))];
+    S.diag = b.dataset.diag; const d = DIAG.find((x) => x.id === S.diag); const ids = [...new Set(d.causes.flatMap((c) => c[2]))].filter((id) => parts[id]);
     S.focusSet = new Set(ids); S.focusPulse = true; S.sel = null;
     if (!ids.some((id) => parts[id].isCar) && S.view === 'car') setView('engine', false);
     ensureVisibleFor(ids);
     if (ids.some((id) => parts[id].isCar)) goTo(viewPos('car'), VIEWS.car.tgt, 600); else focusIds(ids);
     renderDiag(); pane.closest('.panel').scrollTop = 0;
   });
-  const c = $('diagClear'); if (c) c.onclick = () => clearDiag(true);
+  const c = $('diagClear'); if (c) c.onclick = () => { if (sndStop) sndStop(); clearDiag(true); };
+  const pl = $('diagPlay'); if (pl) pl.onclick = () => playSound(DIAG.find((x) => x.id === S.diag).snd);
 }
 function clearDiag(re) { S.diag = null; if (!S.job) { S.focusSet = null; S.focusPulse = false; } if (re) renderDiag(); }
 
@@ -2423,7 +2852,7 @@ setView('car', false);
 render();
 requestAnimationFrame(frame);
 document.getElementById('loading').hidden = true;
-window.__bench = { S, parts, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+window.__bench = { S, parts, DIAG, playSound, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>
 
 </body>
