@@ -68,6 +68,8 @@ It is a single file with plain JS and no build step. three.js 0.160.0 is loaded 
 
 ## Next
 
+- [ ] Realism, continued. Done 2026-10-29: light studio walls and floor (car sides no longer go black), paint retuned, phone camera backs off so the whole car fits. Still open: a swirl/ring shading glitch where the passenger A-pillar meets the cowl, and the side view could use more paint contrast.
+
 - [ ] Get a licensed 2017–2018 Elantra model (for example the 2017 Elantra Limited on 3D CAD Browser, same body as the SEL; FBX/OBJ) and load it. Export as .glb from Blender if the FBX looks off.
 
 - [ ] Bring in a phone 3D scan (Polycam or Scaniverse, GLB) of his engine bay and line it up with the model.

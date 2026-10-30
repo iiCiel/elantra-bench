@@ -28,10 +28,26 @@ const server = http.createServer((req, res) => {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Launch headless Chromium. If the Playwright copy wants a browser build that isn't downloaded,
+// fall back to the newest headless shell in ms-playwright, then to installed Chrome.
+async function launch() {
+  const args = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
+  try { return await chromium.launch({ args }); } catch (e) { if (!/Executable doesn't exist/.test(e.message)) throw e; }
+  const base = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  const shells = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium_headless_shell-\d+$/.test(d))
+    .sort((a, b) => +b.split('-')[1] - +a.split('-')[1]) : [];
+  for (const d of shells) {
+    const exe = path.join(base, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
+    if (fs.existsSync(exe)) { console.log(`Using ${d}`); return chromium.launch({ args, executablePath: exe }); }
+  }
+  console.log('Using installed Chrome');
+  return chromium.launch({ args, channel: 'chrome' });
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await launch();
   const errors = [];
   const checks = [];
   const ok = (name, pass) => { checks.push(`${pass ? 'PASS' : 'FAIL'} ${name}`); if (!pass) errors.push(`check failed: ${name}`); };
