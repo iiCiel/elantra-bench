@@ -1016,6 +1016,8 @@ const M = {
   wellIn: std({ color: 0x0f1011, roughness: 0.95, normalMap: T.grainN, side: THREE.BackSide }),
   bayPaintD: std({ color: PAINT, metalness: 0.45, roughness: 0.55, side: THREE.DoubleSide }),
   trim: phys({ color: 0x0b0c0e, metalness: 0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }),
+  // satin textured black for the mirror sail: piano-black there bent the overhead strip lights into rings (the panel twists from flat to upright)
+  sail: std({ color: 0x101113, roughness: 0.62, normalMap: T.grainN, normalScale: v2(0.35) }),
   satinBlack: std({ color: 0x15171a, roughness: 0.55, normalMap: T.grainN, normalScale: v2(0.6) }),
   chrome: std({ color: 0xffffff, metalness: 1, roughness: 0.06 }),
   satinChrome: std({ color: 0xd9dee3, metalness: 1, roughness: 0.22 }),
@@ -1672,11 +1674,13 @@ function bucketFor(zm, hq, sd) {
     const key = 'door' + door + side;
     if (s <= 6) return key + ':paint';
     const gz = door === 'F' ? (zm < ZB.FGF && zm > ZB.FGR) : (zm < ZB.RGF && zm > ZB.RGR);
+    if (door === 'F' && s === 7 && zm > ZB.FGF) return key + ':sail';
     return key + (gz && !lastRow ? ':glass' : ':trim');
   }
   if (s <= 6) return zm > ZB.COWL_B ? 'paintBay' : 'paint';
   if (zm > ZB.HOOD_B) return 'hood';
   if (zm > ZB.COWL_B) return 'trim';
+  if (s === 7 && zm > ZB.FGF) return 'sail'; // mirror sail: the twisted patch between the cowl corner and the front door glass
   if (zm < ZB.TRUNK_F) return 'trunk';
   if (zm < ZB.BL_BOT) return 'trim';
   if (s === 7) return zm < ZB.DRR ? 'paint' : 'trim';
@@ -1875,6 +1879,7 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
   mesh(g, BODY.roof, m); mesh(g, BODY.roof, M.headliner);
   mesh(g, BODY.under, M.under); mesh(g, BODY.under, M.carpet);
   mesh(g, BODY.trim, M.trim); mesh(g, BODY.trim, M.innerDark);
+  if (BODY.sail) { mesh(g, BODY.sail, M.sail); mesh(g, BODY.sail, M.innerDark); }
   // bumper caps (openings are cut by the hole registry)
   const fg = fasciaGeo(FF); mesh(g, fg, m); mesh(g, fg, M.innerDark);
   const rg = fasciaGeo(FR); mesh(g, rg, m); mesh(g, rg, M.innerDark);
@@ -1988,6 +1993,7 @@ const doorsP = part('doors', 'Doors & mirrors', 'body', { car: true, body: true,
     const add = (geo, mat) => { if (!geo) return; const gg = geo.clone(); gg.translate(-H.x, -H.y, -H.z); mesh(hg, gg, mat); };
     add(BODY[key + ':paint'], m); add(BODY[key + ':paint'], M.doorCard);
     add(BODY[key + ':trim'], M.trim); add(BODY[key + ':trim'], M.doorCard);
+    add(BODY[key + ':sail'], M.sail); add(BODY[key + ':sail'], M.doorCard);
     add(BODY[key + ':glass'], M.glass);
     const rel = (v) => v.sub(H);
     seam(hg, lineH(SEGI[7] + 0.25, zr + 0.05, zf - 0.05, sd, 0.03).map(rel), 0.04, M.trim); // belt molding

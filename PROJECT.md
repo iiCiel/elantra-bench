@@ -1,6 +1,6 @@
 # Project: Elantra Bench
 
-> Project file from the Command Center, Oct 29, 2026, 8:39 PM. Paste it into a new project (New project, then "Start from a project file") or into a chat to pick up exactly where this left off.
+> Project file from the Command Center, Oct 29, 2026, 8:53 PM. Paste it into a new project (New project, then "Start from a project file") or into a chat to pick up exactly where this left off.
 
 ## Goal
 Full 3D model of Soliman's 2018 Hyundai Elantra SEL and its G4NH 2.0 engine: find what's wrong, know what to replace, and practice repairs in 3D before doing them on the real car. It should look like a professional made it.
@@ -42,9 +42,11 @@ What it has: whole-car and engine views, 93 parts with cards, 80 symptoms, 12 pr
 - [ ] (README) Licensed 2017-18 Elantra body model, if Soliman buys one.
 
 ## Recent runs (newest first)
-### Oct 29, 2026: done
+### Oct 29, 2026: done, supervisor grade B
 - Did: The car's sides show real blue paint now instead of going near black, and on phones the whole car fits on screen. 1. Done: brighter studio lighting, so the doors and lower body show their color. 2. Done: retuned the paint so the blue holds up in shade. 3. Done: on phones the camera pulls back so the car isn't cut off at the edges. 4. Done: fixed the smoke test, which had stopped working because its browser was missing. 10/10 checks pass. 5. Still open: a ring-shaped shading glitch where the passenger windshield pillar meets the cowl. Next: Republish the live copy from claude.ai so you can see the new lighting. Details: commit 880320d (local only, no remote). Screenshots in D:\Projects\elantra-bench\.shots
 - Where it stood: The realism item is partly done: lighting, paint and phone framing are fixed. The pillar shading glitch and more engine detail are still to do.
+- Problems: Spent about 10 minutes tuning brightness across several reshoots; the supervisor had to tell it to stop.; One temp screenshot script errored (exit 1) and needed a rewrite to clipped page screenshots.; The ring-shaped shading glitch at the windshield pillar and cowl was investigated but not fixed.; Commit is local only, no remote, so nothing is backed up.; Its "Next" step asks Soliman to republish from claude.ai, which is a manual chore, not a build step.
+- Advice for the next run: Start with the open pillar/cowl ring shading glitch; it's a bug, so it comes before features. Don't retune the lighting again; it was settled this run. Tick the finished item in bench.html and update the notes there. No torque values; part numbers only with a source.
 
 ## Waiting on Soliman
 - Republish the Elantra Bench live copy from claude.ai
