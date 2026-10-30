@@ -2417,6 +2417,13 @@ function readTheme() {
 readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readTheme);
 new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+/* WebGL context loss: browsers (phones in the background, headless Chromium under load) can drop the
+   context and hand it back. three.js rebuilds buffers and textures on restore, but render targets come
+   back empty, so the PMREM studio env would stay black and the car would render near black.
+   Re-render the env (and rebuild the AO pass) every time the context is restored. */
+const glState = { lost: 0, restored: 0 };
+canvas.addEventListener('webglcontextlost', () => { glState.lost++; });
+canvas.addEventListener('webglcontextrestored', () => { glState.restored++; if (themeDark !== null) setEnv(themeDark); setupAO(); });
 
 /* camera, ground, light for each view */
 const VIEWS = { engine: { pos: V(-14.5, 10.5, 6.5), tgt: V(-2.2, 1.6, 0.6) }, car: { pos: V(42, 18.5, 38), tgt: V(0, 2.4, -15.5) } };
@@ -2860,7 +2867,7 @@ setView('car', false);
 render();
 requestAnimationFrame(frame);
 document.getElementById('loading').hidden = true;
-window.__bench = { S, parts, DIAG, playSound, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+window.__bench = { env: () => envRT, renderer, gl: glState, S, parts, DIAG, playSound, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>
 
 </body>

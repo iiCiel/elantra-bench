@@ -124,6 +124,15 @@ async function sideBrightness(page, png) {
   const checks = [];
   const ok = (name, pass) => { checks.push(`${pass ? 'PASS' : 'FAIL'} ${name}`); if (!pass) errors.push(`check failed: ${name}`); };
 
+  // Headless Chromium sometimes drops the WebGL context a few seconds after load and hands it back
+  // 5-10 s later. The page re-renders its studio env on restore (bench.html, webglcontextrestored);
+  // here we just wait until any loss is over before measuring, and report it.
+  async function glSettled(page) {
+    await page.waitForFunction(() => { const g = window.__bench.gl; return g.lost === g.restored && !window.__bench.renderer.getContext().isContextLost(); }, null, { timeout: 30000 });
+    const g = await page.evaluate(() => window.__bench.gl);
+    if (g.lost) { console.log(`WebGL context was lost and restored ${g.lost}x (handled)`); await wait(1500); }
+  }
+
   async function open(width, height) {
     const page = await browser.newPage({ viewport: { width, height } });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -131,6 +140,7 @@ async function sideBrightness(page, png) {
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__bench, null, { timeout: 30000 });
     await wait(4000);
+    await glSettled(page);
     return page;
   }
 
@@ -144,7 +154,7 @@ async function sideBrightness(page, png) {
   // Settled 2026-10-29 at about 0.36 studio base; near-black sides read about 25-30, washed out about 120+.
   let side = await sideBrightness(page, deskPng);
   if (side.mean < SIDE_MIN || side.mean > SIDE_MAX) { // the first frames can come before the studio lighting is ready: settle once, then measure again
-    await wait(4000); side = await sideBrightness(page, await page.screenshot({ path: path.join(shots, 'desktop-car.png') }));
+    await wait(4000); await glSettled(page); side = await sideBrightness(page, await page.screenshot({ path: path.join(shots, 'desktop-car.png') }));
   }
   fs.writeFileSync(path.join(shots, 'side-mask.png'), Buffer.from(side.mask, 'base64'));
   console.log(`side paint brightness: mean ${side.mean.toFixed(1)} over ${side.n} px (allowed ${SIDE_MIN}-${SIDE_MAX})`);
