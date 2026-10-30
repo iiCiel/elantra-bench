@@ -1,0 +1,13 @@
+{
+  "name": "elantra-bench",
+  "private": true,
+  "description": "3D model of a 2018 Hyundai Elantra SEL and its G4NH engine. Local only.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/smoke.cjs",
+    "test:setup": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

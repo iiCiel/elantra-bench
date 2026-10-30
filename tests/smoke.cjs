@@ -1,13 +1,17 @@
 // Smoke test for the Elantra Engine Bench.
 // Serves this folder, opens index.html in headless Chromium, exercises the main features,
 // fails on any page error, and saves screenshots to .shots/ (git-ignored) to look at.
-// Usage (Windows PowerShell, from this folder): node build.mjs; node tests\smoke.cjs
+// Usage (Windows PowerShell, from this folder): node build.mjs; node tests\smoke.cjs   (or: npm test)
+// First time on a machine: npm install; npm run test:setup   (Playwright is pinned to 1.63.0 = Chromium build 1243)
 // Needs internet: three.js loads from cdn.jsdelivr.net.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PW = process.env.PLAYWRIGHT_PATH || 'C:/Users/solim/Documents/Internship Path/tools/intern/node_modules/playwright';
+// Use this folder's pinned Playwright (package.json). PLAYWRIGHT_PATH overrides it; the old shared copy is a last resort.
+const PW = process.env.PLAYWRIGHT_PATH || (fs.existsSync(path.join(__dirname, '..', 'node_modules', 'playwright')) ? 'playwright'
+  : 'C:/Users/solim/Documents/Internship Path/tools/intern/node_modules/playwright');
+if (PW !== 'playwright') console.warn(`WARNING: not using the pinned Playwright (${PW}). Run: npm install; npm run test:setup`);
 const { chromium } = require(PW);
 
 const root = path.join(__dirname, '..');
@@ -33,6 +37,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function launch() {
   const args = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
   try { return await chromium.launch({ args }); } catch (e) { if (!/Executable doesn't exist/.test(e.message)) throw e; }
+  console.warn('WARNING: the browser this Playwright wants is missing. Run: npm run test:setup. Falling back for now.');
   const base = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
   const shells = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium_headless_shell-\d+$/.test(d))
     .sort((a, b) => +b.split('-')[1] - +a.split('-')[1]) : [];
@@ -42,6 +47,73 @@ async function launch() {
   }
   console.log('Using installed Chrome');
   return chromium.launch({ args, channel: 'chrome' });
+}
+
+// Allowed mean brightness (0-255 luma) of the painted side panels in the default desktop car view.
+const SIDE_MIN = 45, SIDE_MAX = 110;
+const EXTERIOR = ['body', 'hood', 'trunk', 'doors', 'glass', 'lights', 'wheelsF', 'wheelsR'];
+
+// Screen box (page px) of every visible vertex of the given parts, plus the clear part of the stage
+// (inside #stage, below the chip row, above the button dock).
+function carFrame(page, ids = EXTERIOR) {
+  return page.evaluate((ids) => {
+    const B = window.__bench, T = B.THREE, cam = B.camera;
+    B.scene.updateMatrixWorld(true); cam.updateMatrixWorld();
+    const cr = document.getElementById('c').getBoundingClientRect();
+    const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const v = new T.Vector3(), mi = new T.Matrix4(), mw = new T.Matrix4();
+    const r = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; let verts = 0;
+    for (const id of ids) {
+      const p = B.parts[id]; if (!p) continue;
+      p.group.traverse((o) => {
+        if (!(o.isMesh || o.isInstancedMesh) || !shown(o)) return;
+        const pos = o.geometry.attributes.position; const k = o.isInstancedMesh ? o.count : 1;
+        for (let i = 0; i < k; i++) {
+          if (o.isInstancedMesh) { o.getMatrixAt(i, mi); mw.multiplyMatrices(o.matrixWorld, mi); } else mw.copy(o.matrixWorld);
+          for (let j = 0; j < pos.count; j++) {
+            v.fromBufferAttribute(pos, j).applyMatrix4(mw).project(cam); verts++;
+            const x = cr.left + (v.x + 1) / 2 * cr.width, y = cr.top + (1 - v.y) / 2 * cr.height;
+            if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y;
+          }
+        }
+      });
+    }
+    const st = document.getElementById('stage').getBoundingClientRect();
+    const chips = document.getElementById('chips').getBoundingClientRect();
+    const dock = document.querySelector('#stage .dock').getBoundingClientRect();
+    const free = { x0: Math.max(st.left, cr.left), x1: Math.min(st.right, cr.right), y0: Math.max(cr.top, chips.bottom), y1: Math.min(cr.bottom, dock.top) };
+    return { rect: r, free, verts };
+  }, ids);
+}
+
+// Mean luma of screenshot pixels whose first visible hit is painted body or door skin facing sideways.
+async function sideBrightness(page, png) {
+  const { rect } = await carFrame(page, ['body', 'doors']);
+  return page.evaluate(async ({ rect, b64, ids }) => {
+    const B = window.__bench, T = B.THREE;
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data;
+    const cr = document.getElementById('c').getBoundingClientRect();
+    const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const groups = ids.map((id) => B.parts[id] && B.parts[id].group).filter(Boolean);
+    const ray = new T.Raycaster(), ndc = new T.Vector2(), n = new T.Vector3();
+    const step = Math.max(4, Math.ceil(Math.sqrt((rect.x1 - rect.x0) * (rect.y1 - rect.y0) / 2500)));
+    let sum = 0, cnt = 0;
+    for (let y = Math.ceil(rect.y0); y < rect.y1; y += step) for (let x = Math.ceil(rect.x0); x < rect.x1; x += step) {
+      if (x < 0 || y < 0 || x >= cv.width || y >= cv.height) continue;
+      ndc.set((x - cr.left) / cr.width * 2 - 1, -((y - cr.top) / cr.height) * 2 + 1); ray.setFromCamera(ndc, B.camera);
+      const hit = ray.intersectObjects(groups, true).find((h) => shown(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
+      if (!hit || !hit.face || !['body', 'doors'].includes(hit.object.userData.partId)) continue;
+      n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+      if (Math.abs(n.x) < 0.8) continue; // side-facing skin only, not hood/roof/bumper
+      if (n.dot(ray.ray.direction) > -0.2) continue; // facing the camera (skips the far side seen through the glass)
+      const i = (y * cv.width + x) * 4; sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; cnt++;
+      cx.fillStyle = '#ff00ff'; cx.fillRect(x - 1, y - 1, 3, 3);
+    }
+    // Mask: the screenshot with each measured pixel marked magenta, saved as .shots/side-mask.png.
+    return { mean: cnt ? sum / cnt : 0, n: cnt, mask: cv.toDataURL('image/png').split(',')[1] };
+  }, { rect, b64: png.toString('base64'), ids: EXTERIOR });
 }
 
 (async () => {
@@ -66,7 +138,17 @@ async function launch() {
   let page = await open(1400, 860);
   ok('starts on the whole car', await page.evaluate(() => window.__bench.S.view === 'car'));
   ok('has 80+ parts', await page.evaluate(() => Object.keys(window.__bench.parts).length >= 80));
-  await page.screenshot({ path: path.join(shots, 'desktop-car.png') });
+  const deskPng = await page.screenshot({ path: path.join(shots, 'desktop-car.png') });
+
+  // Lighting check: mean brightness of the car's painted side panels in the default view.
+  // Settled 2026-10-29 at about 0.36 studio base; near-black sides read about 25-30, washed out about 120+.
+  let side = await sideBrightness(page, deskPng);
+  if (side.mean < SIDE_MIN || side.mean > SIDE_MAX) { // the first frames can come before the studio lighting is ready: settle once, then measure again
+    await wait(4000); side = await sideBrightness(page, await page.screenshot({ path: path.join(shots, 'desktop-car.png') }));
+  }
+  fs.writeFileSync(path.join(shots, 'side-mask.png'), Buffer.from(side.mask, 'base64'));
+  console.log(`side paint brightness: mean ${side.mean.toFixed(1)} over ${side.n} px (allowed ${SIDE_MIN}-${SIDE_MAX})`);
+  ok(`car side brightness in range (${side.mean.toFixed(0)})`, side.n >= 200 && side.mean >= SIDE_MIN && side.mean <= SIDE_MAX);
 
   // Select a part from the list
   await page.evaluate(() => window.__bench.select('brakesF', true));
@@ -113,6 +195,14 @@ async function launch() {
   page = await open(390, 844);
   ok('no sideways scroll (phone)', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: path.join(shots, 'phone-car.png') });
+
+  // Framing check: every vertex of the car's outside (body, glass, lights, wheels, open hood) lands
+  // inside the clear part of the 3D stage, between the chip row and the button dock.
+  const fr = await carFrame(page);
+  const inside = fr.rect.x0 >= fr.free.x0 && fr.rect.x1 <= fr.free.x1 && fr.rect.y0 >= fr.free.y0 && fr.rect.y1 <= fr.free.y1;
+  const r4 = (o) => [o.x0, o.y0, o.x1, o.y1].map((v) => Math.round(v)).join(',');
+  console.log(`phone car box ${r4(fr.rect)} inside clear stage ${r4(fr.free)} (${fr.verts} vertices)`);
+  ok('whole car inside the phone frame', fr.verts > 1000 && inside);
   await page.close();
 
   await browser.close();
