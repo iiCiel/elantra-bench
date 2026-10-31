@@ -1270,9 +1270,16 @@ const flexP = part('flexplate', 'Flexplate', 'bottom', { ex: [-1.6, 0, 0], m: 'd
 });
 part('oilpump', 'Oil pump', 'bottom', { ex: [0, -1.8, 0.8], m: 'castAlu' }, (g, m) => { mesh(g, rbox(1.45, 1.85, -0.75, -0.35, 0.1, 0.55, 0.06), m); mesh(g, extrX(gearShape(0.14, 14, 0.025), 0.06, 0.003), M.steel, 1.9, -0.55, 0.32); });
 part('oilfilter', 'Oil filter', 'bottom', { ex: [0, 0, 1.8], m: 'blueFilter' }, (g, m) => {
-  mesh(g, latheZ([[0, 0], [0.3, 0], [0.355, 0.03], [0.36, 0.08], [0.36, 0.42], [0.33, 0.47], [0.001, 0.48]], 40), m, 1.05, 0.45, 0.88);
-  mesh(g, cylZ(0.31, 0.05, 40), M.steel, 1.05, 0.45, 0.9);
-  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; mesh(g, box(-0.012, 0.012, -0.02, 0.02, 0, 0.1), m, 1.05 + 0.36 * Math.cos(a), 0.45 + 0.36 * Math.sin(a), 1.28).rotation.z = a; }
+  // cast filter housing boss on the block face with two mounting ears
+  mesh(g, latheZ([[0.001, 0], [0.42, 0], [0.44, 0.02], [0.44, 0.08], [0.4, 0.11], [0.001, 0.11]], 40), M.castAlu, 1.05, 0.45, 0.84);
+  mesh(g, rbox(0.48, 1.62, 0.3, 0.6, 0.84, 0.92, 0.04), M.castAlu);
+  bolts(g, [[0.58, 0.45, 0.94], [1.52, 0.45, 0.94]], 'z');
+  // spin-on can: rubber gasket, base plate, rolled seam, body and the wrench flutes at the closed end
+  mesh(g, latheZ([[0.26, 0], [0.3, 0], [0.3, 0.02], [0.26, 0.02]], 40), M.rubber, 1.05, 0.45, 0.945);
+  mesh(g, latheZ([[0, 0], [0.3, 0], [0.355, 0.03], [0.36, 0.08], [0.36, 0.42], [0.33, 0.47], [0.001, 0.48]], 40), m, 1.05, 0.45, 0.95);
+  mesh(g, cylZ(0.31, 0.05, 40), M.steel, 1.05, 0.45, 0.97);
+  mesh(g, latheZ([[0.355, -0.015], [0.375, 0], [0.355, 0.015]], 40), M.steel, 1.05, 0.45, 0.99);
+  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; mesh(g, box(-0.012, 0.012, -0.02, 0.02, 0, 0.1), m, 1.05 + 0.36 * Math.cos(a), 0.45 + 0.36 * Math.sin(a), 1.27).rotation.z = a; }
 });
 part('dipstick', 'Oil dipstick', 'bottom', { ex: [0, 1.4, 0.6], m: 'yellow', color: '#e7c12e' }, (g, m) => {
   mesh(g, tube([[-0.3, -0.3, 0.9], [-0.2, 1.2, 0.95], [-0.15, 2.25, 0.95], [-0.08, 3.6, 0.5], [-0.05, 4.24, 0.1]], 0.03), M.steel);
@@ -1449,10 +1456,21 @@ part('intakeManifold', 'Intake manifold', 'intake', { ex: [0, 0.5, 2.3], m: 'bla
   bolts(g, [-1.72, -0.86, 0, 0.86, 1.72].map((x) => [x, 2.64, 0.92]), 'z');
 });
 part('throttle', 'Throttle body', 'intake', { ex: [-1.2, 0.4, 2.3], m: 'castAlu' }, (g, m) => {
+  // cast body: bore wall, rolled inlet lip for the intake boot, square flange to the plenum
   mesh(g, latheX([[0.26, -0.18], [0.31, -0.17], [0.31, 0.17], [0.26, 0.18]], 32), m, -2.3, 1.75, 2.1);
+  mesh(g, latheX([[0.3, -0.03], [0.34, -0.02], [0.34, 0.02], [0.3, 0.03]], 32), m, -2.46, 1.75, 2.1);
+  mesh(g, rbox(-2.18, -2.13, 1.39, 2.11, 1.74, 2.46, 0.06), m);
+  bolts(g, [[1.45, 1.8], [2.05, 1.8], [1.45, 2.4], [2.05, 2.4]].map(([y, z]) => [-2.2, y, z]), 'x');
+  // butterfly plate on its shaft, just off the idle stop
+  const plate = mesh(g, cylX(0.255, 0.012, 32), M.machined, -2.3, 1.75, 2.1); plate.rotation.z = 0.28;
+  mesh(g, cylZ(0.022, 0.68, 12), M.steel, -2.3, 1.75, 2.1);
+  // motor pocket cast under the bore, black gear cover over the shaft end and motor, connector on top
+  mesh(g, cylX(0.11, 0.34, 24), m, -2.3, 1.5, 2.3);
+  mesh(g, rbox(-2.46, -2.14, 1.36, 2.36, 2.44, 2.6, 0.06), M.blackPlastic);
+  [1.62, 1.86, 2.1].forEach((y) => mesh(g, rbox(-2.42, -2.18, y - 0.02, y + 0.02, 2.58, 2.63, 0.01), M.blackPlastic));
   mesh(g, rbox(-2.45, -2.15, 1.95, 2.35, 2.25, 2.55, 0.05), M.blackPlastic);
   mesh(g, rbox(-2.42, -2.25, 2.3, 2.42, 2.35, 2.5, 0.02), M.greyPlastic);
-  bolts(g, [[-2.12, 2.05, 1.85], [-2.12, 1.45, 2.35]], 'x');
+  bolts(g, [[-2.42, 1.42, 2.62], [-2.18, 2.3, 2.62]], 'z');
 });
 part('airbox', 'Air filter box & duct', 'intake', { shell: true, fixed: true, ex: [-1.4, 1.3, 1.4], m: 'blackPlastic' }, (g, m) => {
   // lower box and the ribbed lid (about 25 x 28 cm) in front of the battery
@@ -1498,11 +1516,23 @@ part('rollRod', 'Roll-stopper mount (rear lower)', 'bottom', { ex: [0, -1.8, -1.
 part('exManifold', 'Exhaust manifold', 'exhaust', { ex: [0, 0.4, -2.0], m: 'exhaust' }, (g, m) => {
   CX.forEach((x) => mesh(g, tube([[x, 2.62, -0.84], [x, 2.6, -1.15], [x * 0.5, 2.3, -1.45], [0, 2.0, -1.5]], 0.12, false, 48, 14), m));
   const c = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), m); c.position.set(0, 2.0, -1.5); g.add(c);
+  // a collar where each primary leaves the head flange, weld beads where they join the collector
+  CX.forEach((x) => { mesh(g, cylZ(0.155, 0.1, 24), m, x, 2.62, -0.97); mesh(g, latheZ([[0.12, -0.02], [0.145, 0], [0.12, 0.02]], 24), m, x, 2.62, -1.06); });
+  [[-0.27, 2.12, -1.45], [-0.09, 2.17, -1.47], [0.09, 2.17, -1.47], [0.27, 2.12, -1.45]].forEach(([x, y, z]) => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 6, 20), m); w.position.set(x, y, z); w.lookAt(x * 1.6, y + 0.25, z + 0.35); g.add(w); });
+  // outlet flange to the catalytic converter with two studs
+  mesh(g, rbox(-0.38, 0.38, 1.85, 1.91, -1.78, -1.22, 0.04), M.castDark);
+  bolts(g, [[-0.3, 1.93, -1.5], [0.3, 1.93, -1.5]]);
   mesh(g, rbox(-1.8, 1.75, 2.42, 2.86, -0.92, -0.82, 0.02), M.castDark);
   bolts(g, [-1.6, -0.9, 0, 0.9, 1.6].map((x) => [x, 2.8, -0.94]), 'z');
 });
 part('heatshield', 'Exhaust heat shield', 'exhaust', { shell: true, ex: [0, 1.2, -2.6], m: 'heatShield' }, (g, m) => {
   const sh = rbox(-1.75, 1.75, 1.75, 2.98, -1.95, -0.95, 0.25); mesh(g, sh, m).material.side = THREE.DoubleSide;
+  // pressed stiffening ribs across the top and the back face
+  [-1.25, -1.45, -1.65].forEach((z) => mesh(g, rbox(-1.45, 1.45, 2.96, 3.005, z - 0.035, z + 0.035, 0.015), m));
+  [2.12, 2.36, 2.6].forEach((y) => mesh(g, rbox(-1.45, 1.45, y - 0.035, y + 0.035, -1.975, -1.93, 0.015), m));
+  // three tabs bolting the shield down to the manifold flange
+  [-1.3, 0, 1.3].forEach((x) => mesh(g, rbox(x - 0.12, x + 0.12, 2.93, 2.97, -1.0, -0.8, 0.015), m));
+  bolts(g, [-1.3, 0, 1.3].map((x) => [x, 2.99, -0.88]));
 });
 part('cat', 'Catalytic converter', 'exhaust', { ex: [0, -0.6, -2.6], m: 'heatShield' }, (g, m) => {
   mesh(g, lathe([[0.15, 1.85], [0.3, 1.78], [0.38, 1.7], [0.39, 1.6], [0.39, 0.7], [0.38, 0.6], [0.3, 0.5], [0.14, 0.4]], 40), m, 0, 0, -1.5);
@@ -1513,11 +1543,33 @@ part('cat', 'Catalytic converter', 'exhaust', { ex: [0, -0.6, -2.6], m: 'heatShi
 /* Cooling */
 const wpP = part('waterpump', 'Water pump', 'cooling', { ex: [1.5, 0, 0.6], m: 'castAlu' }, (g, m, p) => {
   mesh(g, cylX(0.27, 0.25, 32), m, 2.12, 1.2, 0.35);
+  // housing flange against the block with four bolts, bearing boss, weep hole and the inlet neck for the lower hose
+  mesh(g, rbox(1.95, 2.01, 0.85, 1.55, 0.0, 0.7, 0.08), m);
+  bolts(g, [[0.92, 0.08], [1.48, 0.08], [0.92, 0.62], [1.48, 0.62]].map(([y, z]) => [2.035, y, z]), 'x');
+  mesh(g, cylX(0.12, 0.06, 24), m, 2.27, 1.2, 0.35);
+  mesh(g, cylY(0.03, 0.03, 12), M.castDark, 2.12, 0.93, 0.35);
+  mesh(g, cylZ(0.1, 0.24, 24), m, 2.08, 1.15, 0.55);
+  mesh(g, latheZ([[0.1, -0.02], [0.12, 0], [0.1, 0.02]], 24), m, 2.08, 1.15, 0.5);
   p.rot = new THREE.Group(); p.rot.position.set(2.33, 1.2, 0.35); g.add(p.rot);
   mesh(p.rot, latheX([[0.05, -0.05], [0.28, -0.05], [0.29, -0.03], [0.29, 0.04], [0.28, 0.06], [0.05, 0.06]], 40), M.steel);
+  // poly-V grooves on the pulley rim and a raised hub
+  for (let k = -2; k <= 2; k++) mesh(p.rot, latheX([[0.291, k * 0.014], [0.279, k * 0.014 + 0.005], [0.291, k * 0.014 + 0.01]], 40), M.darkSteel);
+  mesh(p.rot, latheX([[0.05, 0.06], [0.1, 0.06], [0.1, 0.075], [0.05, 0.075]], 24), M.steel);
   for (let k = 0; k < 4; k++) mesh(p.rot, cylX(0.035, 0.03, 12), M.machined, 0.07, 0.14 * Math.cos(k * Math.PI / 2), 0.14 * Math.sin(k * Math.PI / 2));
 });
-part('thermostat', 'Thermostat & housing', 'cooling', { ex: [-1.2, 0.6, 0], m: 'castAlu' }, (g, m) => { mesh(g, rbox(-2.2, -1.88, 2.45, 2.85, -0.35, 0.1, 0.05), m); mesh(g, cylX(0.12, 0.3, 24), m, -2.33, 2.68, -0.12); bolts(g, [[-2.22, 2.8, -0.25], [-2.22, 2.5, -0.25]], 'x'); });
+part('thermostat', 'Thermostat & housing', 'cooling', { ex: [-1.2, 0.6, 0], m: 'castAlu' }, (g, m) => {
+  mesh(g, rbox(-2.2, -1.88, 2.45, 2.85, -0.35, 0.1, 0.05), m);
+  // cover flange with three bolts, domed cover and the upper-hose neck with its retaining bead
+  mesh(g, rbox(-2.25, -2.18, 2.4, 2.92, -0.42, 0.16, 0.04), m);
+  bolts(g, [[2.86, -0.36], [2.46, -0.36], [2.68, 0.1]].map(([y, z]) => [-2.27, y, z]), 'x');
+  mesh(g, latheX([[0.2, 0], [0.19, -0.04], [0.14, -0.08], [0.001, -0.09]], 28), m, -2.25, 2.68, -0.12);
+  mesh(g, cylX(0.12, 0.3, 24), m, -2.33, 2.68, -0.12);
+  mesh(g, latheX([[0.12, -0.02], [0.142, 0], [0.12, 0.02]], 24), m, -2.38, 2.68, -0.12);
+  // small heater-hose neck underneath and the air-bleed screw on top
+  mesh(g, cylY(0.07, 0.2, 20), m, -2.02, 2.35, -0.05);
+  mesh(g, lathe([[0.07, -0.015], [0.088, 0], [0.07, 0.015]], 20), m, -2.02, 2.28, -0.05);
+  mesh(g, cylY(0.035, 0.06, 6), M.steel, -2.04, 2.88, -0.25);
+});
 part('radiator', 'Radiator', 'cooling', { fixed: true, ex: [0, 0, 1.6], m: 'fins' }, (g, m) => {
   mesh(g, box(-3.8, 2.2, -0.5, 2.8, 4.42, 4.62), m);
   const tank = M.blackPlastic;
