@@ -1,6 +1,6 @@
 # Project: Elantra Bench
 
-> Project file from the Command Center, Oct 31, 2026, 1:13 PM. Paste it into a new project (New project, then "Start from a project file") or into a chat to pick up exactly where this left off.
+> Project file from the Command Center, Oct 31, 2026, 1:35 PM. Paste it into a new project (New project, then "Start from a project file") or into a chat to pick up exactly where this left off.
 
 ## Goal
 Full 3D model of Soliman's 2018 Hyundai Elantra SEL and its G4NH 2.0 engine: find what's wrong, know what to replace, and practice repairs in 3D before doing them on the real car. It should look like a professional made it.
@@ -13,16 +13,17 @@ D:\Projects\elantra-bench
 
 ## Notes (what is done, in progress, next, issues)
 ###### Status
-Built 2026-10-28 in a claude.ai chat. Folder D:\Projects\elantra-bench, git repo on main, local only (no GitHub remote yet: creating one needs Soliman's OK). Latest commit 04b6f54 (2026-10-31, engine detail pass 1). Earlier: 378a4d9 side paint contrast, ec97d1b dark-render fix, 6aac567 A-pillar swirl, 880320d realism pass.
+Built 2026-10-28 in a claude.ai chat. Folder D:\Projects\elantra-bench, git repo on main, local only (no GitHub remote yet: creating one needs Soliman's OK). Latest commit 84af295 (2026-10-31, engine detail pass 2). Earlier: b472e19 intake bolt fix, 04b6f54 engine detail pass 1, 378a4d9 side paint contrast, ec97d1b dark-render fix, 6aac567 A-pillar swirl, 880320d realism pass.
 Live copy (private): https://claude.ai/artifact/MKiw8p6CwqZqhsyDCAnxQ4. Runs here can't republish it.
 The Next checklist lives in README.md (not bench.html). Each item has a "Done when" line. Visual changes get at most 2 screenshot-and-tune passes.
-Verified 2026-10-31: node build.mjs, then node tests\smoke.cjs: 12/12 pass (side brightness 59.1, phone frame OK). Desktop, phone and exploded-engine screenshots checked.
+Verified 2026-10-31 (after pass 2): node build.mjs, then node tests\smoke.cjs: 12/12 PASS (side brightness 59, phone frame OK). Desktop car, phone car and exploded-engine shots checked, plus isolated and in-context shots of each pass-2 part.
 
-###### Run 2026-10-31: two items done
-- Side-view paint contrast: M.paint metalness 0.45 -> 0.6, roughness 0.34 -> 0.24 (paint only, lighting untouched). Low side view __bench.cam([62,4.5,-14],[0,3.5,-14]): belt band about 111 luma, lower door 36 (before 106 / 39-45).
-- Engine detail pass 1: valve cover (centre deck, coil wells, ribs, fill neck, bolt bosses), intake (webs removed, tie rib, runner flanges at x*0.98 = the runner centre, plenum hoops, throttle flange), coils (ear and bolt, socket face, lock tab, ribbed boot), alternator (10 tilted front slots baked into geometry, poly-V grooves, spacer, rear cover with vents, B+ stud, plug, ears). Part ids, cards, pulley radius and belt unchanged.
-- How to check engine parts: the engine cover and radiator hide them in the default view. Isolate by scaling the other groups: for (k in __bench.parts) __bench.parts[k].group.scale.setScalar(keep ? 1 : 1e-4) (setting visible=false gets reset by the render loop). World x is mirrored: world x = -(1.7 + local x) for engine parts.
-- Tools (not in repo): %LOCALAPPDATA%\Temp\eb\probe2.cjs job.json (shots via __bench.cam, s0..sN.png), grid.cjs 0 1 2 3 (2x2 contact sheet grid.png), prof.cjs (luma profile of door rows), rep.cjs, force.cjs. tests/smoke.cjs, README and bench.html use CRLF: patch with a node script that normalizes line endings.
+###### Run 2026-10-31 (fix-up + pass 2)
+- Intake bolt fix (b472e19): a thin continuous base flange rbox(-1.9,1.85,2.42,2.86,0.8,0.895) sits 0.025 behind the per-runner flanges. The 5 bolts are at x = -1.72, -0.86, 0, 0.86, 1.72 (gap centres and ends), y 2.64, z 0.92. Checked by eye in iso.json shots 0 and 1.
+- Engine detail pass 2 (84af295): exManifold (port collars and beads, collector weld rings, outlet flange with 2 studs at y 1.85-1.91), heatshield (3 ribs on top, 3 on the back face, 3 tabs with bolts at z -0.88), throttle (inlet lip, square flange at x -2.18..-2.13 with 4 bolts, butterfly plate at 0.28 rad plus shaft, motor pocket, ribbed gear cover), waterpump (block flange with 4 bolts, bearing boss, weep hole, inlet neck at z 0.55 under the lower hose, 5 poly-V grooves, hub), thermostat (cover flange with 3 bolts, dome, neck bead, heater neck, bleed screw), oilfilter (housing boss z 0.84-0.95 with ears and 2 bolts, gasket; can moved +0.07 z; flutes moved to z 1.27 on the straight wall). Part ids, cards and pulley radii unchanged.
+- The throttle body and water pump are mostly hidden in the default engine view; they show in close-ups and in the side and front angles.
+- How to check engine parts: isolate by scaling the other groups: for (k in __bench.parts) __bench.parts[k].group.scale.setScalar(keep ? 1 : 1e-4). World x = -(1.7 + local x) for engine parts.
+- Tools (not in repo), in %LOCALAPPDATA%\Temp\eb: probe2.cjs job.json (writes s0..sN.png); grid.cjs 0 1 2 3 (run it from that folder; it writes grid.png); p2.json (isolated pass-2 parts); p3.json (in-context engine angles); iso.json (intake close-ups). Patch scripts: pass2.cjs, fixbolts.cjs. Write long patch scripts with the Write tool: a bash heredoc failed on quotes. bench.html, README.md and tests/smoke.cjs: patch with node and keep the line endings as they are.
 
 ###### Rules
 - bench.html is the source; index.html is generated by node build.mjs.
@@ -39,13 +40,20 @@ Verified 2026-10-31: node build.mjs, then node tests\smoke.cjs: 12/12 pass (side
 - [x] Bug: intermittent dark render (2026-10-30)
 - [x] Side-view paint contrast (2026-10-31)
 - [x] Engine detail pass 1 (2026-10-31)
-- [ ] Engine detail pass 2: exhaust manifold and heat shield, throttle body, water pump and thermostat housing, oil filter
-- [ ] Licensed 2017-18 Elantra model, phone scan of the bay, service log, more jobs, instanced bolts/spokes
+- [x] Intake flange bolts floating (2026-10-31, b472e19)
+- [x] Engine detail pass 2 (2026-10-31, 84af295)
+- [ ] Next README items: service log in the page (mileage, what was done, receipts), more jobs, instanced bolts/spokes; licensed 2017-18 Elantra model and phone scan of the bay need Soliman
 
 ## Recent runs (newest first)
 ### Oct 31, 2026: done
+- He asked: Fix-up run started by the supervisor. It checked the last run's work itself and found 1 problem: 1. Intake manifold flange bolts float in mid-air. The run replaced the single continuous flange with four per-runner flanges (x = 0.98*CX ± 0.27, which covers about [1.02,1.56], [0.16,0.70], [-0.70,-0.16
+- Did: The floating intake bolts are fixed, and engine detail pass 2 is done. Both are committed. You still need to republish to see them. 1. Done: the intake manifold bolts float no longer. A thin base flange now sits behind the 4 runner flanges, and the 5 bolts sit on it between the runners. I checked this by looking at both close-up shots. 2. Done: engine detail pass 2. Exhaust manifold: port collars and an outlet flange to the cat. Heat shield: pressed ribs and 3 bolt-down tabs. Throttle body: butterfly plate, flange with 4 bolts, ribbed motor cover. Water pump: block flange with 4 bolts, hose neck, grooved pulley. Thermostat: domed cover with 3 bolts, hose bead, bleed screw. Oil filter: housing on the block. 3. Fixed on the way: the oil filter's grip ribs stuck out past the end of the can. 4. Checked: the smoke test passed all 12 checks. I looked at the desktop, phone, exploded engine and per-part screenshots. 5. Still needs you: republish the live copy (already on your list). Next: open https://claude.ai/artifact/MKiw8p6CwqZqhsyDCAnxQ4 and republish it from that chat. Details: commits b472e19 (bolts, bench.html + index.html only) and 84af295 (pass 2 + README tick). Local only, no r…
+- Where it stood: Engine detail passes 1 and 2 are done, and the intake bolt bug is fixed (84af295, local only). The live copy is out of date until Soliman republishes it.
+### Oct 31, 2026: done, supervisor grade B
 - Did: Two items done: the car's sides look more like real metallic paint, and the engine has more detail. 1. Done: side paint contrast. The doors now show a bright line along the shoulder and go darker blue toward the sills. Only the paint changed; the lighting is the same. 2. Done: engine detail pass 1. The valve cover has ribs, coil wells, an oil fill neck and bolt bosses. The intake has 4 separate runners and a ribbed plenum. The coils have connectors and ribbed boots. The alternator has cooling slots, a grooved pulley and a rear cover. 3. Done: the smoke test passes all 12 checks, and I looked at the desktop and phone screenshots. 4. Still needs you: republish the live copy so you can see these changes (already on your list). Next: open https://claude.ai/artifact/MKiw8p6CwqZqhsyDCAnxQ4 and republish it from that chat. Details: commits 378a4d9 (paint) and 04b6f54 (engine), local only. Low side view: belt band 111, lower door 36 (before: 106 and 39-45). Smoke side brightness 59.1.
 - Where it stood: Side paint contrast and engine detail pass 1 are done and committed locally (04b6f54). Next up is engine detail pass 2.
+- Problems: About 10 minutes (1:01 to 1:08) went into isolating and re-shooting parts. The engine cover and radiator block the real camera view, so the work was checked mostly in isolated renders, not in the real engine view.; One grid script failed (exit 1) and had to be rewritten. Small loss.; Paint gain is small: belt band 106 to 111, lower door 39-45 to 36. The agent says 'more like real metallic paint' but the numbers move a little.; The final report was cut off mid-sentence and repeats the same content twice.; The republish step still depends on Soliman. It needs a manual republish from a claude.ai chat.
+- Advice for the next run: Check each new engine part in the real engine view, not only in isolated renders. Show the smoke test pass count in the output. Keep to part numbers with a source and no torque values. Check the phone screenshot after every visual change.
 ### Oct 30, 2026: done, supervisor grade B
 - Did: The car no longer goes black on some loads: bug found and fixed. 1. Done: the cause was the browser dropping its 3D graphics connection a few seconds after load and then giving it back. The studio lighting came back empty, so the car turned near black. The page now redraws the lighting whenever that happens. Real phones do this too, for example when you switch apps. 2. Done: checked by forcing the connection to drop. The lighting comes back fully (0 without the fix). 3. Done: 5 smoke runs in a row passed, all 12 checks each time. The desktop and phone screenshots look right. 4. Still needs you: republish the live copy from claude.ai to get the last two fixes (already on your list). Next: open https://claude.ai/artifact/MKiw8p6CwqZqhsyDCAnxQ4 and republish it from that chat. Details: commit ec97d1b (local only, no remote). Measured 5 dark loads out of 12 before the fix. Changed: bench.html (webglcontextrestored listener, __bench.gl/env/renderer), index.html, tests/smoke.cjs (waits out a context loss and logs it), README.md.
 - Where it stood: Both rendering bugs are fixed and committed (ec97d1b). Next up are features: side paint contrast, then engine detail.
@@ -63,4 +71,5 @@ Verified 2026-10-31: node build.mjs, then node tests\smoke.cjs: 12/12 pass (side
 - Advice for the next run: Start with the open pillar/cowl ring shading glitch; it's a bug, so it comes before features. Don't retune the lighting again; it was settled this run. Tick the finished item in bench.html and update the notes there. No torque values; part numbers only with a source.
 
 ## Waiting on Soliman
+- The supervisor opened the last Elantra Bench run's work and found 1 problem; a fix-up run is fixing them now.
 - Republish the Elantra Bench live copy from claude.ai
