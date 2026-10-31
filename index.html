@@ -1003,7 +1003,9 @@ const std = (o) => new THREE.MeshStandardMaterial(o);
 const phys = (o) => new THREE.MeshPhysicalMaterial(o);
 const v2 = (a, b = a) => new THREE.Vector2(a, b);
 const M = {
-  paint: phys({ color: PAINT, metalness: 0.45, roughness: 0.34, normalMap: T.flake, normalScale: v2(0.13), clearcoat: 1, clearcoatRoughness: 0.03 }),
+  // metalness 0.6 / roughness 0.24 (2026-10-31): more of the look comes from reflections, so the doors pick up the studio side panel
+  // as a belt-line highlight and fall off darker toward the sills (side-view contrast). Studio lighting untouched.
+  paint: phys({ color: PAINT, metalness: 0.6, roughness: 0.24, normalMap: T.flake, normalScale: v2(0.13), clearcoat: 1, clearcoatRoughness: 0.03 }),
   bayPaint: std({ color: PAINT, metalness: 0.45, roughness: 0.55 }),
   innerDark: std({ color: 0x24272b, roughness: 0.85, side: THREE.BackSide }),
   bayInner: std({ color: 0x15171a, metalness: 0.1, roughness: 0.9, side: THREE.BackSide }),
