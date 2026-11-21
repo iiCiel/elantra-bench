@@ -19,5 +19,9 @@ const head = [
   '<body>',
 ].join('\n');
 
-writeFileSync(join(here, 'index.html'), `${head}\n${bench}\n</body>\n</html>\n`);
+// The Blender body (assets/elantra_body.glb) goes in as base64 so index.html still works from disk (file:// can't fetch).
+let glb = '';
+try { glb = `<script>window.__BODY_GLB_B64="${readFileSync(join(here, 'assets', 'elantra_body.glb')).toString('base64')}";</script>`; } catch { console.log('no assets/elantra_body.glb, procedural body only'); }
+
+writeFileSync(join(here, 'index.html'), `${head}\n${glb}\n${bench}\n</body>\n</html>\n`);
 console.log('index.html written');

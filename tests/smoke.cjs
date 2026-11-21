@@ -18,7 +18,7 @@ const root = path.join(__dirname, '..');
 const shots = path.join(root, '.shots');
 fs.mkdirSync(shots, { recursive: true });
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
   const file = path.join(root, rel);
@@ -139,6 +139,7 @@ async function sideBrightness(page, png) {
     page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(`console: ${m.text()}`); });
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__bench, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.__bench.bodyGLB(), null, { timeout: 30000 }); // Blender body loaded (or failed and kept the procedural one)
     await wait(4000);
     await glSettled(page);
     return page;
@@ -148,6 +149,8 @@ async function sideBrightness(page, png) {
   let page = await open(1400, 860);
   ok('starts on the whole car', await page.evaluate(() => window.__bench.S.view === 'car'));
   ok('has 80+ parts', await page.evaluate(() => Object.keys(window.__bench.parts).length >= 80));
+  const glb = await page.evaluate(() => window.__bench.bodyGLB());
+  ok(`Blender body loaded (${glb.status}, ${glb.meshes || 0} meshes)`, glb.status === 'ok' && glb.meshes >= 20);
   const deskPng = await page.screenshot({ path: path.join(shots, 'desktop-car.png') });
 
   // Lighting check: mean brightness of the car's painted side panels in the default view.

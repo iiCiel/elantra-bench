@@ -1139,9 +1139,10 @@ const FIXED_DX = 0.8 - ENGX; // body-mounted parts in the bay (battery, radiator
 // Mirroring the whole world puts the driver on the left and the timing end on the passenger side, like the real car.
 const world = new THREE.Group(); world.scale.x = -1; scene.add(world); world.add(engine);
 const car = new THREE.Group(); world.add(car);
+const SRC = new WeakMap(); // part-owned material clone -> the page material it came from
 function part(id, name, system, opts, build) {
   const g = new THREE.Group(); g.name = id;
-  const prim = M[opts.m || 'darkSteel'].clone(); if (opts.color) prim.color.set(opts.color);
+  const prim = M[opts.m || 'darkSteel'].clone(); SRC.set(prim, M[opts.m || 'darkSteel']); if (opts.color) prim.color.set(opts.color);
   const p = { id, name, system, group: g, mat: prim, mats: [], explode: V(...(opts.ex || [0, 0, 0])), shell: !!opts.shell, body: !!opts.body, isCar: !!opts.car,
     removeT: 0, removeTo: 0, info: INFO[id] || {}, sysColor: new THREE.Color(SYSTEMS[system].color), noShadow: !!opts.noShadow, cast: null };
   if (opts.fixed) { const h = new THREE.Group(); h.position.x = FIXED_DX; g.add(h); build(h, prim, p); mergeStatic(h); } else build(g, prim, p);
@@ -1151,7 +1152,7 @@ function part(id, name, system, opts, build) {
     if (!(o.isMesh || o.isInstancedMesh)) return;
     o.userData.partId = id;
     if (o.userData.fx) return;
-    const m0 = o.material; if (!map.has(m0)) map.set(m0, m0.clone()); o.material = map.get(m0);
+    const m0 = o.material; if (!map.has(m0)) { const c = m0.clone(); SRC.set(c, m0); map.set(m0, c); } o.material = map.get(m0);
     o.castShadow = !opts.noShadow && !o.userData.noShadow && !o.material.transparent; o.receiveShadow = !o.material.transparent;
   });
   p.mats = [...map.values()].filter((m) => g.getObjectByProperty('material', m) || m === prim);
@@ -2867,6 +2868,83 @@ function renderSpec() {
 /* ───────────────────────── Your own body model (.glb / .gltf / .obj / .fbx) ───────────────────────── */
 const BODY_PARTS = new Set(['hood', 'trunk', 'doors', 'glass', 'lights']);
 const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our wheelbase
+/* ───────────── Blender body (assets/elantra_body.glb, built by blender/build_body.py) ─────────────
+   Replaces the procedural shell, glass, lamps, doors, hood, trunk lid and wheels once it loads. The engine bay,
+   wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
+   The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
+const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome',
+  lens_clear: 'lens', lamp_housing: 'housing', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailLed',
+  reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'rubber', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
+const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
+const glbHide = { // procedural meshes the Blender body replaces (by source material); hinge arms, bay metal, floor and plates' brackets stay
+  body: [M.innerDark, M.headliner, M.trim, M.sail, M.honey, M.housing, M.satinChrome, M.plate, M.satinBlack, M.redLens, M.wiper],
+};
+function glbAdopt(p, src) { // a part-owned clone of a page material, set up like part() does
+  p._glb = p._glb || new Map(); if (p._glb.has(src)) return p._glb.get(src);
+  const m = src === p.mat ? p.mat : src.clone(); if (m !== p.mat) {
+    m.userData.em0 = { c: m.emissive ? m.emissive.clone() : null, i: m.emissiveIntensity ?? 1, glow: !!src.userData.glow };
+    m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; m.userData.dw0 = m.depthWrite;
+    m.userData.orig = { color: m.color.clone(), map: m.map, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, metalness: m.metalness, roughness: m.roughness };
+    p.mats.push(m);
+  }
+  p._glb.set(src, m); return m;
+}
+function glbUV(geo) { // the export has no UVs; the flake/grain normal maps need some, so project them from position
+  if (geo.attributes.uv) return; const pa = geo.attributes.position, uv = new Float32Array(pa.count * 2);
+  for (let i = 0; i < pa.count; i++) { uv[2 * i] = (pa.getX(i) + pa.getZ(i)) * 3; uv[2 * i + 1] = pa.getY(i) * 3; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+let bodyGLB = null; // { status, meshes }
+async function loadBodyGLB() {
+  let buf = null;
+  if (window.__BODY_GLB_B64) { const s = atob(window.__BODY_GLB_B64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); buf = u.buffer; }
+  else { try { const r = await fetch('assets/elantra_body.glb'); if (r.ok) buf = await r.arrayBuffer(); } catch {} }
+  if (!buf) { bodyGLB = { status: 'none' }; return; }
+  const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+  const dl = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+  const gl = await new GLTFLoader().setDRACOLoader(dl).parseAsync(buf, ''); dl.dispose();
+  const nodes = []; gl.scene.traverse((o) => { if (o.isMesh) nodes.push(o); });
+  const doorHinges = parts.doors.hinges;
+  const placed = [];
+  for (const o of nodes) {
+    const nm = ((o.parent && o.parent !== gl.scene ? o.parent.name : '') || o.name).replace(/^x_/, '').replace(/[._]\d+$/, '');
+    o.updateMatrixWorld(true); const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); // metres, glTF axes
+    if (o.matrixWorld.determinant() < 0 && geo.index) { const ix = geo.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } geo.index.needsUpdate = true; } // mirrored nodes (the right-hand wheels) would turn inside out
+    geo.scale(10, 10, 10); geo.translate(0, GROUND, AXZ); glbUV(geo); geo.computeBoundingBox();
+    if (!geo.attributes.position.count || geo.boundingBox.isEmpty()) continue;
+    const nodeObj = o.parent && o.parent !== gl.scene ? o.parent : o; // side and hinge come from the whole node, not one primitive
+    const c = new THREE.Box3().setFromObject(nodeObj).getCenter(new THREE.Vector3()).multiplyScalar(10).add(new THREE.Vector3(0, GROUND, AXZ));
+    let p, parent, back = null;
+    if (/^door/.test(nm)) {
+      p = parts.doors; const front = /^doorF/.test(nm);
+      parent = doorHinges.filter((h) => Math.sign(h.position.x) === Math.sign(c.x)).sort((a, b) => front ? b.position.z - a.position.z : a.position.z - b.position.z)[0];
+      back = GLB_BACK.doors;
+    } else if (/^wheel/.test(nm)) { p = parts[/^wheelF/.test(nm) ? 'wheelsF' : 'wheelsR']; parent = p.group; }
+    else if (nm === 'hood' || nm === 'trunk') { p = parts[nm]; parent = p.hinge; back = GLB_BACK[nm]; }
+    else if (parts[nm]) { p = parts[nm]; parent = p.group; back = GLB_BACK[nm] || null; }
+    else continue;
+    parent.updateMatrix(); const off = parent === p.group ? new THREE.Vector3() : parent.position.clone(); geo.translate(-off.x, -off.y, -off.z);
+    const key = (o.material && o.material.name || '').replace(/\.\d+$/, ''); const mk = GLB_MAT[key];
+    const src = mk === null || mk === undefined ? (key === 'paint' || key === 'rim_alloy' ? p.mat : (M[mk] || p.mat)) : M[mk];
+    const mat = glbAdopt(p, src);
+    if (/^wheel/.test(nm) && mat !== p.mat) mat.side = THREE.DoubleSide; // the exported tyre faces point inward
+    const add = (m) => { const me = new THREE.Mesh(geo, m); me.userData.partId = p.id; me.userData.glb = true; me.castShadow = !m.transparent; me.receiveShadow = !m.transparent; parent.add(me); placed.push(me); return me; };
+    add(mat); if (back && (key === 'paint' || key === 'trim_black')) add(glbAdopt(p, M[back]));
+    p.cast = null;
+  }
+  if (!placed.length) { bodyGLB = { status: 'empty' }; return; }
+  // hide what the Blender body replaces
+  const hideIn = (root, test) => root.traverse((o) => { if ((o.isMesh || o.isLineSegments) && !o.userData.glb && test(o)) { o.visible = false; o.userData.glbHidden = true; } });
+  const isSrc = (o, list) => list.some((m) => SRC.get(o.material) === m) || list.includes(o.material);
+  hideIn(parts.body.group, (o) => o.material === parts.body.mat || isSrc(o, glbHide.body));
+  ['glass', 'lights', 'wheelsF', 'wheelsR'].forEach((id) => hideIn(parts[id].group, () => true));
+  parts.doors.hinges.forEach((h) => hideIn(h, () => true));
+  ['hood', 'trunk'].forEach((id) => hideIn(parts[id].hinge, (o) => o.material === parts[id].mat || o.material.side === THREE.BackSide));
+  bodyGLB = { status: 'ok', meshes: placed.length };
+  if (typeof requestRender === 'function') requestRender();
+}
+loadBodyGLB().catch((e) => { console.warn('Blender body not loaded, keeping the procedural one:', e); bodyGLB = { status: 'error', error: String(e) }; });
+
 let custom = null; // { wrap, inner, name, flip, mats }
 const IDB = {
   open() { return new Promise((res, rej) => { const r = indexedDB.open('elantra-bench', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
@@ -2956,5 +3034,5 @@ setView('car', false);
 render();
 requestAnimationFrame(frame);
 document.getElementById('loading').hidden = true;
-window.__bench = { env: () => envRT, renderer, gl: glState, S, parts, DIAG, playSound, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+window.__bench = { bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, playSound, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>
