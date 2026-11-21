@@ -107,27 +107,15 @@ def region(j, z, seg):
         k = int(seg[1])
         if seg[0] == 'F':
             if j == 2: return 'lower'
-            if k >= 1 and 3 <= j <= 7: return 'grille'
-            if k == 0 and j in (6, 7): return 'headlight'
-            if k == 0 and j in (3, 4): return 'vent'
             if j >= 8: return 'hood'
             return 'body'
         if j == 2: return 'lower'
-        if k == 0 and j == 3: return 'reflector'
-        if k == 0 and j in (6, 7): return 'tailQ'
-        if k == 1 and j in (6, 7): return 'tailLid'
-        if k == 2 and j in (6, 7): return 'trunk'
+        if k >= 1 and j in (5, 6, 7): return 'trunk'  # tall lid face, like the real AD lid (plate sits on it)
         if j >= 8: return 'trunk'
         return 'body'
     if j == 2 and (z > 7.0 or z < -33.0): return 'lower'
-    if z > 7.0 and j in (3, 4): return 'vent'
-    if z > 6.0 and j in (6, 7): return 'headlight'
-    if z > 4.5 and j == 7: return 'headlight'
     if z > ZB.HOOD_B and j >= 8: return 'hood'
     if z > ZB.COWL_B and j >= 9: return 'cowl'
-    if z < -35.5 and j == 3: return 'reflector'
-    if z < -34.5 and j in (6, 7): return 'tailQ'
-    if z < -33.0 and j == 7: return 'tailQ'
     if z < ZB.TRUNK_F and j >= 8: return 'trunk'
     if ZB.WS_TOP < z < ZB.COWL_B and j >= 11: return 'glassWS'
     if ZB.BL_BOT < z < ZB.BL_TOP and j >= 11: return 'glassRear'
@@ -277,6 +265,10 @@ def build_cage():
                 for sd in (1, -1):
                     a, b = idx(s, j, sd), idx(s + 1, j, sd)
                     if a is not None and b is not None: lines[frozenset((a, b))] = w
+    for s in range(nF + len(MAIN) - 1, len(stations) - 1):  # rear cap: bumper crease across the back
+        for sd in (1, -1):
+            a, b = idx(s, 4, sd), idx(s + 1, 4, sd)
+            if a is not None and b is not None and a != b: lines[frozenset((a, b))] = 0.85
     for e in me.edges:
         w = lines.get(frozenset(e.vertices))
         if w: cr.data[e.index].value = w
@@ -375,9 +367,6 @@ parts['glass'] = [extract(cage, ['glassWS', 'glassRear', 'glassQtr'], 'glass')]
 for d in ('F', 'R'):
     for sd, lr in ((1, 'L'), (-1, 'R')):
         parts['door' + d + lr] = [extract(cage, ['door' + d, 'glass' + 'D' + d, 'trim' + 'D' + d], 'door' + d + lr, side=sd)]
-grille_src = extract(cage, ['grille'], 'grille_src')
-heads = [extract(cage, ['headlight'], 'headlight' + lr, side=sd) for sd, lr in ((1, 'L'), (-1, 'R'))]
-tailq = extract(cage, ['tailQ'], 'tailQ')
 for k in ('hood', 'trunk', 'doorFL', 'doorFR', 'doorRL', 'doorRR'):
     open_gap(parts[k][0])
 
@@ -470,71 +459,207 @@ def place(o, loc, x_axis=None, normal=None):
 def bake_transform(o):
     o.data.transform(o.matrix_basis); o.matrix_basis = Matrix.Identity(4)
 
-# ---------------------------------------------------------------- grille
-gr_bvh = bvh_of(grille_src)
-loops = boundary_loops(grille_src)
-loop = max(loops, key=len)
-surround = tube(smooth_pts(loop, 2), 0.019, 'grille_surround', 'chrome', closed=True)
-insert = offset(grille_src, -0.018, 'grille_insert', 'grille')
-bpy.data.objects.remove(grille_src)
-zs = [p.z for p in loop]; xs = [p.x for p in loop]
-zlo, zhi = min(zs), max(zs)
-bars = []
-for k in range(6):
-    hz = zlo + (zhi - zlo) * (0.14 + 0.15 * k)
+# ---------------------------------------------------------------- projected features (grille, lamps, vents, plate)
+# Each feature is drawn as a 2D outline in front view (x, z; looking along +y) or rear view (looking along -y),
+# then a quad grid inside the outline is ray-cast onto the body and lifted off it a few mm. This gives the real
+# shapes (hexagon grille, long swept headlamps, wraparound tail lamps) on any part of the curved shell.
+# Outline numbers read off the reference photos in .refs/web and scaled to the 1.80 m body width.
+M['plate'] = mat('plate', (0.82, 0.83, 0.85), rough=0.35)
+M['drl'] = mat('lamp_drl', (0.9, 0.92, 0.95), rough=0.1, emit=((1.0, 0.98, 0.95), 1.2))
+
+def lerp_tab(t, x):
+    """Piecewise-linear lookup in [(x, v), ...] sorted by x."""
+    if x <= t[0][0]: return t[0][1]
+    if x >= t[-1][0]: return t[-1][1]
+    for (x0, v0), (x1, v1) in zip(t, t[1:]):
+        if x0 <= x <= x1: return v0 + (v1 - v0) * (x - x0) / (x1 - x0)
+
+def proj_front(x, z):
+    h = BODY_BVH.ray_cast(Vector((x, -3.0, z)), Vector((0, 1, 0)))
+    if h[0] is None: return (None, None)
+    n = h[1].normalized(); return (h[0], n if n.y < 0 else -n)
+
+def proj_rear(x, z):
+    h = BODY_BVH.ray_cast(Vector((x, 6.0, z)), Vector((0, -1, 0)))
+    if h[0] is None: return (None, None)
+    n = h[1].normalized(); return (h[0], n if n.y > 0 else -n)
+
+def lift(proj, x, z, off):
+    p, n = proj(x, z)
+    if p is None: return None
+    return p + n * off
+
+def even_ts(edgeA, edgeB, t0, t1, proj, n):
+    """n+1 parameters with even 3D spacing along the midline (so wrapped ends are not stretched)."""
+    ts = [t0 + (t1 - t0) * i / 400 for i in range(401)]
     pts = []
-    for i in range(41):
-        x = -0.6 + 1.2 * i / 40
-        hit = gr_bvh.ray_cast(Vector((x, -2.0, hz)), Vector((0, 1, 0)))
-        if hit[0] is not None: pts.append(hit[0] + hit[1] * 0.004)
-    if len(pts) > 3:
-        pts = pts[1:-1]
-        bars.append(tube(pts, 0.0105, 'grille_bar%d' % k, 'chrome'))
-grille = join([surround, insert] + bars, 'grille')
+    for t in ts:
+        (ax, az), (bx, bz) = edgeA(t), edgeB(t)
+        q = lift(proj, (ax + bx) / 2, (az + bz) / 2, 0)
+        pts.append(q)
+    L = [0.0]
+    for p, q in zip(pts, pts[1:]):
+        L.append(L[-1] + ((q - p).length if p is not None and q is not None else 0))
+    out = []; k = 0
+    for i in range(n + 1):
+        tgt = L[-1] * i / n
+        while k < len(L) - 2 and L[k + 1] < tgt: k += 1
+        f = (tgt - L[k]) / (L[k + 1] - L[k]) if L[k + 1] > L[k] else 0
+        out.append(ts[k] + (ts[k + 1] - ts[k]) * f)
+    return out
 
-# ---------------------------------------------------------------- headlights
-lights = []
-for (sd, lr), h in zip(((1, 'L'), (-1, 'R')), heads):
-    hous = offset(h, -0.03, 'hl_housing' + lr, 'housing')
-    # amber reflector over the rear (fender-side) third of the housing
-    bm = bmesh.new(); bm.from_mesh(hous.data)
-    ys = [v.co.y for v in bm.verts]; y0, y1 = min(ys), max(ys)
-    hous.data.materials.append(M['amber'])
+def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True, mat_of=None):
+    """Grid between two 2D edges (functions of t), projected onto the body and lifted by off."""
+    ts = even_ts(edgeA, edgeB, t0, t1, proj, N) if even else [t0 + (t1 - t0) * i / N for i in range(N + 1)]
+    bm = bmesh.new(); G = []
+    for t in ts:
+        (ax, az), (bx, bz) = edgeA(t), edgeB(t)
+        row = []
+        for k in range(Mc + 1):
+            f = k / Mc
+            q = lift(proj, ax + (bx - ax) * f, az + (bz - az) * f, off)
+            row.append(bm.verts.new(q) if q is not None else None)
+        G.append(row)
+    for i in range(N):
+        for k in range(Mc):
+            q = [G[i][k], G[i + 1][k], G[i + 1][k + 1], G[i][k + 1]]
+            if any(v is None for v in q): continue
+            try:
+                f = bm.faces.new(q)
+                f.material_index = mat_of(i / N, k / Mc) if mat_of else 0
+            except ValueError: pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-9], context='FACES')
+    bm.normal_update()
+    # face the outside: compare with the direction from the body centre
     for f in bm.faces:
-        if f.calc_center_median().y > y0 + 0.62 * (y1 - y0): f.material_index = 1
-    bm.to_mesh(hous.data); bm.free()
-    # projector lens near the inner-front of the lamp
-    xs_ = [v.co.x for v in hous.data.vertices]
-    target = Vector((sd * 0.56, y0 + 0.08, 0.0))
-    best = min(hous.data.vertices, key=lambda v: (v.co.x - target.x) ** 2 + (v.co.y - target.y) ** 2 * 0.5)
-    c = best.co.copy(); n = best.normal.copy()
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.034)
-    me = bpy.data.meshes.new('proj'); bm.to_mesh(me); bm.free(); me.materials.append(M['projector']); me.shade_smooth()
-    lens = new_obj('hl_proj' + lr, me); lens.location = c + n * 0.006; bake_transform(lens)
-    bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=24, radius=0.045)
-    ring_pts = [Vector(v.co) for v in bm.verts]; bm.free()
-    q = Vector((0, 0, 1)).rotation_difference(n)
-    ring_pts = [c + n * 0.008 + (q @ p) for p in ring_pts]
-    bez = tube(ring_pts, 0.006, 'hl_ring' + lr, 'chrome', closed=True)
-    # chrome eyeliner along the lower edge of the lamp
-    lp = max(boundary_loops(h), key=len)
-    zc = sum(p.z for p in lp) / len(lp)
-    low = [p for p in lp if p.z < zc]
-    low.sort(key=lambda p: p.y)
-    strip = None
-    if len(low) > 4:
-        hv = [BODY_BVH.find_nearest(p) for p in low]
-        pts = [p - (n_ * 0.004 if n_ is not None else Vector()) for p, (_, n_, _, _) in zip(low, hv)]
-        pts = [p + (hv_[1] * -0.012) + Vector((0, 0, 0.012)) for p, hv_ in zip(low, hv)]
-        strip = tube(smooth_pts(pts, 1)[1:-1], 0.005, 'hl_strip' + lr, 'chrome')
-    lights += [h, hous, lens, bez] + ([strip] if strip else [])
-tail_in = offset(tailq, -0.012, 'tail_inner', 'tailHousing')
-lights += [tailq, tail_in]
-parts['lights'] = [join(lights, 'lights')]
-parts['body'] = [join(parts['body'] + [grille], 'body')]
+        c = f.calc_center_median()
+        out = Vector((c.x, (c.y - 1.35) * 1.4, c.z - 0.6))
+        if f.normal.dot(out) < 0: f.normal_flip()
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for m in (material if isinstance(material, (list, tuple)) else [material]): me.materials.append(M[m])
+    me.shade_smooth()
+    return new_obj(name, me)
 
-# tail-light piece on the trunk lid gets an inner housing too
-tl = parts['trunk'][0]
+def edge_line(fn, t0, t1, proj, off, n=60):
+    pts = []
+    for i in range(n + 1):
+        x, z = fn(t0 + (t1 - t0) * i / n)
+        q = lift(proj, x, z, off)
+        if q is not None: pts.append(q)
+    return pts
+
+def outline(edgeA, edgeB, t0, t1, proj, off, n=60):
+    return edge_line(edgeA, t0, t1, proj, off, n) + list(reversed(edge_line(edgeB, t0, t1, proj, off, n)))
+
+def badge(proj, cx, cz, rx, rz, off, name):
+    pts = []
+    for i in range(48):
+        a = 2 * math.pi * i / 48
+        q = lift(proj, cx + rx * math.cos(a), cz + rz * math.sin(a), off)
+        if q is not None: pts.append(q)
+    return tube(pts, 0.0045, name, 'chrome', closed=True)
+
+# ---- hexagon grille: top just under the hood edge, widest at the side points, narrower at the bottom
+GR_W = [(0.272, 0.33), (0.455, 0.47), (0.598, 0.40)]   # (z, half width)
+gw = lambda z: lerp_tab(GR_W, z)
+gA = lambda z: (-gw(z), z); gB = lambda z: (gw(z), z)
+front = []
+front.append(patch(gA, gB, 0.272, 0.598, proj_front, 0.003, 'grille_insert', 'grille', N=33, Mc=40, even=False))
+hexo = outline(gA, gB, 0.272, 0.598, proj_front, 0.011, n=66)
+front.append(tube(hexo, 0.011, 'grille_surround', 'chrome', closed=True))
+for k in range(6):  # horizontal chrome slats
+    z = 0.305 + k * 0.053
+    if z > 0.585: break
+    w = gw(z) - 0.03
+    pts = edge_line(lambda t: (t, z), -w, w, proj_front, 0.010, n=40)
+    front.append(tube(pts, 0.0052, 'grille_bar%d' % k, 'chrome'))
+front.append(badge(proj_front, 0.0, 0.535, 0.072, 0.036, 0.016, 'badge_front'))
+# lower air dam lip under the grille (black)
+lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
+front.append(patch(lipA, lipB, -0.42, 0.42, proj_front, 0.0025, 'air_dam', 'plastic', N=30, Mc=3, even=False))
+
+# ---- headlamps (per side). t = |x| from the inner tip (by the grille corner) to the outer end on the fender
+HL_UP = [(0.43, 0.588), (0.47, 0.622), (0.60, 0.648), (0.74, 0.684), (0.83, 0.712), (0.875, 0.722)]
+HL_LO = [(0.43, 0.588), (0.50, 0.552), (0.62, 0.538), (0.74, 0.556), (0.82, 0.598), (0.875, 0.685)]
+lights = []
+for sd, lr in ((1, 'L'), (-1, 'R')):
+    up = lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t))
+    lo = lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t))
+    # housing: chrome reflector bowl with an amber side-marker band at the outer end
+    lights.append(patch(up, lo, 0.43, 0.875, proj_front, 0.002, 'hl_housing' + lr, ['housing', 'amber'],
+                        N=44, Mc=8, mat_of=lambda u, v: 1 if u > 0.86 else 0))
+    lights.append(patch(up, lo, 0.43, 0.875, proj_front, 0.011, 'hl_lens' + lr, 'lens', N=44, Mc=8))
+    # projector bowl + chrome ring in the inner third
+    t = 0.56; cz = (lerp_tab(HL_UP, t) + lerp_tab(HL_LO, t)) / 2
+    c, n = proj_front(sd * t, cz)
+    if c is not None:
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.03)
+        me = bpy.data.meshes.new('proj'); bm.to_mesh(me); bm.free(); me.materials.append(M['projector']); me.shade_smooth()
+        o = new_obj('hl_proj' + lr, me); o.location = c - n * 0.022; bake_transform(o); lights.append(o)
+        bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=28, radius=0.036)
+        rp = [Vector(v.co) for v in bm.verts]; bm.free()
+        q = Vector((0, 0, 1)).rotation_difference(n)
+        lights.append(tube([c + n * 0.006 + (q @ p) for p in rp], 0.0045, 'hl_ring' + lr, 'chrome', closed=True))
+    # chrome/LED eyeliner hugging the lower edge, sweeping up to the outer end
+    eye = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t) + 0.010), 0.47, 0.86, proj_front, 0.008, n=50)
+    lights.append(tube(eye, 0.0042, 'hl_drl' + lr, 'drl'))
+    # corner vent: slanted black slot below the lamp's outer half, with one chrome-free slat
+    vA = lambda z, sd=sd: (sd * (0.555 + (0.47 - z) * 0.42), z)
+    vB = lambda z, sd=sd: (sd * (0.615 + (0.47 - z) * 0.50), z)
+    front.append(patch(vA, vB, 0.29, 0.47, proj_front, 0.003, 'vent' + lr, 'plastic', N=16, Mc=4, even=False))
+    front.append(tube(outline(vA, vB, 0.29, 0.47, proj_front, 0.004, n=16), 0.004, 'vent_rim' + lr, 'trim', closed=True))
+
+# ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
+TL_UP = [(0.30, 0.958), (0.36, 0.985), (0.60, 0.996), (0.78, 0.99), (0.85, 0.975), (0.875, 0.962)]
+TL_LO = [(0.30, 0.958), (0.38, 0.905), (0.55, 0.880), (0.72, 0.878), (0.82, 0.895), (0.875, 0.930)]
+tails = []
+for sd, lr in ((1, 'L'), (-1, 'R')):
+    up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
+    lo = lambda t, sd=sd: (sd * t, lerp_tab(TL_LO, t))
+    tails.append(patch(up, lo, 0.30, 0.875, proj_rear, 0.002, 'tl_housing' + lr, 'tailHousing', N=48, Mc=8))
+    tails.append(patch(up, lo, 0.30, 0.875, proj_rear, 0.009, 'tl_lens' + lr, ['tail', 'lens'], N=48, Mc=8,
+                       mat_of=lambda u, v: 1 if (0.30 < u < 0.55 and 0.45 < v < 0.75) else 0))  # clear reverse-lamp strip
+    # bumper reflectors near the corners, below the crease
+    rA = lambda z, sd=sd: (sd * 0.60, z); rB = lambda z, sd=sd: (sd * 0.74, z)
+    front.append(patch(rA, rB, 0.405, 0.43, proj_rear, 0.002, 'reflector' + lr, 'reflector', N=2, Mc=8, even=False))
+
+# rear: black diffuser lip, plate recess + plate and badge on the lid
+dA = lambda x: (x, 0.300); dB = lambda x: (x, 0.375)
+front.append(patch(dA, dB, -0.70, 0.70, proj_rear, 0.0025, 'diffuser', 'plastic', N=40, Mc=4, even=False))
+lid_parts = []
+pA = lambda z: (-0.18, z); pB = lambda z: (0.18, z)
+lid_parts.append(patch(pA, pB, 0.755, 0.905, proj_rear, 0.002, 'plate_recess', 'trim', N=6, Mc=12, even=False))
+qA = lambda z: (-0.152, z); qB = lambda z: (0.152, z)
+lid_parts.append(patch(qA, qB, 0.768, 0.890, proj_rear, 0.005, 'plate', 'plate', N=4, Mc=10, even=False))
+lid_parts.append(badge(proj_rear, 0.0, 0.955, 0.060, 0.030, 0.008, 'badge_rear'))
+
+# split the tail lamps between the quarter panels (body) and the trunk lid by which panel each face sits on
+trunk_bvh, body_bvh = bvh_of(parts['trunk'][0]), bvh_of(parts['body'][0])
+def split_faces(o):
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    on_lid = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        dl = trunk_bvh.find_nearest(c)[3]; db = body_bvh.find_nearest(c)[3]
+        on_lid.append(dl is not None and (db is None or dl < db))
+    bl = bm.copy()
+    bmesh.ops.delete(bm, geom=[f for f, l in zip(bm.faces, on_lid) if l], context='FACES')
+    bl.faces.ensure_lookup_table()
+    bmesh.ops.delete(bl, geom=[f for f, l in zip(bl.faces, on_lid) if not l], context='FACES')
+    meB = bpy.data.meshes.new(o.name + '_q'); bm.to_mesh(meB); bm.free()
+    meL = bpy.data.meshes.new(o.name + '_lid'); bl.to_mesh(meL); bl.free()
+    for m in o.data.materials: meB.materials.append(m); meL.materials.append(m)
+    meB.shade_smooth(); meL.shade_smooth()
+    bpy.data.objects.remove(o)
+    return new_obj(meB.name, meB), new_obj(meL.name, meL)
+for o in tails:
+    q, l = split_faces(o)
+    lights.append(q); lid_parts.append(l)
+
+parts['lights'] = [join(lights, 'lights')]
+parts['body'] = [join(parts['body'] + front, 'body')]
+parts['trunk'] = [join(parts['trunk'] + lid_parts, 'trunk')]
 
 # ---------------------------------------------------------------- mirrors and handles
 for sd, lr in ((1, 'L'), (-1, 'R')):
