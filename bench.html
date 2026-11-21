@@ -2877,7 +2877,7 @@ const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'rubber', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
 const glbHide = { // procedural meshes the Blender body replaces (by source material); hinge arms, bay metal, floor and plates' brackets stay
-  body: [M.innerDark, M.headliner, M.trim, M.sail, M.honey, M.housing, M.satinChrome, M.plate, M.satinBlack, M.redLens, M.wiper],
+  body: [M.innerDark, M.headliner, M.trim, M.sail, M.honey, M.housing, M.satinChrome, M.plate, M.satinBlack, M.redLens, M.wiper, M.bayInner, M.seam, M.sticker],
 };
 function glbAdopt(p, src) { // a part-owned clone of a page material, set up like part() does
   p._glb = p._glb || new Map(); if (p._glb.has(src)) return p._glb.get(src);

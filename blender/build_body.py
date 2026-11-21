@@ -37,7 +37,17 @@ CREASE = [[8.5,5.6],[6,6.4],[3.2,7.3],[2.2,7.36],[-4,7.75],[-10,8.15],[-15.9,8.5
 LOWC = [[8.5,3.3],[-4.2,3.55],[-10,3.75],[-16,4.0],[-21,4.25],[-23,4.35],[-36.3,4.4]]
 ZB = dict(HOOD_B=-0.75, COWL_B=-2.75, WS_TOP=-10.7, BL_TOP=-25.2, BL_BOT=-31.0, TRUNK_F=-31.25,
           DFF=-4.25, DSPLIT=-15.7, DRR=-25.7, FGF=-5.6, FGR=-15.2, RGF=-16.25, RGR=-25.45, QGF=-25.95, QGR=-28.2)
-ZF, ZR = 8.5, -36.3
+# Length: tables run 8.5 .. -36.3 but the bumper/grille bulges add ~0.085 m, so the exported GLB measures 4.564 m before this tweak; the nose is nudged +5 mm to hit the spec exactly. The 2017-18 Elantra (AD) is 179.9 in = 4.569 m long on a 2.70 m wheelbase
+# (Edmunds / Hyundai spec; side blueprint: https://www.the-blueprints.com/blueprints/cars/hyundai/ , Wikimedia side view
+# https://commons.wikimedia.org/wiki/Category:Hyundai_Elantra_(AD)). Stretch only the overhangs: front axle z=0, rear axle z=-27.
+def _stretch(z):
+    if z > 0: return z * 8.544 / 8.5
+    if z < -27: return -27 + (z + 27) * 1.0
+    return z
+for _t in (TOP, BELT, HW, GW, FLOOR, ROCK, CREASE, LOWC):
+    for _r in _t: _r[0] = round(_stretch(_r[0]), 3)
+for _k in ZB: ZB[_k] = round(_stretch(ZB[_k]), 3)
+ZF, ZR = _stretch(8.5), _stretch(-36.3)
 ARCH_R = 3.62
 TRK = 7.8
 
@@ -79,6 +89,7 @@ ZB = type('ZB', (), ZB)
 MAIN = [8.5, 8.2, 7.8, 7.4, 7.0, 6.5, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0, -0.75, -1.75, -2.75, -3.5, -4.25,
         -5.6, -7.0, -8.5, -10.7, -12.5, -14.0, -15.2, -15.7, -16.25, -18.0, -20.0, -22.0, -24.0, -25.2,
         -25.45, -25.7, -25.95, -27.0, -28.2, -29.2, -30.2, -31.0, -31.25, -32.0, -33.0, -34.5, -35.5, -36.3]
+MAIN = [round(_stretch(z), 3) for z in MAIN]
 FBULGE = [0.25, 0.3, 0.42, 0.5, 0.52, 0.5, 0.42, 0.3, 0.18, 0.12, 0.08, 0.05, 0.03, 0.02]
 RBULGE = [0.1, 0.14, 0.22, 0.25, 0.25, 0.24, 0.2, 0.12, 0.05, 0.03, 0.02, 0.01, 0.0, 0.0]
 CAPS = [(0.75, 0.6), (0.4, 0.88), (0.0, 1.0)]
@@ -168,19 +179,19 @@ M = {
     'paint': mat('paint', (0.022, 0.045, 0.16), metal=0.55, rough=0.32, coat=1.0, coat_rough=0.02),
     'glass': mat('glass', (0.05, 0.06, 0.065), rough=0.02, trans=0.92, ior=1.52),
     'trim': mat('trim_black', (0.012, 0.012, 0.014), rough=0.35, coat=0.4),
-    'plastic': mat('plastic_black', (0.025, 0.025, 0.027), rough=0.72),
+    'plastic': mat('plastic_black', (0.035, 0.035, 0.04), rough=0.6),
     'grille': mat('grille_black', (0.008, 0.008, 0.01), rough=0.25, coat=0.6),
     'chrome': mat('chrome', (0.95, 0.95, 0.96), metal=1.0, rough=0.06),
     'lens': mat('lens_clear', (0.9, 0.92, 0.95), rough=0.01, trans=1.0, ior=1.49),
     'housing': mat('lamp_housing', (0.55, 0.56, 0.58), metal=1.0, rough=0.18),
     'amber': mat('lamp_amber', (0.95, 0.38, 0.03), rough=0.15, trans=0.6),
     'projector': mat('lamp_projector', (0.85, 0.88, 0.95), rough=0.02, trans=1.0, ior=1.6),
-    'tail': mat('lamp_tail', (0.42, 0.012, 0.015), rough=0.08, coat=1.0, trans=0.45, emit=((0.8, 0.02, 0.02), 0.15)),
+    'tail': mat('lamp_tail', (0.42, 0.012, 0.015), rough=0.08, coat=1.0, trans=0.45, emit=((0.9, 0.02, 0.02), 0.5)),
     'tailHousing': mat('lamp_tail_inner', (0.12, 0.01, 0.012), metal=0.6, rough=0.25),
     'reflector': mat('reflector_red', (0.3, 0.01, 0.012), rough=0.2, coat=0.8),
     'liner': mat('wheelwell_liner', (0.018, 0.018, 0.02), rough=0.9),
     'tyre': mat('tyre_rubber', (0.022, 0.022, 0.024), rough=0.82),
-    'rim': mat('rim_alloy', (0.34, 0.35, 0.37), metal=1.0, rough=0.32),
+    'rim': mat('rim_alloy', (0.62, 0.63, 0.65), metal=0.85, rough=0.38),
     'rimDark': mat('rim_inner', (0.06, 0.06, 0.065), metal=0.8, rough=0.5),
     'mirror': mat('mirror_glass', (0.9, 0.9, 0.92), metal=1.0, rough=0.02),
     'disc': mat('brake_disc', (0.25, 0.24, 0.23), metal=1.0, rough=0.45),
@@ -457,13 +468,13 @@ def place(o, loc, x_axis=None, normal=None):
     bake_transform(o)
 
 def bake_transform(o):
-    o.data.transform(o.matrix_world); o.matrix_world = Matrix.Identity(4)
+    o.data.transform(o.matrix_basis); o.matrix_basis = Matrix.Identity(4)
 
 # ---------------------------------------------------------------- grille
 gr_bvh = bvh_of(grille_src)
 loops = boundary_loops(grille_src)
 loop = max(loops, key=len)
-surround = tube(smooth_pts(loop, 2), 0.011, 'grille_surround', 'chrome', closed=True)
+surround = tube(smooth_pts(loop, 2), 0.019, 'grille_surround', 'chrome', closed=True)
 insert = offset(grille_src, -0.018, 'grille_insert', 'grille')
 bpy.data.objects.remove(grille_src)
 zs = [p.z for p in loop]; xs = [p.x for p in loop]
@@ -478,7 +489,7 @@ for k in range(6):
         if hit[0] is not None: pts.append(hit[0] + hit[1] * 0.004)
     if len(pts) > 3:
         pts = pts[1:-1]
-        bars.append(tube(pts, 0.0065, 'grille_bar%d' % k, 'chrome'))
+        bars.append(tube(pts, 0.0105, 'grille_bar%d' % k, 'chrome'))
 grille = join([surround, insert] + bars, 'grille')
 
 # ---------------------------------------------------------------- headlights
@@ -531,7 +542,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     p, n = ray_side(0.50, 0.985, sd)
     head = rbox(0.21, 0.095, 0.115, 'mirror_cap' + lr, 'paint', taper=(sd, 0.78, 0.85))
     head.location = p + Vector((sd * 0.16, 0.02, 0.05)); bake_transform(head)
-    glassm = rbox(0.18, 0.004, 0.09, 'mirror_glass' + lr, 'mirror', levels=1, taper=(sd, 0.8, 1))
+    glassm = rbox(0.18, 0.02, 0.09, 'mirror_glass' + lr, 'mirror', levels=1, taper=(sd, 0.8, 1))
     glassm.location = p + Vector((sd * 0.165, 0.068, 0.05)); bake_transform(glassm)
     foot = rbox(0.11, 0.07, 0.04, 'mirror_foot' + lr, 'trim', levels=1)
     foot.location = p + Vector((sd * 0.06, 0.03, 0.02)); bake_transform(foot)
@@ -693,13 +704,17 @@ if DO_RENDER:
     centre = Vector((0, 1.32, 0.62))
     shots = [
         ('front34', 35, (-5.3, -3.2, 1.25), (0, 1.0, 0.55), '.refs/web/2017_Hyundai_Elantra_(AD)_front_3.25.18.jpg'),
-        ('side', 40, (8.6, 1.32, 0.95), (0, 1.32, 0.62), 'photos/01-car-side.jpg'),
+        ('side', 40, (8.6, 1.32, 0.95), (0, 1.35, 1.0), '.refs/side_level_bp.png'),  # level side elevation, the-blueprints.com Hyundai Elantra (2017), 4569/2700 mm, scaled to 2.70 m wheelbase
         ('rear34', 35, (5.0, 6.6, 1.25), (0, 1.75, 0.6), '.refs/web/2017_Hyundai_Elantra_(AD)_rear_3.25.18.jpg'),
     ]
     only = os.environ.get('EB_SHOTS')
     for nm, lens, loc, tgt, ref in shots:
         if only and nm not in only.split(','): continue
         camd.lens = lens; cam.location = loc; look(cam, tgt)
+        if nm == 'side':  # orthographic, 4.8 m across, so the wheelbase matches the blueprint crop
+            camd.type = 'ORTHO'; camd.ortho_scale = 4.8; cam.location = (8.6, 1.35, 1.0); look(cam, (0, 1.35, 1.0))
+        else:
+            camd.type = 'PERSP'
         SC.render.filepath = os.path.join(RENDERS, nm + '.png')
         bpy.ops.render.render(write_still=True)
         compose(SC.render.filepath, os.path.join(ROOT, ref), os.path.join(RENDERS, 'compare_' + nm + '.png'))
