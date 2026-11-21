@@ -336,7 +336,7 @@ def extract(src, regs, name, side=0):
     me.shade_smooth()
     return new_obj(name, me)
 
-def open_gap(o, d=0.0035):
+def open_gap(o, d=0.0012):
     """Pull the panel's outer boundary in a little so shut lines read as gaps."""
     bm = bmesh.new(); bm.from_mesh(o.data)
     moves = []
@@ -368,6 +368,8 @@ for d in ('F', 'R'):
     for sd, lr in ((1, 'L'), (-1, 'R')):
         parts['door' + d + lr] = [extract(cage, ['door' + d, 'glass' + 'D' + d, 'trim' + 'D' + d], 'door' + d + lr, side=sd)]
 for k in ('hood', 'trunk', 'doorFL', 'doorFR', 'doorRL', 'doorRR'):
+    # render-only dark backing under each panel so the shut line reads as a dark recessed seam, never as light showing through
+    offset(parts[k][0], -0.006, 'seam_' + k, 'trim', col=COL_RENDER)
     open_gap(parts[k][0])
 
 # ---------------------------------------------------------------- geometry helpers
@@ -565,23 +567,23 @@ GR_W = [(0.272, 0.33), (0.455, 0.47), (0.598, 0.40)]   # (z, half width)
 gw = lambda z: lerp_tab(GR_W, z)
 gA = lambda z: (-gw(z), z); gB = lambda z: (gw(z), z)
 front = []
-front.append(patch(gA, gB, 0.272, 0.598, proj_front, 0.003, 'grille_insert', 'grille', N=33, Mc=40, even=False))
-hexo = outline(gA, gB, 0.272, 0.598, proj_front, 0.011, n=66)
-front.append(tube(hexo, 0.011, 'grille_surround', 'chrome', closed=True))
+front.append(patch(gA, gB, 0.272, 0.598, proj_front, 0.002, 'grille_insert', 'grille', N=33, Mc=40, even=False))
+hexo = outline(gA, gB, 0.272, 0.598, proj_front, 0.004, n=66)
+front.append(tube(hexo, 0.009, 'grille_surround', 'chrome', closed=True))
 for k in range(6):  # horizontal chrome slats
     z = 0.305 + k * 0.053
     if z > 0.585: break
     w = gw(z) - 0.03
-    pts = edge_line(lambda t: (t, z), -w, w, proj_front, 0.010, n=40)
-    front.append(tube(pts, 0.0052, 'grille_bar%d' % k, 'chrome'))
-front.append(badge(proj_front, 0.0, 0.535, 0.072, 0.036, 0.016, 'badge_front'))
+    pts = edge_line(lambda t: (t, z), -w, w, proj_front, 0.004, n=40)
+    front.append(tube(pts, 0.0045, 'grille_bar%d' % k, 'chrome'))
+front.append(badge(proj_front, 0.0, 0.535, 0.072, 0.036, 0.008, 'badge_front'))
 # lower air dam lip under the grille (black)
 lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
 front.append(patch(lipA, lipB, -0.42, 0.42, proj_front, 0.0025, 'air_dam', 'plastic', N=30, Mc=3, even=False))
 
 # ---- headlamps (per side). t = |x| from the inner tip (by the grille corner) to the outer end on the fender
-HL_UP = [(0.43, 0.588), (0.47, 0.622), (0.60, 0.648), (0.74, 0.684), (0.83, 0.712), (0.875, 0.722)]
-HL_LO = [(0.43, 0.588), (0.50, 0.552), (0.62, 0.538), (0.74, 0.556), (0.82, 0.598), (0.875, 0.685)]
+HL_UP = [(0.43, 0.63), (0.47, 0.668), (0.60, 0.700), (0.74, 0.738), (0.83, 0.762), (0.875, 0.770)]
+HL_LO = [(0.43, 0.63), (0.50, 0.566), (0.62, 0.538), (0.74, 0.560), (0.82, 0.620), (0.875, 0.715)]
 lights = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t))
@@ -612,7 +614,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
 
 # ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
 TL_UP = [(0.30, 0.958), (0.36, 0.985), (0.60, 0.996), (0.78, 0.99), (0.85, 0.975), (0.875, 0.962)]
-TL_LO = [(0.30, 0.958), (0.38, 0.905), (0.55, 0.880), (0.72, 0.878), (0.82, 0.895), (0.875, 0.930)]
+TL_LO = [(0.30, 0.958), (0.38, 0.880), (0.55, 0.825), (0.72, 0.822), (0.82, 0.850), (0.875, 0.905)]
 tails = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
@@ -837,7 +839,7 @@ if DO_RENDER:
         if only and nm not in only.split(','): continue
         camd.lens = lens; cam.location = loc; look(cam, tgt)
         if nm == 'side':  # orthographic, 4.8 m across, so the wheelbase matches the blueprint crop
-            camd.type = 'ORTHO'; camd.ortho_scale = 4.8; cam.location = (8.6, 1.35, 1.0); look(cam, (0, 1.35, 1.0))
+            camd.type = 'ORTHO'; camd.ortho_scale = 5.3; cam.location = (8.6, 1.40, 1.0); look(cam, (0, 1.40, 1.0))
         else:
             camd.type = 'PERSP'
         SC.render.filepath = os.path.join(RENDERS, nm + '.png')

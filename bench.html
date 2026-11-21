@@ -2937,6 +2937,8 @@ async function loadBodyGLB() {
   const hideIn = (root, test) => root.traverse((o) => { if ((o.isMesh || o.isLineSegments) && !o.userData.glb && test(o)) { o.visible = false; o.userData.glbHidden = true; } });
   const isSrc = (o, list) => list.some((m) => SRC.get(o.material) === m) || list.includes(o.material);
   hideIn(parts.body.group, (o) => o.material === parts.body.mat || isSrc(o, glbHide.body));
+  // leftover procedural paint-coloured panels (cause of the hood streak): hide any paint-coloured non-GLB mesh in the body group
+  hideIn(parts.body.group, (o) => o.material && o.material.color && parts.body.mat && o.material.color.getHex() === parts.body.mat.color.getHex());
   ['glass', 'lights', 'wheelsF', 'wheelsR'].forEach((id) => hideIn(parts[id].group, () => true));
   parts.doors.hinges.forEach((h) => hideIn(h, () => true));
   ['hood', 'trunk'].forEach((id) => hideIn(parts[id].hinge, (o) => o.material === parts[id].mat || o.material.side === THREE.BackSide));
