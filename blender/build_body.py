@@ -176,6 +176,7 @@ M = {
     'projector': mat('lamp_projector', (0.85, 0.88, 0.95), rough=0.02, trans=1.0, ior=1.6),
     'tail': mat('lamp_tail', (0.42, 0.012, 0.015), rough=0.08, coat=1.0, trans=0.45, emit=((0.9, 0.02, 0.02), 0.5)),
     'tailHousing': mat('lamp_tail_inner', (0.12, 0.01, 0.012), metal=0.6, rough=0.25),
+    'tailLed': mat('lamp_tail_led', (0.5, 0.02, 0.02), rough=0.3, emit=((1.0, 0.03, 0.03), 2.0)),
     'reflector': mat('reflector_red', (0.3, 0.01, 0.012), rough=0.2, coat=0.8),
     'liner': mat('wheelwell_liner', (0.018, 0.018, 0.02), rough=0.9),
     'tyre': mat('tyre_rubber', (0.022, 0.022, 0.024), rough=0.82),
@@ -604,8 +605,21 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         q = Vector((0, 0, 1)).rotation_difference(n)
         lights.append(tube([c + n * 0.006 + (q @ p) for p in rp], 0.0045, 'hl_ring' + lr, 'chrome', closed=True))
     # chrome/LED eyeliner hugging the lower edge, sweeping up to the outer end
-    eye = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t) + 0.010), 0.47, 0.86, proj_front, 0.008, n=50)
-    lights.append(tube(eye, 0.0042, 'hl_drl' + lr, 'drl'))
+    eye = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t) + 0.012), 0.47, 0.86, proj_front, 0.008, n=50)
+    lights.append(tube(eye, 0.0075, 'hl_drl' + lr, 'drl'))
+    # pass 6: depth. Chrome bezel round the lamp edge, a second (outer) projector with ring, a reflector shelf between them
+    lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0045, 'hl_bezel' + lr, 'chrome', closed=True))
+    t2 = 0.73; cz2 = (lerp_tab(HL_UP, t2) + lerp_tab(HL_LO, t2)) / 2 + 0.006
+    c2, n2 = proj_front(sd * t2, cz2)
+    if c2 is not None:
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=0.021)
+        me = bpy.data.meshes.new('proj2'); bm.to_mesh(me); bm.free(); me.materials.append(M['projector']); me.shade_smooth()
+        o = new_obj('hl_proj2' + lr, me); o.location = c2 - n2 * 0.018; bake_transform(o); lights.append(o)
+        bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=24, radius=0.026)
+        rp = [Vector(v.co) for v in bm.verts]; bm.free()
+        q2 = Vector((0, 0, 1)).rotation_difference(n2)
+        lights.append(tube([c2 + n2 * 0.005 + (q2 @ p) for p in rp], 0.0035, 'hl_ring2' + lr, 'chrome', closed=True))
+    lights.append(tube(edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t) - 0.030), 0.50, 0.84, proj_front, 0.007, n=40), 0.005, 'hl_shelf' + lr, 'chrome'))
     # corner vent: slanted black slot below the lamp's outer half, with one chrome-free slat
     vA = lambda z, sd=sd: (sd * (0.555 + (0.47 - z) * 0.42), z)
     vB = lambda z, sd=sd: (sd * (0.615 + (0.47 - z) * 0.50), z)
@@ -622,9 +636,14 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     tails.append(patch(up, lo, 0.30, 0.875, proj_rear, 0.002, 'tl_housing' + lr, 'tailHousing', N=48, Mc=8))
     tails.append(patch(up, lo, 0.30, 0.875, proj_rear, 0.009, 'tl_lens' + lr, ['tail', 'lens'], N=48, Mc=8,
                        mat_of=lambda u, v: 1 if (0.30 < u < 0.55 and 0.45 < v < 0.75) else 0))  # clear reverse-lamp strip
-    # bumper reflectors near the corners, below the crease
-    rA = lambda z, sd=sd: (sd * 0.60, z); rB = lambda z, sd=sd: (sd * 0.74, z)
-    front.append(patch(rA, rB, 0.405, 0.43, proj_rear, 0.002, 'reflector' + lr, 'reflector', N=2, Mc=8, even=False))
+    # pass 6: inner lamp shape. Two LED light bars sit inside the lens, over the dark housing
+    for k, fr in enumerate((0.30, 0.62)):
+        bar = edge_line(lambda t, sd=sd, fr=fr: (sd * t, lerp_tab(TL_LO, t) + fr * (lerp_tab(TL_UP, t) - lerp_tab(TL_LO, t))), 0.34 if k else 0.36, 0.84 if k else 0.82, proj_rear, 0.006, n=40)
+        tails.append(tube(bar, 0.0065, 'tl_led%d' % k + lr, 'tailLed'))
+    tails.append(tube(outline(up, lo, 0.30, 0.875, proj_rear, 0.0075, n=60), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
+    # bumper reflectors seated in the black lower band (small, flush), not on the paint above it
+    rA = lambda z, sd=sd: (sd * 0.58, z); rB = lambda z, sd=sd: (sd * 0.70, z)
+    front.append(patch(rA, rB, 0.318, 0.358, proj_rear, 0.0045, 'reflector' + lr, 'reflector', N=4, Mc=8, even=False))
 
 # rear: black diffuser lip, plate recess + plate and badge on the lid
 dA = lambda x: (x, 0.300); dB = lambda x: (x, 0.375)

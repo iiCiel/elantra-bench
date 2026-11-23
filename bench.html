@@ -1018,11 +1018,12 @@ const M = {
   satinChrome: std({ color: 0xd9dee3, metalness: 1, roughness: 0.22 }),
   glass: phys({ color: 0x0c1418, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
   lens: phys({ color: 0xffffff, metalness: 0, roughness: 0.01, transparent: true, opacity: 0.16, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.8 }),
-  redLens: phys({ color: 0x9e0d16, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.78, clearcoat: 1, emissive: 0x7a0008, emissiveIntensity: 0.35 }),
+  redLens: phys({ color: 0x9e0d16, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.6, clearcoat: 1, emissive: 0x7a0008, emissiveIntensity: 0.25 }),
   housing: std({ color: 0x0d0e10, roughness: 0.5, side: THREE.DoubleSide }),
   // Blender headlamp: a faint lens (the shared 'lens' washed the whole lamp out to a flat gray blob) over a chrome reflector bowl
-  lampLens: phys({ color: 0xffffff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 0.45 }),
-  lampInner: std({ color: 0x9aa1aa, metalness: 1, roughness: 0.24, side: THREE.DoubleSide }),
+  lampLens: phys({ color: 0x6f7a88, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.1, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.55 }),
+  lampInner: std({ color: 0x1b1e23, metalness: 0.85, roughness: 0.38, side: THREE.DoubleSide }),
+  tailHouse: std({ color: 0x1a0507, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }),
   reflector: std({ color: 0xffffff, metalness: 1, roughness: 0.08 }),
   drl: std({ color: 0xf5f8ff, emissive: 0xeaf2ff, emissiveIntensity: 3.2, roughness: 0.3 }),
   tailLed: std({ color: 0x400004, emissive: 0xff1a1a, emissiveIntensity: 2.4, roughness: 0.4 }),
@@ -2877,7 +2878,7 @@ const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our
    wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
    The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
 const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome',
-  lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailLed',
+  lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_drl: 'drl',
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'rubber', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
 const glbHide = { // procedural meshes the Blender body replaces (by source material); hinge arms, bay metal, floor and plates' brackets stay
@@ -2949,6 +2950,8 @@ async function loadBodyGLB() {
   hideIn(parts.body.group, (o) => o.material === parts.body.mat || isSrc(o, glbHide.body));
   // leftover procedural paint-coloured panels (cause of the hood streak): hide any paint-coloured non-GLB mesh in the body group
   hideIn(parts.body.group, (o) => o.material && o.material.color && parts.body.mat && o.material.color.getHex() === parts.body.mat.color.getHex());
+  // light-gray dash panels (7c8086) showed through the windshield base as pointed slivers at the A-pillar
+  if (parts.dash) hideIn(parts.dash.group, (o) => o.material && o.material.color && o.material.color.getHexString() === '7c8086');
   ['glass', 'lights', 'wheelsF', 'wheelsR'].forEach((id) => hideIn(parts[id].group, () => true));
   parts.doors.hinges.forEach((h) => hideIn(h, () => true));
   ['hood', 'trunk'].forEach((id) => hideIn(parts[id].hinge, (o) => o.material === parts[id].mat || o.material.side === THREE.BackSide));
