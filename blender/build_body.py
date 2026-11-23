@@ -590,7 +590,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     lo = lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t))
     # housing: chrome reflector bowl with an amber side-marker band at the outer end
     lights.append(patch(up, lo, 0.43, 0.875, proj_front, 0.002, 'hl_housing' + lr, ['housing', 'amber'],
-                        N=44, Mc=8, mat_of=lambda u, v: 1 if u > 0.86 else 0))
+                        N=44, Mc=8, mat_of=lambda u, v: 0))  # pass 5: no amber band, it showed as a peach streak on the fender top
     lights.append(patch(up, lo, 0.43, 0.875, proj_front, 0.011, 'hl_lens' + lr, 'lens', N=44, Mc=8))
     # projector bowl + chrome ring in the inner third
     t = 0.56; cz = (lerp_tab(HL_UP, t) + lerp_tab(HL_LO, t)) / 2
@@ -614,7 +614,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
 
 # ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
 TL_UP = [(0.30, 0.958), (0.36, 0.985), (0.60, 0.996), (0.78, 0.99), (0.85, 0.975), (0.875, 0.962)]
-TL_LO = [(0.30, 0.958), (0.38, 0.880), (0.55, 0.825), (0.72, 0.822), (0.82, 0.850), (0.875, 0.905)]
+TL_LO = [(0.30, 0.958), (0.38, 0.860), (0.55, 0.790), (0.72, 0.785), (0.82, 0.815), (0.875, 0.880)]  # pass 5: ~0.035 deeper, the photo's lamps are thicker
 tails = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
