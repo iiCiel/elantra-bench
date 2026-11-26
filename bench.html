@@ -1030,6 +1030,7 @@ const M = {
   amber: std({ color: 0x8a4a00, emissive: 0xff8a00, emissiveIntensity: 0.0, roughness: 0.3 }),
   honey: std({ color: 0xffffff, map: T.honeyMap, normalMap: T.honeyN, normalScale: v2(1.2), roughness: 0.32, metalness: 0.1 }),
   plate: std({ color: 0xffffff, map: T.plate, roughness: 0.5, metalness: 0.2 }),
+  plateBlank: std({ color: 0xd2d4d8, roughness: 0.4, metalness: 0.2 }), // Blender body's plate blank (no texture UVs), was falling back to paint
   tire: std({ color: 0x151617, roughness: 0.86, normalMap: T.tread, normalScale: v2(1.6) }),
   rim: phys({ color: 0xa9aeb3, metalness: 0.85, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
   rimDark: std({ color: 0x2b2e33, metalness: 0.7, roughness: 0.4 }),
@@ -2877,7 +2878,7 @@ const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our
    Replaces the procedural shell, glass, lamps, doors, hood, trunk lid and wheels once it loads. The engine bay,
    wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
    The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
-const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome',
+const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome', chrome_satin: 'satinChrome', plate: 'plateBlank',
   lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_drl: 'drl',
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'rubber', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
