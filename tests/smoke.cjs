@@ -182,6 +182,16 @@ async function sideBrightness(page, png) {
   ok('job removes wheels', await page.evaluate(() => window.__bench.parts.wheelsF.removeTo === 1));
   await page.screenshot({ path: path.join(shots, 'desktop-job.png') });
 
+  // Service log: logging an oil change moves the oil due mileage to that service + 7,500
+  await page.evaluate(() => { localStorage.removeItem('svclog'); localStorage.setItem('miles', '40000'); window.__bench.setTab('spec'); });
+  await page.fill('#logMiles', '38000'); await page.selectOption('#logWhat', 'oil'); await page.fill('#logNote', 'smoke test entry');
+  await page.click('#logForm button[type=submit]'); await wait(300);
+  const dueTxt = await page.textContent('#due');
+  ok('service log moves oil due date', dueTxt.includes('45,500 mi') && dueTxt.includes('last done 38,000') && (await page.textContent('#logList')).includes('smoke test entry'));
+  await page.screenshot({ path: path.join(shots, 'desktop-log.png') });
+  await page.click('#logList .x'); await wait(200);
+  ok('service log entry removed', await page.evaluate(() => JSON.parse(localStorage.getItem('svclog') || '[]').length === 0));
+
   // Body-model loader: a small OBJ box replaces the generic shell, then goes back
   const fit = await page.evaluate(async () => {
     const v = [[-0.9, 0, -2.3], [0.9, 0, -2.3], [0.9, 1.4, -2.3], [-0.9, 1.4, -2.3], [-0.9, 0, 2.3], [0.9, 0, 2.3], [0.9, 1.4, 2.3], [-0.9, 1.4, 2.3]];
