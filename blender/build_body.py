@@ -174,7 +174,7 @@ M = {
     'chrome': mat('chrome', (0.95, 0.95, 0.96), metal=1.0, rough=0.06),
     'lens': mat('lens_clear', (0.9, 0.92, 0.95), rough=0.01, trans=1.0, ior=1.49),
     'housing': mat('lamp_housing', (0.035, 0.037, 0.042), metal=0.7, rough=0.28),  # r1: dark smoked housing like the photo, not bright metal
-    'satin': mat('chrome_satin', (0.92, 0.93, 0.95), metal=1.0, rough=0.16),  # r1: grille chrome, a little rough so it reads bright from any angle
+    'satin': mat('chrome_satin', (0.95, 0.96, 0.97), metal=1.0, rough=0.30),  # r1: grille chrome, a little rough so it reads bright from any angle
     'amber': mat('lamp_amber', (0.95, 0.38, 0.03), rough=0.15, trans=0.6),
     'projector': mat('lamp_projector', (0.85, 0.88, 0.95), rough=0.02, trans=1.0, ior=1.6),
     'tail': mat('lamp_tail', (0.30, 0.008, 0.012), rough=0.06, coat=1.0, trans=0.3, emit=((0.9, 0.02, 0.02), 0.12)),  # r1: dark red lens, was an orange glowing slab
@@ -582,7 +582,7 @@ def _miter(poly, w):
         m = (n0 + n1).normalized(); out.append(tuple(p1 + m * (w / max(0.3, m.dot(n0)))))
     return out
 _hx = HEX if sum((HEX[i][0] * HEX[(i + 1) % 6][1] - HEX[(i + 1) % 6][0] * HEX[i][1]) for i in range(6)) > 0 else HEX[::-1]
-HEX_OUT = _miter(_hx, 0.024)
+HEX_OUT = _miter(_hx, 0.019)
 def _poly_at(poly):
     def f(t):
         i = min(int(t), len(poly) - 1); u = t - i
