@@ -40,9 +40,11 @@ ZB = dict(HOOD_B=-0.75, COWL_B=-2.75, WS_TOP=-10.7, BL_TOP=-25.2, BL_BOT=-31.0, 
 # Length: tables run 8.5 .. -36.3 but the bumper/grille bulges add ~0.085 m, so the exported GLB measures 4.564 m before this tweak; the nose is nudged +5 mm to hit the spec exactly. The 2017-18 Elantra (AD) is 179.9 in = 4.569 m long on a 2.70 m wheelbase
 # (Edmunds / Hyundai spec; side blueprint: https://www.the-blueprints.com/blueprints/cars/hyundai/ , Wikimedia side view
 # https://commons.wikimedia.org/wiki/Category:Hyundai_Elantra_(AD)). Stretch only the overhangs: front axle z=0, rear axle z=-27.
+# Deep work r1: measured GLB overhangs were 912 front / 960 rear; the AD spec split is 880 / 990 (sum 1870 = 4570 - 2700),
+# so the front tables shrink and the rear tables grow. Blueprint check: tools/compare_bp.py.
 def _stretch(z):
-    if z > 0: return z * 8.544 / 8.5
-    if z < -27: return -27 + (z + 27) * 1.0
+    if z > 0: return z * 0.9675
+    if z < -27: return -27 + (z + 27) * 1.032
     return z
 for _t in (TOP, BELT, HW, GW, FLOOR, ROCK, CREASE, LOWC):
     for _r in _t: _r[0] = round(_stretch(_r[0]), 3)
@@ -171,10 +173,11 @@ M = {
     'grille': mat('grille_black', (0.008, 0.008, 0.01), rough=0.25, coat=0.6),
     'chrome': mat('chrome', (0.95, 0.95, 0.96), metal=1.0, rough=0.06),
     'lens': mat('lens_clear', (0.9, 0.92, 0.95), rough=0.01, trans=1.0, ior=1.49),
-    'housing': mat('lamp_housing', (0.55, 0.56, 0.58), metal=1.0, rough=0.18),
+    'housing': mat('lamp_housing', (0.035, 0.037, 0.042), metal=0.7, rough=0.28),  # r1: dark smoked housing like the photo, not bright metal
+    'satin': mat('chrome_satin', (0.92, 0.93, 0.95), metal=1.0, rough=0.16),  # r1: grille chrome, a little rough so it reads bright from any angle
     'amber': mat('lamp_amber', (0.95, 0.38, 0.03), rough=0.15, trans=0.6),
     'projector': mat('lamp_projector', (0.85, 0.88, 0.95), rough=0.02, trans=1.0, ior=1.6),
-    'tail': mat('lamp_tail', (0.42, 0.012, 0.015), rough=0.08, coat=1.0, trans=0.45, emit=((0.9, 0.02, 0.02), 0.5)),
+    'tail': mat('lamp_tail', (0.30, 0.008, 0.012), rough=0.06, coat=1.0, trans=0.3, emit=((0.9, 0.02, 0.02), 0.12)),  # r1: dark red lens, was an orange glowing slab
     'tailHousing': mat('lamp_tail_inner', (0.12, 0.01, 0.012), metal=0.6, rough=0.25),
     'tailLed': mat('lamp_tail_led', (0.5, 0.02, 0.02), rough=0.3, emit=((1.0, 0.03, 0.03), 2.0)),
     'reflector': mat('reflector_red', (0.3, 0.01, 0.012), rough=0.2, coat=0.8),
@@ -511,7 +514,7 @@ def even_ts(edgeA, edgeB, t0, t1, proj, n):
         out.append(ts[k] + (ts[k + 1] - ts[k]) * f)
     return out
 
-def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True, mat_of=None):
+def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True, mat_of=None, off2=None):
     """Grid between two 2D edges (functions of t), projected onto the body and lifted by off."""
     ts = even_ts(edgeA, edgeB, t0, t1, proj, N) if even else [t0 + (t1 - t0) * i / N for i in range(N + 1)]
     bm = bmesh.new(); G = []
@@ -520,7 +523,7 @@ def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True
         row = []
         for k in range(Mc + 1):
             f = k / Mc
-            q = lift(proj, ax + (bx - ax) * f, az + (bz - az) * f, off)
+            q = lift(proj, ax + (bx - ax) * f, az + (bz - az) * f, off if off2 is None else off + (off2 - off) * f)
             row.append(bm.verts.new(q) if q is not None else None)
         G.append(row)
     for i in range(N):
@@ -563,21 +566,39 @@ def badge(proj, cx, cz, rx, rz, off, name):
         if q is not None: pts.append(q)
     return tube(pts, 0.0045, name, 'chrome', closed=True)
 
-# ---- hexagon grille: top just under the hood edge, widest at the side points, narrower at the bottom
-GR_W = [(0.272, 0.33), (0.455, 0.47), (0.598, 0.40)]   # (z, half width)
+# ---- hexagon grille (r1 rebuild, ref .refs/r01.jpg): flat bright chrome frame band round a black mesh, five wide flat
+# chrome blades tilted a little upward so they catch the sky like the real ones. Point of the hexagon sits high (z 0.48).
+HEX = [(-0.40, 0.598), (0.40, 0.598), (0.475, 0.48), (0.345, 0.268), (-0.345, 0.268), (-0.475, 0.48)]  # inner edge
+GR_W = [(0.268, 0.345), (0.48, 0.475), (0.598, 0.40)]   # (z, half width) of the same hexagon
 gw = lambda z: lerp_tab(GR_W, z)
 gA = lambda z: (-gw(z), z); gB = lambda z: (gw(z), z)
+def _miter(poly, w):
+    """Outward offset of a convex polygon (counter-clockwise in x,z) by w with mitred corners."""
+    n = len(poly); out = []
+    for i in range(n):
+        p0, p1, p2 = Vector(poly[i - 1]), Vector(poly[i]), Vector(poly[(i + 1) % n])
+        d0 = (p1 - p0).normalized(); d1 = (p2 - p1).normalized()
+        n0 = Vector((d0.y, -d0.x)); n1 = Vector((d1.y, -d1.x))
+        m = (n0 + n1).normalized(); out.append(tuple(p1 + m * (w / max(0.3, m.dot(n0)))))
+    return out
+_hx = HEX if sum((HEX[i][0] * HEX[(i + 1) % 6][1] - HEX[(i + 1) % 6][0] * HEX[i][1]) for i in range(6)) > 0 else HEX[::-1]
+HEX_OUT = _miter(_hx, 0.024)
+def _poly_at(poly):
+    def f(t):
+        i = min(int(t), len(poly) - 1); u = t - i
+        a, b = poly[i % len(poly)], poly[(i + 1) % len(poly)]
+        return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+    return f
 front = []
-front.append(patch(gA, gB, 0.272, 0.598, proj_front, 0.002, 'grille_insert', 'grille', N=33, Mc=40, even=False))
-hexo = outline(gA, gB, 0.272, 0.598, proj_front, 0.004, n=66)
-front.append(tube(hexo, 0.009, 'grille_surround', 'chrome', closed=True))
-for k in range(6):  # horizontal chrome slats
-    z = 0.305 + k * 0.053
-    if z > 0.585: break
-    w = gw(z) - 0.03
-    pts = edge_line(lambda t: (t, z), -w, w, proj_front, 0.004, n=40)
-    front.append(tube(pts, 0.0045, 'grille_bar%d' % k, 'chrome'))
-front.append(badge(proj_front, 0.0, 0.535, 0.072, 0.036, 0.008, 'badge_front'))
+front.append(patch(gA, gB, 0.268, 0.598, proj_front, 0.002, 'grille_insert', 'grille', N=33, Mc=40, even=False))
+front.append(patch(_poly_at(_hx), _poly_at(HEX_OUT), 0.0, 6.0, proj_front, 0.012, 'grille_frame', 'satin', N=96, Mc=3,
+                   even=False, off2=0.005))
+front.append(tube(outline(gA, gB, 0.268, 0.598, proj_front, 0.012, n=66), 0.0025, 'grille_frame_edge', 'satin', closed=True))
+for k, z in enumerate((0.318, 0.372, 0.426, 0.480, 0.534)):
+    w = gw(z) - 0.004
+    bA = lambda x, z=z: (x, z + 0.0065); bB = lambda x, z=z: (x, z - 0.0065)
+    front.append(patch(bA, bB, -w, w, proj_front, 0.006, 'grille_bar%d' % k, 'satin', N=40, Mc=2, even=False, off2=0.009))
+front.append(badge(proj_front, 0.0, 0.534, 0.072, 0.036, 0.013, 'badge_front'))
 # lower air dam lip under the grille (black)
 lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
 front.append(patch(lipA, lipB, -0.42, 0.42, proj_front, 0.0025, 'air_dam', 'plastic', N=30, Mc=3, even=False))
@@ -605,8 +626,14 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         q = Vector((0, 0, 1)).rotation_difference(n)
         lights.append(tube([c + n * 0.006 + (q @ p) for p in rp], 0.0045, 'hl_ring' + lr, 'chrome', closed=True))
     # chrome/LED eyeliner hugging the lower edge, sweeping up to the outer end
-    eye = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t) + 0.012), 0.47, 0.86, proj_front, 0.008, n=50)
-    lights.append(tube(eye, 0.0075, 'hl_drl' + lr, 'drl'))
+    # r1: J-shaped strip like .refs/r01.jpg: runs along the lower edge, then hooks up to the top edge before the amber end
+    def _j(u, sd=sd):
+        if u <= 0.8:
+            t = 0.45 + 0.31 * u / 0.8; return (sd * t, lerp_tab(HL_LO, t) + 0.011)
+        f = (u - 0.8) / 0.2; t = 0.76 + 0.035 * f
+        return (sd * t, (lerp_tab(HL_LO, t) + 0.011) * (1 - f) + (lerp_tab(HL_UP, t) - 0.013) * f)
+    lights.append(tube(edge_line(_j, 0.0, 1.0, proj_front, 0.008, n=60), 0.0075, 'hl_drl' + lr, 'drl'))
+    lights.append(patch(up, lo, 0.805, 0.855, proj_front, 0.006, 'hl_amber' + lr, 'amber', N=8, Mc=6))
     # pass 6: depth. Chrome bezel round the lamp edge, a second (outer) projector with ring, a reflector shelf between them
     lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0045, 'hl_bezel' + lr, 'chrome', closed=True))
     t2 = 0.73; cz2 = (lerp_tab(HL_UP, t2) + lerp_tab(HL_LO, t2)) / 2 + 0.006
@@ -628,7 +655,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
 
 # ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
 TL_UP = [(0.30, 0.958), (0.36, 0.985), (0.60, 0.996), (0.78, 0.99), (0.85, 0.975), (0.875, 0.962)]
-TL_LO = [(0.30, 0.958), (0.38, 0.860), (0.55, 0.790), (0.72, 0.785), (0.82, 0.815), (0.875, 0.880)]  # pass 5: ~0.035 deeper, the photo's lamps are thicker
+TL_LO = [(0.30, 0.950), (0.40, 0.905), (0.55, 0.875), (0.70, 0.855), (0.80, 0.850), (0.875, 0.870)]  # pass 5: ~0.035 deeper, the photo's lamps are thicker
 tails = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
@@ -646,7 +673,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     front.append(patch(rA, rB, 0.318, 0.358, proj_rear, 0.0045, 'reflector' + lr, 'reflector', N=4, Mc=8, even=False))
 
 # rear: black diffuser lip, plate recess + plate and badge on the lid
-dA = lambda x: (x, 0.300); dB = lambda x: (x, 0.375)
+dA = lambda x: (x, 0.318); dB = lambda x: (x, 0.405)
 front.append(patch(dA, dB, -0.70, 0.70, proj_rear, 0.0025, 'diffuser', 'plastic', N=40, Mc=4, even=False))
 lid_parts = []
 pA = lambda z: (-0.18, z); pB = lambda z: (0.18, z)
@@ -848,20 +875,39 @@ if DO_RENDER:
     new_obj('ground', me, COL_RENDER)
     camd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', camd); SC.collection.objects.link(cam); SC.camera = cam
     centre = Vector((0, 1.32, 0.62))
+    # r1: 3/4 compares use the blue AD photos .refs/r01.jpg (front-left) and .refs/r02.jpg (rear-left), with the camera
+    # placed to frame the car the way each photo does. Extra views (EB_OUT folder) are for the deep-work proof.
+    OUT = os.environ.get('EB_OUT')
     shots = [
-        ('front34', 35, (-5.3, -3.2, 1.25), (0, 1.0, 0.55), '.refs/web/2017_Hyundai_Elantra_(AD)_front_3.25.18.jpg'),
+        ('front34', 33, (3.60, -2.68, 1.00), (0.0, 1.15, 0.58), '.refs/r01.jpg'),
         ('side', 40, (8.6, 1.32, 0.95), (0, 1.35, 1.0), '.refs/side_level_bp.png'),  # level side elevation, the-blueprints.com Hyundai Elantra (2017), 4569/2700 mm, scaled to 2.70 m wheelbase
-        ('rear34', 35, (5.0, 6.6, 1.25), (0, 1.75, 0.6), '.refs/web/2017_Hyundai_Elantra_(AD)_rear_3.25.18.jpg'),
+        ('rear34', 33, (4.45, 4.75, 1.05), (0.0, 1.65, 0.60), '.refs/r02.jpg'),
     ]
+    if OUT:
+        shots += [('front', 0, (0, -8, 0.72), (0, 1.35, 0.72), None), ('rear', 0, (0, 9, 0.72), (0, 1.35, 0.72), None),
+                  ('top', 0, (0, 1.35, 9), (0, 1.35, 0), None),
+                  ('close_front', 50, (1.25, -2.35, 0.78), (0.18, -0.85, 0.52), None),
+                  ('close_rear', 50, (1.35, 4.95, 1.05), (0.28, 3.55, 0.86), None)]
     only = os.environ.get('EB_SHOTS')
     for nm, lens, loc, tgt, ref in shots:
         if only and nm not in only.split(','): continue
-        camd.lens = lens; cam.location = loc; look(cam, tgt)
+        camd.lens = lens or 50; cam.location = loc
+        if nm == 'top': cam.rotation_euler = (0, 0, math.pi / 2)
+        else: look(cam, tgt)
         if nm == 'side':  # orthographic, 4.8 m across, so the wheelbase matches the blueprint crop
             camd.type = 'ORTHO'; camd.ortho_scale = 5.3; cam.location = (8.6, 1.40, 1.0); look(cam, (0, 1.40, 1.0))
+        elif nm in ('front', 'rear', 'top'):
+            camd.type = 'ORTHO'; camd.ortho_scale = 5.0 if nm == 'top' else 3.2
         else:
             camd.type = 'PERSP'
-        SC.render.filepath = os.path.join(RENDERS, nm + '.png')
+        dst = OUT if (OUT and ref is None) else RENDERS
+        if OUT and ref is not None and os.environ.get('EB_COPY_OUT'): dst = RENDERS
+        SC.render.filepath = os.path.join(dst, nm + '.png')
         bpy.ops.render.render(write_still=True)
-        compose(SC.render.filepath, os.path.join(ROOT, ref), os.path.join(RENDERS, 'compare_' + nm + '.png'))
+        if ref: compose(SC.render.filepath, os.path.join(ROOT, ref), os.path.join(RENDERS, 'compare_' + nm + '.png'))
         print('RENDERED', nm)
+
+BLEND = os.environ.get('EB_BLEND')
+if BLEND:
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
+    print('BLEND', BLEND)
