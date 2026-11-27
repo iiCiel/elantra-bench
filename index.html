@@ -3071,12 +3071,18 @@ async function loadBodyGLB() {
     const src = mk === null || mk === undefined ? (key === 'paint' || key === 'rim_alloy' ? p.mat : (M[mk] || p.mat)) : M[mk];
     const mat = glbAdopt(p, src);
     if (/^wheel/.test(nm) && mat !== p.mat) mat.side = THREE.DoubleSide; // the exported tyre faces point inward
-    const add = (m) => { const me = new THREE.Mesh(geo, m); me.userData.partId = p.id; me.userData.glb = true; me.castShadow = !m.transparent; me.receiveShadow = !m.transparent; parent.add(me); placed.push(me); return me; };
-    add(mat); if (back && (key === 'paint' || key === 'trim_black')) add(glbAdopt(p, M[back]));
+    const add = (m) => { const me = new THREE.Mesh(geo, m); me.name = 'glb:' + nm + ':' + key; me.userData.partId = p.id; me.userData.glb = true; me.castShadow = !m.transparent; me.receiveShadow = !m.transparent; parent.add(me); placed.push(me); return me; };
+    add(mat); if (back && (key === 'paint' || key === 'trim_black')) { const bm = glbAdopt(p, M[back]); bm.polygonOffset = true; bm.polygonOffsetFactor = -2; bm.polygonOffsetUnits = -2; add(bm); } // round 3: the inside skin wins its z-fight with the tail lamp housing, which showed as red dashes in the rear glass
     if (key === 'paint' && (/^door/.test(nm) || nm === 'hood' || nm === 'trunk')) { // dark skin 6 mm inside, so a shut line reads as a dark seam, not the light cabin showing through
       const g2 = geo.clone(); g2.computeVertexNormals(); const pa = g2.attributes.position, na = g2.attributes.normal;
       for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) - na.getX(i) * 0.06, pa.getY(i) - na.getY(i) * 0.06, pa.getZ(i) - na.getZ(i) * 0.06);
       const sm = add(glbAdopt(p, M.seamBack)); sm.geometry = g2; sm.castShadow = false;
+      if (/^door/.test(nm)) { // round 3: from inside the cabin the shut lines showed the sky as white streaks; a dark inner skin 2% larger than the door, pushed behind the door card, closes them
+        const g3 = geo.clone(); g3.computeBoundingBox(); const cc = g3.boundingBox.getCenter(new THREE.Vector3());
+        g3.translate(-cc.x, -cc.y, -cc.z); g3.scale(1, 1.02, 1.02); g3.translate(cc.x, cc.y, cc.z);
+        const jm = glbAdopt(p, M.innerDark); jm.polygonOffset = true; jm.polygonOffsetFactor = 2; jm.polygonOffsetUnits = 2;
+        const jb = add(jm); jb.geometry = g3; jb.castShadow = false; jb.name = 'glb:' + nm + ':jamb';
+      }
     }
     p.cast = null;
   }
@@ -3089,7 +3095,7 @@ async function loadBodyGLB() {
   hideIn(parts.body.group, (o) => o.material && o.material.color && parts.body.mat && o.material.color.getHex() === parts.body.mat.color.getHex());
   // light-gray dash panels (7c8086) showed through the windshield base as pointed slivers at the A-pillar
   if (parts.dash) hideIn(parts.dash.group, (o) => o.material && o.material.color && o.material.color.getHexString() === '7c8086');
-  // round 3: the procedural wipers were laid on the old shell and floated over the hood; the GLB has its own on the glass
+  // round 3: the procedural wipers were laid on the old shell and floated over the hood (no wipers for now, listed as weak)
   hideIn(parts.body.group, (o) => isSrc(o, [M.wiper]));
   ['glass', 'lights', 'wheelsF', 'wheelsR'].forEach((id) => hideIn(parts[id].group, () => true));
   parts.doors.hinges.forEach((h) => hideIn(h, () => true));

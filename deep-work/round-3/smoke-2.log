@@ -1,0 +1,15 @@
+PASS starts on the whole car
+PASS has 80+ parts
+PASS Blender body loaded (ok, 79 meshes)
+PASS car side brightness in range (57)
+PASS part card opens
+PASS diagnose highlights parts
+PASS job removes wheels
+PASS service log moves oil due date
+PASS service log entry removed
+PASS body model loads at car length
+PASS body model removed
+PASS engine view
+PASS no sideways scroll (desktop)
+PASS no sideways scroll (phone)
+PASS whole car inside the phone frame
