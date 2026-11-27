@@ -7,10 +7,10 @@ Goal: a full 3D model of his 2018 Elantra SEL and G4NH engine that looks profess
 | # | Gap | How big | State after round 1 |
 |---|---|---|---|
 | 1 | **Body exterior vs photos** (first thing anyone sees) | Large | Better: chrome hex grille with bars, J-shaped DRL, horizontal tail band, AD overhangs. Still hand-built: grille frame reads dark from straight ahead, front arch top is stepped, rear bumper is a tall flat slab with no under-tuck, side compare is a drawing. |
-| 2 | **Engine mesh detail** (`.shots/desktop-engine-exploded.png`) | Large | Not touched this round. Head, block, valve cover and intake read as flat gray boxes with stuck-on bolts; no casting ribs, no ribbed valve cover, no real intake runners. This is the next biggest "looks amateur" gap. |
+| 2 | **Engine mesh detail** (`.shots/desktop-engine-exploded.png`) | Large | Better (ba8dc76): timing cover follows the chain run with ribs and a crank seal, block has water-jacket bulges, skirt rib and pan flange, head is tapered with a gasket line. Still weak: the cast texture looks lumpy/noisy up close, the transmission is a box, the intake sits behind the radiator from the default angle. |
 | 3 | **Interior** | Medium | Simple dash, seats and console from earlier runs. Fine in see-through mode, plain up close. |
-| 4 | **Diagnosis (what's wrong / what to replace)** | Small | Already in the page: 80 symptoms in 13 groups, ranked causes that glow in 3D, tests, TSB numbers, part cards. Missing: his own service history (service-log box in README Next). |
-| 5 | **Repair practice in 3D** | Small-medium | 12 jobs that remove and refit parts step by step (`.shots/desktop-job.png`). Missing: battery, headlight bulb, strut, CV axle, rear brakes, coolant flush (README Next box). Parts move as whole blocks; no fasteners come out one by one. |
+| 4 | **Diagnosis (what's wrong / what to replace)** | Small | Already in the page: 80 symptoms in 13 groups, ranked causes that glow in 3D, tests, TSB numbers, part cards. Service log added (dd13389): his own entries reset the what's-due countdowns. |
+| 5 | **Repair practice in 3D** | Small-medium | Symptom card now links straight to the job (f74fbb4); full diagnose-to-practice flow passes on desktop and phone. 12 jobs that remove and refit parts step by step (`.shots/desktop-job.png`). Missing: battery, headlight bulb, strut, CV axle, rear brakes, coolant flush (README Next box). Parts move as whole blocks; no fasteners come out one by one. |
 
 Order of work: 1 (one more pass only, per the supervisor), then bugs in the page, then the next README Next item.
 
@@ -44,7 +44,91 @@ Order of work: 1 (one more pass only, per the supervisor), then bugs in the page
 - Side compare is still against a drawing, not a photo.
 - Engine and interior detail not worked on this round (gap 2 and 3).
 
-## Smoke test (after commit 0be9817, run 2026-11-26 18:29)
+## Later in round 1
+
+### Engine castings (ba8dc76)
+
+- `bench.html`: timing cover rounds over the cam sprockets and under the crank, with a chain-case bulge, ribs and crank seal. Block: water-jacket bulges between bores, skirt rib, pan flange. Head: tapered casting, gasket line, ledges. Every piece is still its own named part.
+- Proof: `engine-before.png`, `engine-after.png`, close-ups `engine-close-e3-tc.png`, `engine-close-e3-intake.png`, `engine-close-e4-tc.png`, `engine-close-e4-exh.png`, smoke in `smoke-engine.log`.
+
+### Grille (cdb998f)
+
+- Frame corners mitred, frame material satin chrome. Compare renders re-made. Straight on it still reads darker than the photo (see Still weak).
+
+### Service log (dd13389)
+
+- Specs tab: date, odometer, what was done, note per entry, kept in the browser (localStorage). The last logged service of each kind resets its countdown; overdue items say by how much. Two new smoke checks. Proof: `service-log.png`, `smoke-servicelog.log`.
+
+### Diagnose -> practice flow (f74fbb4)
+
+Run with real clicks (`flow/flow-desk.log`, `flow/flow-phone.log`): pick "brake squeal", open the front brake part, press the practice button on the symptom card, step through to Finish. Screenshots `flow/desktop-1..6-*.png` and `flow/phone-1..6-*.png` (390 x 844, 3x).
+
+```
+PASS desktop: symptom card shows
+PASS desktop: suspect parts glow
+PASS desktop: part picked in 3D
+PASS desktop: practice button on symptom card
+PASS desktop: job opens
+PASS desktop: job runs to Finish (5 steps)
+PASS desktop: parts back after Finish
+PASS desktop: no sideways scroll
+PASS desktop: no page errors
+```
+
+Phone: the same 9 lines with `phone:`, all PASS. Only console message: swiftshader's "GPU stall due to ReadPixels" warning (from the test's screenshots).
+
+Bugs found in the screenshots and fixed:
+
+- Phone: the job's step card sat below the 3D, so you could read the step or watch the parts, not both. Now the step card is pinned to the bottom during a job and the page scrolls to the 3D.
+- Phone: the left front brake was cut off at the screen edge. The camera now backs off on tall, narrow screens so both brakes fit.
+- Job list: the difficulty badge got squeezed on long names ("Drive belt & water pump").
+
+### Hang check
+
+The earlier "page hangs" came from the test, not the page. In the headless test browser (software WebGL, no GPU) one frame takes about 1.5 s on desktop and 0.8 s on phone, and the old probe had a 15 s timeout. Numbers:
+
+- Desktop 1400x860: page HTML 1.3 s, canvas 16.5 s, body model ready 23 s, frame median 1517 ms.
+- Phone 390x844 at 3x: canvas about 11 s, ready about 15 s, frame median about 800 ms (pixel ratio already capped at 1.5 in fast mode, canvas 534x832).
+- Click handler for the Diagnose tab: 2 ms.
+- CPU profile of the load: about 13.5 of 16 s is inside software WebGL, shader compiles 1.2 s, page JavaScript about 1 s, CDN downloads under 0.4 s.
+
+Not measured: a real GPU. On a normal phone or laptop the frame cost should be a small fraction of this, but I didn't prove it.
+
+## Still weak after round 1 (added)
+
+- Engine cast texture is lumpy/noisy up close; it reads as rough sand, not as cast aluminium.
+- Transmission is a plain box. Intake manifold hides behind the radiator from the default angle.
+- During a job on desktop the rest of the car goes see-through and the camera frames the engine bay tight; busy to look at.
+- Load and frame times are only measured in the software renderer.
+
+## Smoke test (after commit f74fbb4, run 2026-11-26 19:30)
+
+Copied word for word from `.shots/smoke.log`:
+
+```
+PASS starts on the whole car
+PASS has 80+ parts
+PASS Blender body loaded (ok, 76 meshes)
+PASS car side brightness in range (57)
+PASS part card opens
+PASS diagnose highlights parts
+PASS job removes wheels
+PASS service log moves oil due date
+PASS service log entry removed
+PASS body model loads at car length
+PASS body model removed
+PASS engine view
+PASS no sideways scroll (desktop)
+PASS no sideways scroll (phone)
+PASS whole car inside the phone frame
+
+All good.
+```
+
+15 PASS, 0 FAIL, exit 0. Page shots read: `phone-car.png` (car fits, nothing cut off).
+
+## Earlier smoke test (after commit 0be9817, run 2026-11-26 18:29)
+
 
 Copied word for word from `.shots/smoke.log`:
 
