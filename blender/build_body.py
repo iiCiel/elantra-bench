@@ -822,41 +822,59 @@ def lathe(profile, segs, name, material, closed_profile=False):
     me.materials.append(M[material]); me.shade_smooth()
     return new_obj(name, me)
 
-def spoke(a_root, a_tip, name):
-    r0, r1 = 0.058, 0.182
-    w0, w1, t = 0.024, 0.019, 0.022
-    bm = bmesh.new(); vs = []
-    for r, a, w, x in ((r0, a_root, w0, 0.068), (r1, a_tip, w1, 0.074)):
-        c = Vector((x, r * math.cos(a), r * math.sin(a)))
-        tng = Vector((0, -math.sin(a), math.cos(a)))
-        for dx in (0, -t):
-            for dw in (-w / 2, w / 2):
-                vs.append(bm.verts.new(c + tng * dw + Vector((dx, 0, 0))))
-    idx = [(0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5), (0, 2, 3, 1), (4, 5, 7, 6)]
-    for f in idx: bm.faces.new([vs[i] for i in f])
+def spoke(a_c, side, name, N=7):
+    """round 2: one blade of a split pair (16-in SEL rim: 5 twisted split pairs = 10 spokes).
+    a_c = pair centre angle, side = -1/+1. Blade runs hub->rim, gap opens toward the rim, tip swept by `tw`."""
+    r0, r1 = 0.072, 0.200
+    d0, d1 = 0.0140, 0.0290         # half distance between the pair's centre lines (root, tip)
+    w0, w1, t = 0.0240, 0.0480, 0.020
+    tw = 0.10                       # turbine sweep (rad) at the tip
+    bm = bmesh.new(); secs = []
+    for i in range(N + 1):
+        u = i / N
+        r = r0 + (r1 - r0) * u
+        a = a_c + tw * u ** 1.6
+        rad = Vector((0, math.cos(a), math.sin(a))); tng = Vector((0, -math.sin(a), math.cos(a)))
+        off = side * (d0 + (d1 - d0) * u)
+        w = w0 + (w1 - w0) * u
+        x = 0.066 + 0.012 * math.sin(math.pi * min(1.0, u * 1.15)) * 0.6 + 0.006 * u   # domed face, dished toward the lip
+        c = rad * r + tng * off + Vector((x, 0, 0))
+        ridge = 0.0035                                 # raised centre facet
+        sec = [bm.verts.new(c + tng * (-w / 2)), bm.verts.new(c + Vector((ridge, 0, 0))), bm.verts.new(c + tng * (w / 2)),
+               bm.verts.new(c + tng * (w / 2 * 0.8) - Vector((t, 0, 0))), bm.verts.new(c + tng * (-w / 2 * 0.8) - Vector((t, 0, 0)))]
+        secs.append(sec)
+    for i in range(N):
+        A, B = secs[i], secs[i + 1]
+        for k in range(5):
+            bm.faces.new([A[k], A[(k + 1) % 5], B[(k + 1) % 5], B[k]])
+    bm.faces.new(list(reversed(secs[0]))); bm.faces.new(secs[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=[e for e in bm.edges], offset=0.003, segments=2, affect='EDGES')
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(M['rim']); me.shade_smooth()
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(M['rim'])
+    for poly in me.polygons: poly.use_smooth = False
     return new_obj(name, me)
 
 def build_wheel():
-    tyre = lathe([(-0.09, 0.205), (-0.1, 0.228), (-0.104, 0.262), (-0.1, 0.292), (-0.088, 0.309), (-0.066, 0.316),
+    tyre = lathe([(-0.087, 0.2105), (-0.098, 0.220), (-0.106, 0.236), (-0.109, 0.262), (-0.106, 0.286), (-0.094, 0.305), (-0.068, 0.316),
                   (-0.04, 0.3175), (-0.034, 0.311), (-0.028, 0.3175), (0.0, 0.318), (0.028, 0.3175), (0.034, 0.311),
-                  (0.04, 0.3175), (0.066, 0.316), (0.088, 0.309), (0.1, 0.292), (0.104, 0.262), (0.1, 0.228),
-                  (0.09, 0.205), (0.0, 0.2)], 72, 'tyre', 'tyre', closed_profile=True)
-    barrel = lathe([(-0.083, 0.2), (-0.075, 0.19), (0.058, 0.19), (0.066, 0.172)], 48, 'barrel', 'rimDark')
-    lip = lathe([(0.066, 0.172), (0.078, 0.176), (0.085, 0.19), (0.086, 0.2), (0.082, 0.207), (0.07, 0.207)], 48, 'lip', 'rim')
-    hub = lathe([(0.04, 0.0), (0.06, 0.0), (0.072, 0.028), (0.075, 0.055), (0.068, 0.068), (0.05, 0.07)], 36, 'hub', 'rim')
-    cap = lathe([(0.0765, 0.0), (0.0765, 0.026), (0.073, 0.03)], 24, 'cap', 'rimDark')
-    parts_w = [tyre, barrel, lip, hub, cap]
+                  (0.04, 0.3175), (0.068, 0.316), (0.094, 0.305), (0.106, 0.286), (0.109, 0.262), (0.106, 0.236), (0.098, 0.220),
+                  (0.087, 0.2105), (0.0, 0.206)], 96, 'tyre', 'tyre', closed_profile=True)  # round 2: rounder sidewall bulge
+    # round 2: bigger, thinner-lipped 16-in rim (bead seat r 0.203) and a wider hub carrying the 114.3 mm lug circle
+    barrel = lathe([(-0.083, 0.208), (-0.075, 0.198), (0.060, 0.198), (0.068, 0.186)], 48, 'barrel', 'rimDark')
+    lip = lathe([(0.068, 0.186), (0.079, 0.192), (0.084, 0.203), (0.083, 0.211), (0.078, 0.2145), (0.068, 0.214)], 64, 'lip', 'rim')
+    hub = lathe([(0.04, 0.0), (0.06, 0.0), (0.073, 0.030), (0.0755, 0.068), (0.070, 0.080), (0.05, 0.082)], 40, 'hub', 'rim')
+    parts_w = [tyre, barrel, lip, hub]
     for k in range(5):
         a = 2 * math.pi * k / 5 + math.pi / 2
-        for s in (-1, 1):
-            parts_w.append(spoke(a + s * 0.07, a + s * 0.15, 'spoke'))
+        for sd_ in (-1, 1):
+            parts_w.append(spoke(a, sd_, 'spoke'))
         al = a + math.pi / 5
-        nut = lathe([(0.07, 0.0), (0.07, 0.009), (0.083, 0.009), (0.083, 0.0)], 8, 'nut', 'chrome')
-        nut.location = (0, 0.046 * math.cos(al), 0.046 * math.sin(al)); bake_transform(nut)
+        # round 2: lug nut = hex body + rounded acorn tip, on the hub face between pairs
+        nut = lathe([(0.072, 0.0), (0.072, 0.0095), (0.082, 0.0095), (0.086, 0.007), (0.088, 0.003), (0.088, 0.0)], 6, 'nut', 'chrome')
+        nut.location = (0, 0.057 * math.cos(al), 0.057 * math.sin(al)); bake_transform(nut)
         parts_w.append(nut)
+    # round 2: plain centre cap (no logo) with a thin bright ring
+    parts_w.append(lathe([(0.0775, 0.0), (0.0805, 0.0), (0.0805, 0.022), (0.0785, 0.027), (0.0765, 0.029)], 32, 'cap_face', 'rimDark'))
+    parts_w.append(lathe([(0.0795, 0.026), (0.0815, 0.026), (0.0815, 0.030), (0.0795, 0.030)], 32, 'cap_ring', 'rim', closed_profile=True))
     w = join(parts_w, 'wheel_L')
     return w
 

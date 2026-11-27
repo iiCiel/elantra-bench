@@ -73,3 +73,34 @@ PASS no sideways scroll (desktop)
 PASS no sideways scroll (phone)
 PASS whole car inside the phone frame
 ```
+
+## Step 3: 16-inch split 5-spoke (10-spoke) rims
+
+Done (blender/build_body.py `spoke()` and `build_wheel()`):
+- 5 split pairs = 10 blades. Each blade is a 7-section sweep from hub to lip: tapers wider toward the rim, gap inside the pair opens toward the rim, a small turbine sweep, a raised centre facet and a dished face.
+- Bigger rim with a thinner lip (bead seat r 0.203 m, 16 in), wider hub carrying 5 acorn lug nuts on the 114.3 mm lug circle, plain centre cap with a thin ring (no logo).
+- Tyre: rounder sidewall bulge (half width 109 mm at mid sidewall, was 104), 96 segments.
+- Proof: `proof/step3-wheel-vs-r07.png` (render left, r07 photo right), `proof/step3-close-wheel.png`, page `proof/step3-page-wheel.png` and `proof/step3-desktop-car.png`.
+
+Still weak:
+- Real rim is dark gunmetal in r07; ours is silver (page uses the wheel part's own material).
+- Photo blades are flatter and reach closer to the cap; ours have a bigger hub disc.
+
+Smoke output:
+```
+PASS starts on the whole car
+PASS has 80+ parts
+PASS Blender body loaded (ok, 76 meshes)
+PASS car side brightness in range (57)
+PASS part card opens
+PASS diagnose highlights parts
+PASS job removes wheels
+PASS service log moves oil due date
+PASS service log entry removed
+PASS body model loads at car length
+PASS body model removed
+PASS engine view
+PASS no sideways scroll (desktop)
+PASS no sideways scroll (phone)
+PASS whole car inside the phone frame
+```
