@@ -10,7 +10,7 @@ Goal: a full 3D model of his 2018 Elantra SEL and G4NH engine that looks profess
 | 2 | **Engine mesh detail** (`.shots/desktop-engine-exploded.png`) | Large | Better (ba8dc76): timing cover follows the chain run with ribs and a crank seal, block has water-jacket bulges, skirt rib and pan flange, head is tapered with a gasket line. Still weak: the cast texture looks lumpy/noisy up close, the transmission is a box, the intake sits behind the radiator from the default angle. |
 | 3 | **Interior** | Medium | Simple dash, seats and console from earlier runs. Fine in see-through mode, plain up close. |
 | 4 | **Diagnosis (what's wrong / what to replace)** | Small | Already in the page: 80 symptoms in 13 groups, ranked causes that glow in 3D, tests, TSB numbers, part cards. Service log added (dd13389): his own entries reset the what's-due countdowns. |
-| 5 | **Repair practice in 3D** | Small-medium | Symptom card now links straight to the job (f74fbb4); full diagnose-to-practice flow passes on desktop and phone. 12 jobs that remove and refit parts step by step (`.shots/desktop-job.png`). Missing: battery, headlight bulb, strut, CV axle, rear brakes, coolant flush (README Next box). Parts move as whole blocks; no fasteners come out one by one. |
+| 5 | **Repair practice in 3D** | Small-medium | Symptom card links straight to the job (f74fbb4). New jobs: rear brake pads and 12 V battery (4662df2). Job camera now fits the parts on a phone (92fcd1e). Diagnose-to-practice proven with real clicks on desktop and phone for front brakes, rear brakes and battery. Still missing: headlight bulb, strut, CV axle, coolant flush. Parts move as whole blocks; no fasteners come out one by one. |
 
 Order of work: 1 (one more pass only, per the supervisor), then bugs in the page, then the next README Next item.
 
@@ -162,3 +162,87 @@ All good.
 Page screenshots read: `desktop-car.png`, `phone-car.png`, `desktop-diagnose.png`, `desktop-engine-exploded.png`, `desktop-job.png`. Phone layout is fine, no sideways scroll.
 
 Bug found in `desktop-car.png`: the new grille bars and frame showed body-blue in the page. Cause: the Blender material `chrome_satin` (and the plate blank `plate`) had no entry in the page's `GLB_MAT` map, so they fell back to paint. Fixed in `bench.html` (mapped to `satinChrome` and a new plain `plateBlank`).
+
+## New jobs and the diagnose -> practice flows (4662df2, 92fcd1e)
+
+What was added in `bench.html`:
+
+- **Rear brake pads** (5 steps). Symptom "Squeal or grinding when braking" -> rear brakes -> Practice. The job warns that the rear caliper piston screws back in (parking brake inside the caliper), so a C-clamp alone can damage it. No part number: I did not open a page that lists the 2018 2.0 rear pads, so the job says "confirm by VIN".
+- **12 V battery** (7 steps). Symptom "Clicks but won't crank" -> battery -> Practice. Negative off first, positive last on refit. No battery group size: fitment lists I found disagree (47/H5 vs 48/H6), so the job says to match the old battery's label.
+- **Air filter**: now lists Hyundai 28113-F2000, worded as "fits 2016-2023 Elantra per the hyundaipartsdeal.com page opened 2026-11-26". That page does not show the 2018 2.0 fit itself, so the job also says confirm by VIN. Source URL is in a comment next to the job.
+- No torque values anywhere. Steps say "torque to the service manual value".
+- Bug fixed: causes inside a symptom card were not sorted most-likely first.
+
+Bug found in the screenshots and fixed (92fcd1e): on the phone, rear-brake step 4 showed the **front** of the car with the rear brake cut off at the edge. Cause: that step also glows the brake fluid reservoir (front of the engine bay), and the camera tried to frame both ends of the car. Fix: a step can name what the camera frames (`cam`), and the camera distance is now fitted to the parts' bounding sphere inside the narrower view angle. Before: `flow2/phone-rearbrakes-4-job-mid.png` was overwritten by the after shot; the after shots show both rear brakes centred on phone and desktop.
+
+Flow results, copied word for word from `flow2-rearbrakes-desk-fix.log`, `flow2-rearbrakes-phone-fix.log` (both after the camera fix) and `flow2-battery.log`, screenshots in `flow2/` (`<screen>-<job>-1-diagnose ... 6-done.png`):
+
+```
+PASS desktop rearbrakes: symptom card shows "Squeal or grinding when braking"
+PASS desktop rearbrakes: suspect parts glow
+PASS desktop rearbrakes: part picked in 3D
+PASS desktop rearbrakes: practice button on symptom card
+PASS desktop rearbrakes: job opens
+PASS desktop rearbrakes: job runs to Finish (5 steps)
+PASS desktop rearbrakes: parts back after Finish
+PASS desktop rearbrakes: no sideways scroll
+PASS desktop rearbrakes: no page errors
+PASS phone rearbrakes: symptom card shows "Squeal or grinding when braking"
+PASS phone rearbrakes: suspect parts glow
+PASS phone rearbrakes: part picked in 3D
+PASS phone rearbrakes: practice button on symptom card
+PASS phone rearbrakes: job opens
+PASS phone rearbrakes: job runs to Finish (5 steps)
+PASS phone rearbrakes: parts back after Finish
+PASS phone rearbrakes: no sideways scroll
+PASS phone rearbrakes: no page errors
+PASS desktop battery: symptom card shows "Clicks but won't crank"
+PASS desktop battery: suspect parts glow
+PASS desktop battery: part picked in 3D
+PASS desktop battery: practice button on symptom card
+PASS desktop battery: job opens
+PASS desktop battery: job runs to Finish (7 steps)
+PASS desktop battery: parts back after Finish
+PASS desktop battery: no sideways scroll
+PASS desktop battery: no page errors
+PASS phone battery: symptom card shows "Clicks but won't crank"
+PASS phone battery: suspect parts glow
+PASS phone battery: part picked in 3D
+PASS phone battery: practice button on symptom card
+PASS phone battery: job opens
+PASS phone battery: job runs to Finish (7 steps)
+PASS phone battery: parts back after Finish
+PASS phone battery: no sideways scroll
+PASS phone battery: no page errors
+```
+
+Smoke after the camera fix: 15 PASS, 0 FAIL, exit 0 (`.shots/smoke.log`). `desktop-job.png` read: the 4-wheel tire rotation still frames the whole car.
+
+Test note: an earlier smoke run failed on a click timeout only because a flow probe was still running at the same time (two software-WebGL browsers starve each other). Run one at a time.
+
+## Exterior check (commit 6ce259d)
+
+Images, all read one by one and compared with the reference photos (.refs/r01.jpg front 3/4, .refs/r05.jpg rear) and the side drawing:
+
+- Blender (Cycles): exterior/front.png, rear.png, top.png, close_front.png, close_rear.png, plus renders/compare_front34.png, compare_side.png, compare_rear34.png (render next to photo).
+- Page (three.js, desktop 1400x860): exterior/page-front.png, page-side.png, page-rear.png, page-top.png, page-front34.png, page-rear34.png.
+- Before the fixes: exterior/before/ (same names).
+- Engine bay and brake close-ups: flow2/desktop-battery-3-job-start.png (engine bay, battery out), flow2/desktop-rearbrakes-4-job-mid.png and phone-rearbrakes-4-job-mid.png (rear caliper and pads apart).
+
+What changed:
+
+1. The badge ring on the grille and the badge on the trunk lid are gone. No maker logos or badge stand-ins; the ring read as a dark donut in the middle of the grille.
+2. Rear reflectors are now long thin strips low on the bumper, like .refs/r05.jpg. They were 12 x 4 cm blocks.
+3. Grille frame: new chrome_frame material (page maps it to satinChrome) and the band's faces are forced to face forward (mean normal y went from -0.17 to -0.49). In the page the frame is silver (.shots/desktop-car.png, phone-car.png).
+
+Checks: node build.mjs, syntax check of the page script, node tests/smoke.cjs: 15 PASS, 0 FAIL, EXIT 0 ("Blender body loaded (ok, 75 meshes)").
+
+Still weak on the outside:
+
+- The grille frame renders as a thick black ring in the Blender close-up (close_front.png). Three tries (metal 1 -> 0.55 -> 0, faces forced forward) made no visible change, so the ring is not being drawn by that material; the next try should find which mesh actually draws it. The page is fine.
+- Wheel-arch liner edge is stepped (Blender and page).
+- Page front 3/4: a stray far-side wiper line, and the far mirror looks like it floats.
+- Rims are 5 spokes; the photo car has 10.
+- Tail lamp is still thin; the real car has a big wraparound lamp and a crease in the trunk lid.
+- Paint is a darker blue than the photo, and the nose reads long in the side view.
+- The side compare is against a drawing, not a photo.
