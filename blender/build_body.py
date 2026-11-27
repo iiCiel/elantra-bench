@@ -842,8 +842,8 @@ def spoke(a_c, side, name, N=7):
     a_c = pair centre angle, side = -1/+1. Blade runs hub->rim, gap opens toward the rim, tip swept by `tw`."""
     # round 3: flat, wide, faceted blades with hard edges (r07): the pair touches at the hub and opens toward the rim
     r0, r1 = 0.064, 0.200
-    d0, d1 = 0.0130, 0.0360         # half distance between the pair's centre lines (root, tip)
-    w0, w1, t = 0.0260, 0.0520, 0.022
+    d0, d1 = 0.0160, 0.0400         # half distance between the pair's centre lines (root, tip)
+    w0, w1, t = 0.0300, 0.0640, 0.022  # round 3b: wider so each pair reads as one wide V blade with a slot (r07), not two tubes
     tw = 0.06                       # slight turbine sweep (rad) at the tip
     bm = bmesh.new(); secs = []
     for i in range(N + 1):
@@ -855,7 +855,7 @@ def spoke(a_c, side, name, N=7):
         w = w0 + (w1 - w0) * u
         x = 0.0745 + 0.0040 * u        # flat face, stepping out slightly to meet the lip
         c = rad * r + tng * off + Vector((x, 0, 0))
-        ridge = 0.0028                                 # two flat facets meeting at a hard ridge, off-centre like the real blade
+        ridge = 0.0016                                 # two flat facets meeting at a hard ridge, off-centre like the real blade
         sec = [bm.verts.new(c + tng * (-w / 2)), bm.verts.new(c + tng * (side * w * 0.12) + Vector((ridge, 0, 0))), bm.verts.new(c + tng * (w / 2)),
                bm.verts.new(c + tng * (w / 2 * 0.8) - Vector((t, 0, 0))), bm.verts.new(c + tng * (-w / 2 * 0.8) - Vector((t, 0, 0)))]
         secs.append(sec)
