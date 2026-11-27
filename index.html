@@ -769,8 +769,8 @@ const JOBS = [
     {t:'Photograph the belt routing before you touch anything.',focus:['belt']},
     {t:'Rotate the tensioner with a wrench to take tension off and slip the belt off one pulley, then remove it.',out:['belt'],focus:['tensioner']},
     {t:'Belt-only job: spin each pulley by hand and listen for rough bearings, then skip to the last step.',focus:['tensioner','alternator','waterpump']},
-    {t:'Water pump: drain coolant, loosen the pump pulley bolts, then remove the pulley and pump bolts.',out:['waterpump']},
-    {t:'Clean the mating surface, fit the new pump with a new gasket, and torque the bolts evenly.',in:['waterpump'],focus:['waterpump']},
+    {t:'Water pump: drain coolant, loosen the pump pulley bolts, then remove the pulley and pump bolts.',out:['waterpump'],from:'waterpump'},
+    {t:'Clean the mating surface, fit the new pump with a new gasket, and torque the bolts evenly.',in:['waterpump'],focus:['waterpump'],from:'waterpump'},
     {t:'Route the belt back on per your photo, release the tensioner, confirm it sits in every groove. Refill and bleed coolant if drained.',in:['belt'],focus:['belt']},
    ]},
   {id:'vc',t:'Valve cover gasket',d:'moderate',time:'1.5–2 hr',tools:'Sockets, torque wrench, plastic scraper, sealant per service manual',parts:'Valve cover gasket set (with plug-tube seals)',
@@ -2718,14 +2718,15 @@ function focusPart(id, ms = 600) {
   const c = partCenter(id); const dist = Math.max(S.view === 'car' ? 12 : 9, Math.min(S.view === 'car' ? 46 : 14, partSize(id) * 2.4));
   const off = camera.position.clone().sub(controls.target).setLength(dist); goTo(c.clone().add(off), c, ms);
 }
-function focusIds(ids, ms = 650) { // frame a group of suspects from outside the engine, not from inside the block
+function focusIds(ids, ms = 650, fromId) { // frame a group of suspects from outside the engine, not from inside the block
   const box = new THREE.Box3(); ids.forEach((id) => { partCenter(id); box.union(tmpBox); });
   const k = 1 / Math.max(0.55, Math.min(1, camera.aspect)); // tall phone stage: back off so wide groups (both front brakes) still fit side to side
   const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
   const vh = THREE.MathUtils.degToRad(camera.fov) / 2, hh = Math.atan(Math.tan(vh) * camera.aspect); // fit the group's sphere inside the narrower of the two view angles
   const fit = Math.min(90, r * 1.15 / Math.sin(Math.min(vh, hh)));
   const dist = Math.max(fit, k * Math.max(S.view === 'car' ? 20 : 13, Math.min(S.view === 'car' ? 46 : 22, r * 3)));
-  const dir = camera.position.clone().sub(controls.target); dir.y = Math.max(dir.y, dir.length() * 0.35); goTo(c.clone().add(dir.setLength(dist)), c, ms);
+  const dir = fromId ? partCenter(fromId).sub(partCenter('crank')).setLength(10) : camera.position.clone().sub(controls.target); // fromId: look from that part's end of the engine (round 1: belt step 4 showed the intake side, pump hidden)
+  dir.y = Math.max(dir.y, dir.length() * 0.35); goTo(c.clone().add(dir.setLength(dist)), c, ms);
 }
 function select(id, focusCam) {
   S.sel = id;
@@ -2888,7 +2889,7 @@ function applyStep() {
   order.forEach((id) => (parts[id].removeTo = out.has(id) ? 1 : 0));
   const f = new Set([...(st.focus || []), ...(st.in || [])]); S.focusSet = f.size ? f : null; S.focusPulse = true;
   const ids = st.cam || [...(st.focus || []), ...(st.out || []), ...(st.in || [])]; // cam: what to frame when a glowing part sits far away (brake fluid reservoir up front)
-  if (ids.length) focusIds(ids);
+  if (ids.length) focusIds(ids, 650, st.from);
   document.body.classList.add('injob');
   render();
 }
