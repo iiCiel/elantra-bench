@@ -124,7 +124,8 @@ p{margin:0}
 .row-btn:last-child{border-bottom:0}
 .row-btn:hover{background:var(--surface-2)}
 .row-btn[aria-current="true"]{background:color-mix(in srgb,var(--accent-fill) 16%,var(--surface))}
-.row-btn small{color:var(--muted);font-family:var(--mono);font-size:11px;white-space:nowrap}
+.row-btn small{color:var(--muted);font-family:var(--mono);font-size:11px}
+.row-btn .badge{flex:none}
 .cause{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:baseline}
 .cause .lik{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
 .cause .lik.hi{color:var(--accent)}
@@ -179,6 +180,11 @@ a{color:var(--accent)}
   .brand h1{font-size:22px}
   .hud{font-size:10px;padding:5px 7px}
   .st{min-width:66px}
+  /* phone: during a job the step card is pinned to the bottom so the 3D stays in view */
+  body.injob .stepper{position:fixed;left:8px;right:8px;bottom:8px;z-index:30;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:42svh;overflow:auto}
+  body.injob .stepnum{font-size:26px}body.injob .stepnum span{font-size:14px}
+  body.injob .stepper p{font-size:14px!important;margin:0}
+  body.injob .pane{padding-bottom:calc(42svh + 24px)}
 }
 .search{width:100%;box-sizing:border-box;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -2688,7 +2694,8 @@ function focusPart(id, ms = 600) {
 }
 function focusIds(ids, ms = 650) { // frame a group of suspects from outside the engine, not from inside the block
   const box = new THREE.Box3(); ids.forEach((id) => { partCenter(id); box.union(tmpBox); });
-  const c = box.getCenter(new THREE.Vector3()); const dist = Math.max(S.view === 'car' ? 20 : 13, Math.min(S.view === 'car' ? 46 : 22, box.getSize(new THREE.Vector3()).length() * 1.5));
+  const k = 1 / Math.max(0.55, Math.min(1, camera.aspect)); // tall phone stage: back off so wide groups (both front brakes) still fit side to side
+  const c = box.getCenter(new THREE.Vector3()); const dist = k * Math.max(S.view === 'car' ? 20 : 13, Math.min(S.view === 'car' ? 46 : 22, box.getSize(new THREE.Vector3()).length() * 1.5));
   const dir = camera.position.clone().sub(controls.target); dir.y = Math.max(dir.y, dir.length() * 0.35); goTo(c.clone().add(dir.setLength(dist)), c, ms);
 }
 function select(id, focusCam) {
@@ -2798,6 +2805,8 @@ function renderDiag() {
       ${d.causes.map(([lk, txt, ids]) => `<div class="cause"><span class="lik ${lk ? 'hi' : ''}">${lk ? 'Most likely' : 'Also check'}</span><span>${esc(txt)}<br>${ids.filter((id) => parts[id]).map((id) => `<button class="plink" data-part="${id}" style="margin:3px 4px 0 0">${esc(parts[id].name)}</button>`).join('')}</span></div>`).join('')}
       ${d.test ? `<p><b>Narrow it down:</b> ${esc(d.test)}</p>` : ''}
       ${d.note ? `<p class="muted" style="font-size:12.5px">${esc(d.note)}</p>` : ''}
+      ${(() => { const jobs = [...new Set(d.causes.slice().sort((a, b) => b[0] - a[0]).flatMap((c) => c[2]).filter((id) => parts[id] && parts[id].info.job).map((id) => parts[id].info.job))].map((j) => JOBS.find((x) => x.id === j)).filter(Boolean);
+        return jobs.length ? `<div><div class="eyebrow" style="margin-bottom:6px">Fix it: practice in 3D first</div><div class="navrow">${jobs.map((j) => `<button class="btn primary" data-job="${j.id}">Practice: ${esc(j.t)}</button>`).join('')}</div></div>` : ''; })()}
       <div class="navrow"><button class="btn" id="diagClear">Back to the list</button></div></div>`;
   }
   const chip = (k, v, label) => `<button class="fchip" data-f="${k}" data-v="${v}" aria-pressed="${DF[k] === v}">${esc(label)}</button>`;
@@ -2841,6 +2850,7 @@ function startJob(id) {
   ensureVisibleFor(all);
   if (['rotate', 'brakes'].includes(id) && S.bodyMode === 'off') setBody('solid');
   applyStep();
+  if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ block: 'start' });
 }
 function applyStep() {
   const job = JOBS.find((j) => j.id === S.job); const out = jobState(job, S.step); const st = job.steps[S.step];
@@ -2848,6 +2858,7 @@ function applyStep() {
   const f = new Set([...(st.focus || []), ...(st.in || [])]); S.focusSet = f.size ? f : null; S.focusPulse = true;
   const ids = [...(st.focus || []), ...(st.out || []), ...(st.in || [])];
   if (ids.length) focusIds(ids);
+  document.body.classList.add('injob');
   render();
 }
 function renderStep() {
@@ -2871,7 +2882,7 @@ function renderStep() {
   $('jNext').onclick = () => { if (S.step < n - 1) { S.step++; applyStep(); } else exitJob(true); };
   $('jExit').onclick = () => exitJob(true);
 }
-function exitJob(re) { if (!S.job) return; S.job = null; order.forEach((id) => (parts[id].removeTo = 0)); if (!S.diag) { S.focusSet = null; S.focusPulse = false; } if (re) render(); }
+function exitJob(re) { if (!S.job) return; S.job = null; document.body.classList.remove('injob'); order.forEach((id) => (parts[id].removeTo = 0)); if (!S.diag) { S.focusSet = null; S.focusPulse = false; } if (re) render(); }
 
 function loadMiles() { try { return localStorage.getItem('miles') || ''; } catch { return ''; } }
 function saveMiles(v) { try { localStorage.setItem('miles', v); } catch {} }

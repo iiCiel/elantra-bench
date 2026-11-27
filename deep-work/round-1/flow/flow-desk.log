@@ -1,0 +1,16 @@
+desktop load: dom 1158 ms, canvas 16121 ms, body ready 22724 ms
+desktop frames (default quality, playing): {"n":3,"medMs":1517,"maxMs":1517,"dpr":1,"canvas":[954,775]}
+desktop Diagnose tab click handler: 2 ms
+desktop symptom
+desktop part link
+desktop practice
+desktop console: [.WebGL-0xdb401e38c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels | [.WebGL-0xdb401e38c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+PASS desktop: symptom card shows
+PASS desktop: suspect parts glow
+PASS desktop: part picked in 3D
+PASS desktop: practice button on symptom card
+PASS desktop: job opens
+PASS desktop: job runs to Finish (5 steps)
+PASS desktop: parts back after Finish
+PASS desktop: no sideways scroll
+PASS desktop: no page errors

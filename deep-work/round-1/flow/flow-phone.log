@@ -1,0 +1,16 @@
+﻿phone load: dom 1150 ms, canvas 10834 ms, body ready 14762 ms
+phone frames (default quality, playing): {"n":5,"medMs":800,"maxMs":817,"dpr":3,"canvas":[534,832]}
+phone Diagnose tab click handler: 2 ms
+phone symptom
+phone part link
+phone practice
+phone console: [.WebGL-0x6ab401d90000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels | [.WebGL-0x6ab401d90000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+PASS phone: symptom card shows
+PASS phone: suspect parts glow
+PASS phone: part picked in 3D
+PASS phone: practice button on symptom card
+PASS phone: job opens
+PASS phone: job runs to Finish (5 steps)
+PASS phone: parts back after Finish
+PASS phone: no sideways scroll
+PASS phone: no page errors
