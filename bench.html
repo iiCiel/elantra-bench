@@ -337,7 +337,7 @@ const INFO = {
   belt:{what:'Serpentine drive belt. Drives the alternator, water pump and A/C compressor from the crank.',signs:'Squeal on cold start or with A/C on, cracks, glazing.',service:'Photograph the routing before removing it.',diff:'easy',job:'belt'},
   tensioner:{what:'Automatic belt tensioner and idler pulley.',signs:'Belt flutter, chirp, rough-spinning pulley.',service:'Rotate the tensioner with a wrench to release belt tension.',diff:'easy',job:'belt'},
   starter:{what:'Starter motor. Engages the flexplate ring gear to crank the engine.',signs:'Single click and no crank (with a good battery), grinding.',service:'Rule out the battery and cable connections first.',diff:'moderate'},
-  battery:{what:'12 V battery, driver side, behind the air filter box and above the transmission.',signs:'Slow cranking, clicking, dim lights at startup.',service:'Most batteries last 3–5 years. Get it load-tested free at a parts store.',diff:'easy'},
+  battery:{what:'12 V battery, driver side, behind the air filter box and above the transmission.',signs:'Slow cranking, clicking, dim lights at startup.',service:'Most batteries last 3–5 years. Get it load-tested free at a parts store.',diff:'easy',job:'battery'},
   fusebox:{what:'Engine-bay fuse and relay box, outboard of the battery on the driver side. The fuse map is printed inside the lid.',signs:'A dead circuit (fan, horn, headlight) with a good bulb or motor.',service:'Use the puller clipped inside the lid. Replace a fuse with the same amp rating only.',diff:'easy'},
   brakefluid:{what:'Brake fluid reservoir on the master cylinder, driver side near the windshield, behind the battery.',signs:'Level dropping usually means worn pads, or a leak if it drops fast. Soft pedal.',service:'Inspect every 30,000 mi. Use the DOT type printed on the cap. Keep it sealed; the fluid absorbs moisture.',diff:'easy'},
   washer:{what:'Windshield washer fluid filler: the blue cap at the passenger-side front corner. This is not coolant.',signs:'—',service:'Top off with washer fluid. Use a winter-rated fluid in Ohio winters.',diff:'easy'},
@@ -359,7 +359,7 @@ const INFO = {
   wheelsF:{what:'Front wheels: 16-inch alloys on 205/55R16 tires. They steer and drive the car.',signs:'Uneven wear on the inner edge (alignment), vibration at highway speed (balance).',service:'Rotate every 7,500 mi. Pressure is on the driver door jamb sticker; check monthly and in cold weather.',diff:'easy',job:'rotate'},
   wheelsR:{what:'Rear wheels: 16-inch alloys on 205/55R16 tires.',signs:'Cupping or uneven wear can point to worn shocks.',service:'Rotate every 7,500 mi.',diff:'easy',job:'rotate'},
   brakesF:{what:'Front brakes: vented disc rotors with sliding calipers. They do most of the stopping.',signs:'Squeal (wear indicator), grinding (metal on metal), steering-wheel shake when braking (warped rotor), pulling to one side.',service:'Pads when the squeal starts or under ~3 mm. Rotors when grooved, warped or under minimum thickness.',diff:'moderate',job:'brakes'},
-  brakesR:{what:'Rear disc brakes.',signs:'Grinding, a dragging hot wheel, weak parking brake.',service:'Usually last longer than the fronts. Check them at every tire rotation.',diff:'moderate'},
+  brakesR:{what:'Rear disc brakes.',signs:'Grinding, a dragging hot wheel, weak parking brake.',service:'Usually last longer than the fronts. Check them at every tire rotation.',diff:'moderate',job:'rearbrakes'},
   struts:{what:'Front MacPherson struts: a coil spring around a shock absorber, mounted to the steering knuckle and the strut tower.',signs:'Bouncy ride, nose-diving when braking, clunk over bumps, oil on the shock body.',service:'Replace in pairs, then get an alignment.',diff:'advanced'},
   controlArms:{what:'Front lower control arms with ball joints and bushings. They locate the bottom of each knuckle.',signs:'Clunk over bumps, wandering steering, uneven tire wear.',service:'Ball joints and bushings come with a new arm. Alignment after.',diff:'moderate'},
   subframe:{what:'Front subframe (crossmember). Carries the control arms and the steering rack, and supports the engine and transmission from below.',signs:'Rust on its welds; clunks if the mounting bolts loosen.',service:'Rarely serviced. Inspect for rust.',diff:'advanced'},
@@ -695,7 +695,8 @@ const JOBS = [
     {t:'Check the new plugs\' gap (pre-gapped 0.8 mm / 0.032 in). Don\'t pry on the fine iridium tip. Thread each plug in by hand first; the head is aluminum. Torque to the service manual value.',in:['sparkplugs'],focus:['sparkplugs']},
     {t:'Reinstall the coils, bolts and connectors, then the engine cover. Clear any misfire codes and test drive.',in:['coils','enginecover'],focus:['coils']},
    ]},
-  {id:'air',t:'Engine air filter',d:'easy',time:'10 min',tools:'None',parts:'Air filter element (confirm by VIN)',
+  // 28113-F2000: opened https://www.hyundaipartsdeal.com/genuine/hyundai-filter-air-cleaner~28113-f2000.html on 2026-11-26, page says "fits 2016-2023 Hyundai Elantra, Elantra GT, Kona, Veloster" (no engine split shown, so confirm by VIN)
+  {id:'air',t:'Engine air filter',d:'easy',time:'10 min',tools:'None',parts:'Air filter element, Hyundai 28113-F2000 (fits 2016–2023 Elantra per the hyundaipartsdeal.com page, opened 2026-11-26; that page does not show the 2018 2.0 fit itself, so confirm by VIN)',
    steps:[
     {t:'Find the air filter box on the driver side of the engine bay.',focus:['airbox']},
     {t:'Release the clips and lift the lid. Remove the old filter; note which way it faces.',out:['airfilter']},
@@ -723,6 +724,28 @@ const JOBS = [
     {t:'Remove the caliper guide bolts and lift the caliper off. Hang it with wire; never let it hang from the brake hose.',focus:['brakesF']},
     {t:'Swap the pads and clips. Push the caliper piston back slowly; watch the brake fluid reservoir so it doesn\'t overflow.',focus:['brakesF','brakefluid']},
     {t:'Reinstall the caliper, then the wheels. Torque the lugs, then pump the pedal until it\'s firm before you drive.',in:['wheelsF'],focus:['wheelsF']},
+   ]},
+  // Rear piston screws in (parking brake inside the caliper): paulstravelpictures.com/2017-2020-Hyundai-Elantra-Rear-Brake-Pads-Replacement-Guide/ ("screw-in type rear caliper piston that will need to be turned back in"), checked 2026-11-26
+  {id:'rearbrakes',t:'Rear brake pads',d:'moderate',time:'1–1.5 hr',tools:'Jack, stands, wheel chocks, lug wrench, sockets, caliper wind-back tool (cube or screw type), brake cleaner, torque wrench',parts:'Rear pad set with hardware (confirm by VIN); rotors if worn',
+   warn:'The rear caliper piston screws back in; it does not push straight back. A C-clamp alone can damage the parking-brake mechanism inside the caliper.',
+   steps:[
+    {t:'Chock the front wheels, release the parking brake, loosen the rear lug nuts, raise the rear and set it on jack stands.',focus:['wheelsR']},
+    {t:'Remove both rear wheels.',out:['wheelsR'],focus:['brakesR']},
+    {t:'Remove the caliper guide bolts and lift the caliper off the pads. Hang it with wire; never let it hang from the brake hose or the parking-brake cable.',focus:['brakesR']},
+    {t:'Swap the pads and clips. Turn the piston back in with the wind-back tool while pressing on it, and line its slots up the way they sat before. Watch the fluid reservoir so it doesn\'t overflow.',focus:['brakesR','brakefluid']},
+    {t:'Refit the caliper and wheels, torque the lugs to the service manual value, and pump the pedal until it\'s firm. Pull the parking brake: it should hold within its normal number of clicks before you drive.',in:['wheelsR'],focus:['wheelsR']},
+   ]},
+  // Battery size: most fitment lists (autofiles.com, Interstate, O'Reilly) give Group 47 / H5 for the 2018 Elantra 2.0; getjerry.com and Optima list 48 / H6. So no single size is claimed.
+  {id:'battery',t:'12 V battery',d:'easy',time:'20–30 min',tools:'10 mm wrench or socket, extension for the hold-down, terminal brush, gloves, safety glasses',parts:'Battery: most fitment lists give Group 47 (H5), a few give Group 48 (H6). Match the size printed on your old battery.',
+   warn:'Battery acid burns and a shorted wrench can spark. Wear glasses, and never let a tool touch the + post and bare metal at the same time.',
+   steps:[
+    {t:'Ignition off, key out. The battery sits on the driver side of the engine bay, next to the air filter box.',focus:['battery']},
+    {t:'Loosen the negative (−) clamp first and lift it off the post. Tuck it aside so it can\'t spring back.',focus:['battery']},
+    {t:'Flip up the red cover and take the positive (+) clamp off.',focus:['battery']},
+    {t:'Remove the hold-down bar, then lift the battery straight out with both hands. It\'s heavy; keep it upright.',out:['battery']},
+    {t:'Scrub the cable clamps and tray with the terminal brush. White or green crust means corrosion; clean it off and check the tray isn\'t eaten through.',focus:['fusebox']},
+    {t:'Set the new battery in facing the same way and fit the hold-down until the battery can\'t move. Don\'t crank it so tight the case flexes.',in:['battery'],focus:['battery']},
+    {t:'Connect positive (+) first, then negative (−). Close the cover, start the car, and reset the clock and radio. Take the old battery back for the core refund.',focus:['battery']},
    ]},
   {id:'thermo',t:'Thermostat',d:'moderate',time:'1–1.5 hr',tools:'Sockets, drain pan, funnel, pliers for hose clamps',parts:'Thermostat + gasket, Hyundai-approved coolant',
    steps:[
@@ -2799,7 +2822,7 @@ function renderDiag() {
       ${d.causes.map(([lk, txt, ids]) => `<div class="cause"><span class="lik ${lk ? 'hi' : ''}">${lk ? 'Most likely' : 'Also check'}</span><span>${esc(txt)}<br>${ids.filter((id) => parts[id]).map((id) => `<button class="plink" data-part="${id}" style="margin:3px 4px 0 0">${esc(parts[id].name)}</button>`).join('')}</span></div>`).join('')}
       ${d.test ? `<p><b>Narrow it down:</b> ${esc(d.test)}</p>` : ''}
       ${d.note ? `<p class="muted" style="font-size:12.5px">${esc(d.note)}</p>` : ''}
-      ${(() => { const jobs = [...new Set(d.causes.slice().sort((a, b) => b[0] - a[0]).flatMap((c) => c[2]).filter((id) => parts[id] && parts[id].info.job).map((id) => parts[id].info.job))].map((j) => JOBS.find((x) => x.id === j)).filter(Boolean);
+      ${(() => { const jobs = [...new Set(d.causes.slice().sort((a, b) => (b[0] ? 1 : 0) - (a[0] ? 1 : 0)).flatMap((c) => c[2]).filter((id) => parts[id] && parts[id].info.job).map((id) => parts[id].info.job))].map((j) => JOBS.find((x) => x.id === j)).filter(Boolean);
         return jobs.length ? `<div><div class="eyebrow" style="margin-bottom:6px">Fix it: practice in 3D first</div><div class="navrow">${jobs.map((j) => `<button class="btn primary" data-job="${j.id}">Practice: ${esc(j.t)}</button>`).join('')}</div></div>` : ''; })()}
       <div class="navrow"><button class="btn" id="diagClear">Back to the list</button></div></div>`;
   }

@@ -110,5 +110,5 @@ Work top to bottom. Bugs before features. Each box has a "Done when" line: stop 
 
 - [ ] Bring in a phone 3D scan (Polycam or Scaniverse, GLB) of his engine bay and line it up with the model.
 - [x] Keep a service log in the page (mileage, what was done, receipts) so "what's due next" uses his real history. Done 2026-11-26: Specs tab, Service log card (date, odometer, what, note/receipt; saved in this browser only). Logged services reset that item's countdown and show "last done"; overdue items say so. Smoke checks: "service log moves oil due date", "service log entry removed".
-- [ ] More jobs: battery, headlight bulb, front strut, CV axle, rear brakes, coolant flush.
+- [ ] More jobs: headlight bulb, front strut, CV axle, coolant flush. Done 2026-11-26: battery (Diagnose "Clicks but won't crank" -> Practice) and rear brake pads ("Squeal or grinding when braking" -> Practice; the rear piston screws in, source in a bench.html comment). Air filter job now lists Hyundai 28113-F2000: fits 2016-2023 Elantra per the hyundaipartsdeal.com page opened 2026-11-26 (2018 2.0 fit not shown there, so confirm by VIN). Battery size is NOT given as one number: fitment lists disagree (47/H5 vs 48/H6), so the job says to match the old battery's label.
 - [ ] Merge the bolts and spokes into instanced meshes to cut draw calls (about 760 now), so phones stay smooth.
