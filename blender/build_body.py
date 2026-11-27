@@ -175,6 +175,7 @@ M = {
     'lens': mat('lens_clear', (0.9, 0.92, 0.95), rough=0.01, trans=1.0, ior=1.49),
     'housing': mat('lamp_housing', (0.035, 0.037, 0.042), metal=0.7, rough=0.28),  # r1: dark smoked housing like the photo, not bright metal
     'satin': mat('chrome_satin', (0.95, 0.96, 0.97), metal=1.0, rough=0.30),  # r1: grille chrome, a little rough so it reads bright from any angle
+    'frame': mat('chrome_frame', (0.78, 0.80, 0.83), metal=0.0, rough=0.38),  # round 1: tried metal 1 -> 0.55 -> 0, and faced the band forward; the Blender close-up still shows a black ring (open issue, page uses satinChrome)
     'amber': mat('lamp_amber', (0.95, 0.38, 0.03), rough=0.15, trans=0.6),
     'projector': mat('lamp_projector', (0.85, 0.88, 0.95), rough=0.02, trans=1.0, ior=1.6),
     'tail': mat('lamp_tail', (0.30, 0.008, 0.012), rough=0.06, coat=1.0, trans=0.3, emit=((0.9, 0.02, 0.02), 0.12)),  # r1: dark red lens, was an orange glowing slab
@@ -514,7 +515,7 @@ def even_ts(edgeA, edgeB, t0, t1, proj, n):
         out.append(ts[k] + (ts[k + 1] - ts[k]) * f)
     return out
 
-def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True, mat_of=None, off2=None):
+def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True, mat_of=None, off2=None, face=None):
     """Grid between two 2D edges (functions of t), projected onto the body and lifted by off."""
     ts = even_ts(edgeA, edgeB, t0, t1, proj, N) if even else [t0 + (t1 - t0) * i / N for i in range(N + 1)]
     bm = bmesh.new(); G = []
@@ -540,7 +541,7 @@ def patch(edgeA, edgeB, t0, t1, proj, off, name, material, N=40, Mc=8, even=True
     # face the outside: compare with the direction from the body centre
     for f in bm.faces:
         c = f.calc_center_median()
-        out = Vector((c.x, (c.y - 1.35) * 1.4, c.z - 0.6))
+        out = Vector(face) if face else Vector((c.x, (c.y - 1.35) * 1.4, c.z - 0.6))
         if f.normal.dot(out) < 0: f.normal_flip()
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in (material if isinstance(material, (list, tuple)) else [material]): me.materials.append(M[m])
@@ -591,14 +592,14 @@ def _poly_at(poly):
     return f
 front = []
 front.append(patch(gA, gB, 0.268, 0.598, proj_front, 0.002, 'grille_insert', 'grille', N=33, Mc=40, even=False))
-front.append(patch(_poly_at(_hx), _poly_at(HEX_OUT), 0.0, 6.0, proj_front, 0.012, 'grille_frame', 'satin', N=96, Mc=3,
-                   even=False, off2=0.005))
-front.append(tube(outline(gA, gB, 0.268, 0.598, proj_front, 0.012, n=66), 0.0025, 'grille_frame_edge', 'satin', closed=True))
+front.append(patch(_poly_at(_hx), _poly_at(HEX_OUT), 0.0, 6.0, proj_front, 0.012, 'grille_frame', 'frame', N=96, Mc=3,
+                   even=False, off2=0.005, face=(0, -1, 0)))  # round 1: a third of the band faced backward, smooth shading averaged it to black
+front.append(tube(outline(gA, gB, 0.268, 0.598, proj_front, 0.012, n=66), 0.0025, 'grille_frame_edge', 'frame', closed=True))
 for k, z in enumerate((0.318, 0.372, 0.426, 0.480, 0.534)):
     w = gw(z) - 0.004
     bA = lambda x, z=z: (x, z + 0.0065); bB = lambda x, z=z: (x, z - 0.0065)
     front.append(patch(bA, bB, -w, w, proj_front, 0.006, 'grille_bar%d' % k, 'satin', N=40, Mc=2, even=False, off2=0.009))
-front.append(badge(proj_front, 0.0, 0.534, 0.072, 0.036, 0.013, 'badge_front'))
+# no badge on the grille (no maker logos or badge stand-ins; the old ring read as a dark donut)
 # lower air dam lip under the grille (black)
 lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
 front.append(patch(lipA, lipB, -0.42, 0.42, proj_front, 0.0025, 'air_dam', 'plastic', N=30, Mc=3, even=False))
@@ -669,8 +670,8 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         tails.append(tube(bar, 0.0065, 'tl_led%d' % k + lr, 'tailLed'))
     tails.append(tube(outline(up, lo, 0.30, 0.875, proj_rear, 0.0075, n=60), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
     # bumper reflectors seated in the black lower band (small, flush), not on the paint above it
-    rA = lambda z, sd=sd: (sd * 0.58, z); rB = lambda z, sd=sd: (sd * 0.70, z)
-    front.append(patch(rA, rB, 0.318, 0.358, proj_rear, 0.0045, 'reflector' + lr, 'reflector', N=4, Mc=8, even=False))
+    rA = lambda z, sd=sd: (sd * 0.50, z); rB = lambda z, sd=sd: (sd * 0.74, z)  # round 1: long thin strip like .refs/r05.jpg, was a 12 x 4 cm block
+    front.append(patch(rA, rB, 0.330, 0.350, proj_rear, 0.0045, 'reflector' + lr, 'reflector', N=4, Mc=8, even=False))
 
 # rear: black diffuser lip, plate recess + plate and badge on the lid
 dA = lambda x: (x, 0.318); dB = lambda x: (x, 0.405)
@@ -680,7 +681,7 @@ pA = lambda z: (-0.18, z); pB = lambda z: (0.18, z)
 lid_parts.append(patch(pA, pB, 0.755, 0.905, proj_rear, 0.002, 'plate_recess', 'trim', N=6, Mc=12, even=False))
 qA = lambda z: (-0.152, z); qB = lambda z: (0.152, z)
 lid_parts.append(patch(qA, qB, 0.768, 0.890, proj_rear, 0.005, 'plate', 'plate', N=4, Mc=10, even=False))
-lid_parts.append(badge(proj_rear, 0.0, 0.955, 0.060, 0.030, 0.008, 'badge_rear'))
+# no badge on the lid either (no maker logos or badge stand-ins)
 
 # split the tail lamps between the quarter panels (body) and the trunk lid by which panel each face sits on
 trunk_bvh, body_bvh = bvh_of(parts['trunk'][0]), bvh_of(parts['body'][0])

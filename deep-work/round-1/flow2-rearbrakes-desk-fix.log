@@ -1,0 +1,9 @@
+PASS desktop rearbrakes: symptom card shows "Squeal or grinding when braking"
+PASS desktop rearbrakes: suspect parts glow
+PASS desktop rearbrakes: part picked in 3D
+PASS desktop rearbrakes: practice button on symptom card
+PASS desktop rearbrakes: job opens
+PASS desktop rearbrakes: job runs to Finish (5 steps)
+PASS desktop rearbrakes: parts back after Finish
+PASS desktop rearbrakes: no sideways scroll
+PASS desktop rearbrakes: no page errors

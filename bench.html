@@ -2977,7 +2977,7 @@ const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our
    Replaces the procedural shell, glass, lamps, doors, hood, trunk lid and wheels once it loads. The engine bay,
    wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
    The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
-const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome', chrome_satin: 'satinChrome', plate: 'plateBlank',
+const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome', chrome_satin: 'satinChrome', chrome_frame: 'satinChrome', plate: 'plateBlank',
   lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_drl: 'drl',
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'rubber', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels

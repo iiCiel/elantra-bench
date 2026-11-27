@@ -1,0 +1,9 @@
+PASS phone rearbrakes: symptom card shows "Squeal or grinding when braking"
+PASS phone rearbrakes: suspect parts glow
+PASS phone rearbrakes: part picked in 3D
+PASS phone rearbrakes: practice button on symptom card
+PASS phone rearbrakes: job opens
+PASS phone rearbrakes: job runs to Finish (5 steps)
+PASS phone rearbrakes: parts back after Finish
+PASS phone rearbrakes: no sideways scroll
+PASS phone rearbrakes: no page errors

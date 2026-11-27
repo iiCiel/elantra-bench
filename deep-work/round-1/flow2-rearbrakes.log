@@ -1,0 +1,29 @@
+desktop load: dom 1312 ms, canvas 17363 ms, body ready 24367 ms
+desktop Diagnose tab click handler: 2 ms
+desktop symptom brakenoise: Squeal or grinding when braking
+desktop rearbrakes part link
+desktop rearbrakes practice
+desktop rearbrakes console: [.WebGL-0x1f2c01d90800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels | [.WebGL-0x1f2c01d90800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+phone load: dom 1616 ms, canvas 10806 ms, body ready 14539 ms
+phone Diagnose tab click handler: 2 ms
+phone symptom brakenoise: Squeal or grinding when braking
+phone rearbrakes part link
+phone rearbrakes practice
+PASS desktop rearbrakes: symptom card shows "Squeal or grinding when braking"
+PASS desktop rearbrakes: suspect parts glow
+PASS desktop rearbrakes: part picked in 3D
+PASS desktop rearbrakes: practice button on symptom card
+PASS desktop rearbrakes: job opens
+PASS desktop rearbrakes: job runs to Finish (5 steps)
+PASS desktop rearbrakes: parts back after Finish
+PASS desktop rearbrakes: no sideways scroll
+PASS desktop rearbrakes: no page errors
+PASS phone rearbrakes: symptom card shows "Squeal or grinding when braking"
+PASS phone rearbrakes: suspect parts glow
+PASS phone rearbrakes: part picked in 3D
+PASS phone rearbrakes: practice button on symptom card
+PASS phone rearbrakes: job opens
+PASS phone rearbrakes: job runs to Finish (5 steps)
+PASS phone rearbrakes: parts back after Finish
+PASS phone rearbrakes: no sideways scroll
+PASS phone rearbrakes: no page errors

@@ -1,0 +1,16 @@
+=== brakenoise -> brakesR -> rearbrakes
+desktop load: dom 1142 ms, canvas 16740 ms, body ready 23537 ms
+desktop Diagnose tab click handler: 2 ms
+desktop symptom brakenoise: Squeal or grinding when braking
+desktop rearbrakes part link
+desktop rearbrakes practice
+desktop rearbrakes console: [.WebGL-0x398401de4600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels | [.WebGL-0x398401de4600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+phone load: dom 1564 ms, canvas 10768 ms, body ready 14334 ms
+phone Diagnose tab click handler: 2 ms
+phone symptom brakenoise: Squeal or grinding when braking
+=== nocrank -> battery -> battery
+desktop load: dom 1267 ms, canvas 17146 ms, body ready 24030 ms
+desktop Diagnose tab click handler: 2 ms
+desktop symptom nocrank: Clicks but won't crank
+desktop battery part link
+desktop battery practice
