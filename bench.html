@@ -732,7 +732,7 @@ const JOBS = [
     {t:'Chock the front wheels, release the parking brake, loosen the rear lug nuts, raise the rear and set it on jack stands.',focus:['wheelsR']},
     {t:'Remove both rear wheels.',out:['wheelsR'],focus:['brakesR']},
     {t:'Remove the caliper guide bolts and lift the caliper off the pads. Hang it with wire; never let it hang from the brake hose or the parking-brake cable.',focus:['brakesR']},
-    {t:'Swap the pads and clips. Turn the piston back in with the wind-back tool while pressing on it, and line its slots up the way they sat before. Watch the fluid reservoir so it doesn\'t overflow.',focus:['brakesR','brakefluid']},
+    {t:'Swap the pads and clips. Turn the piston back in with the wind-back tool while pressing on it, and line its slots up the way they sat before. Watch the fluid reservoir so it doesn\'t overflow.',focus:['brakesR','brakefluid'],cam:['brakesR']},
     {t:'Refit the caliper and wheels, torque the lugs to the service manual value, and pump the pedal until it\'s firm. Pull the parking brake: it should hold within its normal number of clicks before you drive.',in:['wheelsR'],focus:['wheelsR']},
    ]},
   // Battery size: most fitment lists (autofiles.com, Interstate, O'Reilly) give Group 47 / H5 for the 2018 Elantra 2.0; getjerry.com and Optima list 48 / H6. So no single size is claimed.
@@ -2712,7 +2712,10 @@ function focusPart(id, ms = 600) {
 function focusIds(ids, ms = 650) { // frame a group of suspects from outside the engine, not from inside the block
   const box = new THREE.Box3(); ids.forEach((id) => { partCenter(id); box.union(tmpBox); });
   const k = 1 / Math.max(0.55, Math.min(1, camera.aspect)); // tall phone stage: back off so wide groups (both front brakes) still fit side to side
-  const c = box.getCenter(new THREE.Vector3()); const dist = k * Math.max(S.view === 'car' ? 20 : 13, Math.min(S.view === 'car' ? 46 : 22, box.getSize(new THREE.Vector3()).length() * 1.5));
+  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
+  const vh = THREE.MathUtils.degToRad(camera.fov) / 2, hh = Math.atan(Math.tan(vh) * camera.aspect); // fit the group's sphere inside the narrower of the two view angles
+  const fit = Math.min(90, r * 1.15 / Math.sin(Math.min(vh, hh)));
+  const dist = Math.max(fit, k * Math.max(S.view === 'car' ? 20 : 13, Math.min(S.view === 'car' ? 46 : 22, r * 3)));
   const dir = camera.position.clone().sub(controls.target); dir.y = Math.max(dir.y, dir.length() * 0.35); goTo(c.clone().add(dir.setLength(dist)), c, ms);
 }
 function select(id, focusCam) {
@@ -2873,7 +2876,7 @@ function applyStep() {
   const job = JOBS.find((j) => j.id === S.job); const out = jobState(job, S.step); const st = job.steps[S.step];
   order.forEach((id) => (parts[id].removeTo = out.has(id) ? 1 : 0));
   const f = new Set([...(st.focus || []), ...(st.in || [])]); S.focusSet = f.size ? f : null; S.focusPulse = true;
-  const ids = [...(st.focus || []), ...(st.out || []), ...(st.in || [])];
+  const ids = st.cam || [...(st.focus || []), ...(st.out || []), ...(st.in || [])]; // cam: what to frame when a glowing part sits far away (brake fluid reservoir up front)
   if (ids.length) focusIds(ids);
   document.body.classList.add('injob');
   render();
