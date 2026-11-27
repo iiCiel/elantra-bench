@@ -188,7 +188,7 @@ M = {
     'reflector': mat('reflector_red', (0.3, 0.01, 0.012), rough=0.2, coat=0.8),
     'liner': mat('wheelwell_liner', (0.018, 0.018, 0.02), rough=0.9),
     'tyre': mat('tyre_rubber', (0.022, 0.022, 0.024), rough=0.82),
-    'rim': mat('rim_alloy', (0.62, 0.63, 0.65), metal=0.85, rough=0.38),
+    'rim': mat('rim_alloy', (0.125, 0.133, 0.149), metal=0.8, rough=0.42),  # round 3: dark gunmetal satin like r07, was bright silver
     'rimDark': mat('rim_inner', (0.06, 0.06, 0.065), metal=0.8, rough=0.5),
     'mirror': mat('mirror_glass', (0.9, 0.9, 0.92), metal=1.0, rough=0.02),
     'disc': mat('brake_disc', (0.25, 0.24, 0.23), metal=1.0, rough=0.45),
@@ -616,8 +616,8 @@ def _poly_at(poly):
 front = []
 front.append(patch(gA, gB, 0.268, 0.598, proj_front, 0.002, 'grille_insert', 'grille', N=33, Mc=40, even=False))
 front.append(patch(_poly_at(_hx), _poly_at(HEX_OUT), 0.0, 6.0, proj_front, 0.012, 'grille_frame', 'frame', N=96, Mc=3,
-                   even=False, off2=0.005, face=(0, -1, 0)))  # round 1: a third of the band faced backward, smooth shading averaged it to black
-front.append(tube(outline(gA, gB, 0.268, 0.598, proj_front, 0.012, n=66), 0.0025, 'grille_frame_edge', 'frame', closed=True))
+                   even=False, off2=0.006, face=(0, -1, 0)))  # round 1: a third of the band faced backward, smooth shading averaged it to black
+front.append(tube(outline(gA, gB, 0.268, 0.598, proj_front, 0.012, n=66), 0.0026, 'grille_frame_edge', 'frame', closed=True))
 # round 2: the frame band is a closed thin slab; smooth shading across its 536 back faces averaged the front to black.
 # Outward normals + flat shading on the frame and its edge tube so the chrome reads in close_front.
 for _o in front[-2:]:
@@ -627,7 +627,7 @@ for _o in front[-2:]:
 for k, z in enumerate((0.318, 0.372, 0.426, 0.480, 0.534)):
     w = gw(z) - 0.004
     bA = lambda x, z=z: (x, z + 0.0065); bB = lambda x, z=z: (x, z - 0.0065)
-    front.append(patch(bA, bB, -w, w, proj_front, 0.006, 'grille_bar%d' % k, 'satin', N=40, Mc=2, even=False, off2=0.009))
+    front.append(patch(bA, bB, -w, w, proj_front, 0.004, 'grille_bar%d' % k, 'satin', N=40, Mc=2, even=False, off2=0.007))  # round 3: set back ~13 mm behind the frame face
 # no badge on the grille (no maker logos or badge stand-ins; the old ring read as a dark donut)
 # lower air dam lip under the grille (black)
 lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
@@ -662,10 +662,10 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
             t = 0.45 + 0.31 * u / 0.8; return (sd * t, lerp_tab(HL_LO, t) + 0.011)
         f = (u - 0.8) / 0.2; t = 0.76 + 0.035 * f
         return (sd * t, (lerp_tab(HL_LO, t) + 0.011) * (1 - f) + (lerp_tab(HL_UP, t) - 0.013) * f)
-    lights.append(tube(edge_line(_j, 0.0, 1.0, proj_front, 0.008, n=60), 0.0075, 'hl_drl' + lr, 'drl'))
+    lights.append(tube(edge_line(_j, 0.0, 1.0, proj_front, 0.008, n=60), 0.0032, 'hl_drl' + lr, 'chrome'))  # round 3: thin chrome strip (SEL has no LED DRL), was a hard white glowing outline
     lights.append(patch(up, lo, 0.805, 0.855, proj_front, 0.006, 'hl_amber' + lr, 'amber', N=8, Mc=6))
     # pass 6: depth. Chrome bezel round the lamp edge, a second (outer) projector with ring, a reflector shelf between them
-    lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0045, 'hl_bezel' + lr, 'chrome', closed=True))
+    lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0030, 'hl_bezel' + lr, 'trim', closed=True))  # round 3: black lamp rim like r07, the chrome ring read as a white outline
     t2 = 0.73; cz2 = (lerp_tab(HL_UP, t2) + lerp_tab(HL_LO, t2)) / 2 + 0.006
     c2, n2 = proj_front(sd * t2, cz2)
     if c2 is not None:
@@ -676,41 +676,53 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         rp = [Vector(v.co) for v in bm.verts]; bm.free()
         q2 = Vector((0, 0, 1)).rotation_difference(n2)
         lights.append(tube([c2 + n2 * 0.005 + (q2 @ p) for p in rp], 0.0035, 'hl_ring2' + lr, 'chrome', closed=True))
-    lights.append(tube(edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t) - 0.030), 0.50, 0.84, proj_front, 0.007, n=40), 0.005, 'hl_shelf' + lr, 'chrome'))
+    lights.append(tube(edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t) - 0.030), 0.50, 0.84, proj_front, 0.007, n=40), 0.0028, 'hl_shelf' + lr, 'chrome'))
     # corner vent: slanted black slot below the lamp's outer half, with one chrome-free slat
     vA = lambda z, sd=sd: (sd * (0.555 + (0.47 - z) * 0.42), z)
     vB = lambda z, sd=sd: (sd * (0.615 + (0.47 - z) * 0.50), z)
     front.append(patch(vA, vB, 0.29, 0.47, proj_front, 0.003, 'vent' + lr, 'plastic', N=16, Mc=4, even=False))
     front.append(tube(outline(vA, vB, 0.29, 0.47, proj_front, 0.004, n=16), 0.004, 'vent_rim' + lr, 'trim', closed=True))
+    # round 3: three horizontal slats across the corner slot (r07: slatted black intake where fog lamps sit on other trims)
+    for zz in (0.335, 0.380, 0.425):
+        front.append(tube(edge_line(lambda u, sd=sd, zz=zz: (sd * (vA(zz)[0] * sd + (vB(zz)[0] * sd - vA(zz)[0] * sd) * u), zz), 0.06, 0.94, proj_front, 0.006, n=8), 0.0035, 'vent_slat' + lr, 'satin'))
 
 # ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
-TL_UP = [(0.30, 0.988), (0.45, 0.997), (0.65, 0.998), (0.80, 0.995), (0.95, 0.988), (1.10, 0.976), (1.28, 0.958)]
-TL_LO = [(0.30, 0.928), (0.45, 0.900), (0.60, 0.878), (0.75, 0.860), (0.90, 0.852), (1.05, 0.866), (1.18, 0.902), (1.28, 0.952)]  # round 2: blunt 6 cm inner end, 14 cm at the corner like r08
-TL_T1 = 1.28   # round 2: lamp runs round the corner (proj_wrap) and ends in a point on the quarter panel
+# round 3: boomerang like .refs/r08.jpg. Pointed inner end on the lid, widest (~13 cm) just round the corner on the
+# quarter, tapering to a second point on the side. Top edge sits ~6 cm under the deck edge (level with the plate top).
+TL_UP = [(0.34, 0.952), (0.45, 0.962), (0.65, 0.966), (0.85, 0.962), (1.00, 0.954), (1.15, 0.940), (1.30, 0.922)]
+TL_LO = [(0.34, 0.944), (0.45, 0.926), (0.60, 0.898), (0.75, 0.868), (0.90, 0.842), (1.02, 0.834), (1.15, 0.850), (1.25, 0.884), (1.30, 0.916)]
+TL_T0 = 0.34
+TL_T1 = 1.30   # round 2: lamp runs round the corner (proj_wrap) and ends in a point on the quarter panel
 tails = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
     lo = lambda t, sd=sd: (sd * t, lerp_tab(TL_LO, t))
-    tails.append(patch(up, lo, 0.30, TL_T1, proj_wrap, 0.002, 'tl_housing' + lr, 'tailHousing', N=72, Mc=8))
-    tails.append(patch(up, lo, 0.30, TL_T1, proj_wrap, 0.009, 'tl_lens' + lr, ['tail', 'lens'], N=72, Mc=8,
-                       mat_of=lambda u, v: 1 if (0.17 < u < 0.33 and 0.45 < v < 0.75) else 0))  # clear reverse-lamp strip
+    tails.append(patch(up, lo, TL_T0, TL_T1, proj_wrap, 0.002, 'tl_housing' + lr, 'tailHousing', N=72, Mc=8))
+    tails.append(patch(up, lo, TL_T0, TL_T1, proj_wrap, 0.009, 'tl_lens' + lr, ['tail', 'lens'], N=72, Mc=8,
+                       mat_of=lambda u, v: 1 if (0.30 < u < 0.46 and 0.30 < v < 0.62) else 0))  # clear reverse-lamp strip
     # pass 6: inner lamp shape. Two LED light bars sit inside the lens, over the dark housing
     for k, fr in enumerate((0.30, 0.62)):
-        bar = edge_line(lambda t, sd=sd, fr=fr: (sd * t, lerp_tab(TL_LO, t) + fr * (lerp_tab(TL_UP, t) - lerp_tab(TL_LO, t))), 0.34 if k else 0.36, 1.16 if k else 1.10, proj_wrap, 0.006, n=60)
+        bar = edge_line(lambda t, sd=sd, fr=fr: (sd * t, lerp_tab(TL_LO, t) + fr * (lerp_tab(TL_UP, t) - lerp_tab(TL_LO, t))), 0.40 if k else 0.48, 1.24 if k else 1.18, proj_wrap, 0.006, n=60)
         tails.append(tube(bar, 0.0065, 'tl_led%d' % k + lr, 'tailLed'))
-    tails.append(tube(outline(up, lo, 0.30, TL_T1, proj_wrap, 0.0075, n=80), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
-    # bumper reflectors seated in the black lower band (small, flush), not on the paint above it
-    rA = lambda z, sd=sd: (sd * 0.50, z); rB = lambda z, sd=sd: (sd * 0.74, z)  # round 1: long thin strip like .refs/r05.jpg, was a 12 x 4 cm block
-    front.append(patch(rA, rB, 0.330, 0.350, proj_rear, 0.0045, 'reflector' + lr, 'reflector', N=4, Mc=8, even=False))
+    tails.append(tube(outline(up, lo, TL_T0, TL_T1, proj_wrap, 0.0075, n=80), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
+    # round 3: long thin red reflector slit low on the bumper corner, wrapping onto the side (r08), above the diffuser
+    rA = lambda t, sd=sd: (sd * t, 0.418); rB = lambda t, sd=sd: (sd * t, 0.432)
+    front.append(patch(rA, rB, 0.50, 0.98, proj_wrap, 0.0035, 'reflector' + lr, 'reflector', N=24, Mc=2))
+    # round 3: two black slots in the diffuser at each corner (r08: dark pill shapes under the bumper)
+    sA = lambda t, sd=sd: (sd * t, 0.352); sB = lambda t, sd=sd: (sd * t, 0.384)
+    front.append(patch(sA, sB, 0.34, 0.62, proj_rear, 0.0042, 'diff_slot' + lr, 'trim', N=14, Mc=3, even=False))
 
-# round 2: bumper joint line across the back and round the corner towards the rear arch (r08), so the rear is not one slab
-front.append(tube(edge_line(lambda t: (t, 0.70), -1.30, 1.30, proj_wrap, -0.0004, n=160), 0.0011, 'bumper_joint', 'trim'))
-# rear: black diffuser lip, plate recess + plate and badge on the lid
-dA = lambda x: (x, 0.318); dB = lambda x: (x, 0.405)
-front.append(patch(dA, dB, -0.70, 0.70, proj_rear, 0.0025, 'diffuser', 'plastic', N=40, Mc=4, even=False))
+# round 3: the black "rail" round the bumper was the round-2 joint tube + its shadowed crease; gone. The real AD rear has
+# a soft horizontal crease just under the lid edge: drawn as a thin paint-coloured ridge, not a black line.
+front.append(tube(edge_line(lambda t: (t, 0.700), -0.62, 0.62, proj_rear, 0.0006, n=80), 0.0022, 'bumper_crease', 'paint'))
+# rear: black diffuser band across the bottom of the bumper (r08: about 9 cm tall, wraps to the arches)
+dA = lambda t: (t, 0.300); dB = lambda t: (t, 0.395)
+front.append(patch(dA, dB, -1.02, 1.02, proj_wrap, 0.003, 'diffuser', 'plastic', N=80, Mc=5))
 lid_parts = []
 pA = lambda z: (-0.18, z); pB = lambda z: (0.18, z)
-lid_parts.append(patch(pA, pB, 0.755, 0.905, proj_rear, 0.002, 'plate_recess', 'trim', N=6, Mc=12, even=False))
+lid_parts.append(patch(pA, pB, 0.752, 0.908, proj_rear, 0.0015, 'plate_recess', 'trim', N=6, Mc=12, even=False))
+# round 3: recess rim, a paint lip round the plate pocket so it reads sunk into the lid
+lid_parts.append(tube(outline(pA, pB, 0.752, 0.908, proj_rear, 0.004, n=40), 0.005, 'plate_lip', 'paint', closed=True))
 qA = lambda z: (-0.152, z); qB = lambda z: (0.152, z)
 lid_parts.append(patch(qA, qB, 0.768, 0.890, proj_rear, 0.005, 'plate', 'plate', N=4, Mc=10, even=False))
 # no badge on the lid either (no maker logos or badge stand-ins)
@@ -786,8 +798,10 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     # corner of the window and a short arm runs from it into the cap.
     sail = rbox(0.03, 0.17, 0.09, 'mirror_sail' + lr, 'trim', levels=1)
     place(sail, p - n.normalized() * 0.004, normal=n.normalized())
-    arm = rbox(0.12, 0.055, 0.04, 'mirror_arm' + lr, 'trim', levels=2)
-    arm.location = p + Vector((sd * 0.06, 0.02, 0.025)); bake_transform(arm)
+    # round 3: the checker saw the far cap hovering over the hood corner (thin 55 mm arm). Fatter stalk that runs
+    # the full gap from the sail into the cap, so the cap reads as attached from every angle.
+    arm = rbox(0.14, 0.08, 0.075, 'mirror_arm' + lr, 'trim', levels=2)
+    arm.location = p + Vector((sd * 0.07, 0.025, 0.03)); bake_transform(arm)
     foot = join([sail, arm], 'mirror_foot' + lr)
     handles = []
     for dk, y in (('F', 1.24), ('R', 2.33)):
@@ -799,6 +813,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         rec.location = hp + hn * 0.001; bake_transform(rec)
         parts['door' + dk + lr].append(hd); parts['door' + dk + lr].append(rec)
     parts['doorF' + lr] += [head, glassm, foot]
+# round 3: wipers tried here (ray-cast onto the cage) landed on the mid hood, not the glass base; removed, listed as weak
 for k in list(parts):
     if len(parts[k]) > 1: parts[k] = [join(parts[k], k)]
 
@@ -825,10 +840,11 @@ def lathe(profile, segs, name, material, closed_profile=False):
 def spoke(a_c, side, name, N=7):
     """round 2: one blade of a split pair (16-in SEL rim: 5 twisted split pairs = 10 spokes).
     a_c = pair centre angle, side = -1/+1. Blade runs hub->rim, gap opens toward the rim, tip swept by `tw`."""
-    r0, r1 = 0.072, 0.200
-    d0, d1 = 0.0140, 0.0290         # half distance between the pair's centre lines (root, tip)
-    w0, w1, t = 0.0240, 0.0480, 0.020
-    tw = 0.10                       # turbine sweep (rad) at the tip
+    # round 3: flat, wide, faceted blades with hard edges (r07): the pair touches at the hub and opens toward the rim
+    r0, r1 = 0.064, 0.200
+    d0, d1 = 0.0130, 0.0360         # half distance between the pair's centre lines (root, tip)
+    w0, w1, t = 0.0260, 0.0520, 0.022
+    tw = 0.06                       # slight turbine sweep (rad) at the tip
     bm = bmesh.new(); secs = []
     for i in range(N + 1):
         u = i / N
@@ -837,10 +853,10 @@ def spoke(a_c, side, name, N=7):
         rad = Vector((0, math.cos(a), math.sin(a))); tng = Vector((0, -math.sin(a), math.cos(a)))
         off = side * (d0 + (d1 - d0) * u)
         w = w0 + (w1 - w0) * u
-        x = 0.066 + 0.012 * math.sin(math.pi * min(1.0, u * 1.15)) * 0.6 + 0.006 * u   # domed face, dished toward the lip
+        x = 0.0745 + 0.0040 * u        # flat face, stepping out slightly to meet the lip
         c = rad * r + tng * off + Vector((x, 0, 0))
-        ridge = 0.0035                                 # raised centre facet
-        sec = [bm.verts.new(c + tng * (-w / 2)), bm.verts.new(c + Vector((ridge, 0, 0))), bm.verts.new(c + tng * (w / 2)),
+        ridge = 0.0028                                 # two flat facets meeting at a hard ridge, off-centre like the real blade
+        sec = [bm.verts.new(c + tng * (-w / 2)), bm.verts.new(c + tng * (side * w * 0.12) + Vector((ridge, 0, 0))), bm.verts.new(c + tng * (w / 2)),
                bm.verts.new(c + tng * (w / 2 * 0.8) - Vector((t, 0, 0))), bm.verts.new(c + tng * (-w / 2 * 0.8) - Vector((t, 0, 0)))]
         secs.append(sec)
     for i in range(N):
@@ -861,7 +877,8 @@ def build_wheel():
     # round 2: bigger, thinner-lipped 16-in rim (bead seat r 0.203) and a wider hub carrying the 114.3 mm lug circle
     barrel = lathe([(-0.083, 0.208), (-0.075, 0.198), (0.060, 0.198), (0.068, 0.186)], 48, 'barrel', 'rimDark')
     lip = lathe([(0.068, 0.186), (0.079, 0.192), (0.084, 0.203), (0.083, 0.211), (0.078, 0.2145), (0.068, 0.214)], 64, 'lip', 'rim')
-    hub = lathe([(0.04, 0.0), (0.06, 0.0), (0.073, 0.030), (0.0755, 0.068), (0.070, 0.080), (0.05, 0.082)], 40, 'hub', 'rim')
+    # round 3: smaller hub, ~35% of the 0.203 m rim radius (r07), still covering the 114.3 mm lug circle
+    hub = lathe([(0.04, 0.0), (0.064, 0.0), (0.075, 0.024), (0.0775, 0.058), (0.073, 0.068), (0.05, 0.071)], 40, 'hub', 'rim')
     parts_w = [tyre, barrel, lip, hub]
     for k in range(5):
         a = 2 * math.pi * k / 5 + math.pi / 2
@@ -894,6 +911,12 @@ for nm, o in wheels.items():
     for c in list(d.users_collection): c.objects.unlink(d)
     COL_RENDER.objects.link(d); d.location = o.location + Vector((-sd * 0.02, 0, 0))
 cab = offset(parts['body'][0], -0.03, 'cabin_shell', 'interior', COL_RENDER)
+# round 3: the inward offset pushed OUT where cap normals flip: a dark bar 3 cm past the rear bumper (the "black rail",
+# ray-cast hit cabin_shell at y 3.71, z 0.70) and 5 cm past the nose. It only has to darken the view through the glass,
+# so keep the cowl-to-deck part (y 0.20 .. 3.30) and drop the rest.
+_bm = bmesh.new(); _bm.from_mesh(cab.data)
+bmesh.ops.delete(_bm, geom=[v for v in _bm.verts if not (0.20 < v.co.y < 3.30)], context='VERTS')
+_bm.to_mesh(cab.data); _bm.free()
 
 print('PARTS', {k: (len(v[0].data.polygons)) for k, v in parts.items()}, 'wheel faces', len(wheels['wheelFL'].data.polygons))
 bpy.data.objects.remove(cage)
@@ -966,6 +989,7 @@ if DO_RENDER:
     # r1: 3/4 compares use the blue AD photos .refs/r01.jpg (front-left) and .refs/r02.jpg (rear-left), with the camera
     # placed to frame the car the way each photo does. Extra views (EB_OUT folder) are for the deep-work proof.
     OUT = os.environ.get('EB_OUT')
+    if OUT and not os.path.isabs(OUT): OUT = os.path.join(ROOT, OUT)  # round 3: relative paths landed in C:\deep-work
     shots = [
         ('front34', 33, (3.60, -2.68, 1.00), (0.0, 1.15, 0.58), '.refs/r01.jpg'),
         ('side', 40, (8.6, 1.32, 0.95), (0, 1.35, 1.0), '.refs/side_level_bp.png'),  # level side elevation, the-blueprints.com Hyundai Elantra (2017), 4569/2700 mm, scaled to 2.70 m wheelbase
@@ -998,6 +1022,7 @@ if DO_RENDER:
         print('RENDERED', nm)
 
 BLEND = os.environ.get('EB_BLEND')
+if BLEND and not os.path.isabs(BLEND): BLEND = os.path.join(ROOT, BLEND)
 if BLEND:
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     print('BLEND', BLEND)

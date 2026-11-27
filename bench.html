@@ -1073,7 +1073,7 @@ const M = {
   plate: std({ color: 0xffffff, map: T.plate, roughness: 0.5, metalness: 0.2 }),
   plateBlank: std({ color: 0xd2d4d8, roughness: 0.4, metalness: 0.2 }), // Blender body's plate blank (no texture UVs), was falling back to paint
   tire: std({ color: 0x151617, roughness: 0.86, normalMap: T.tread, normalScale: v2(1.6) }),
-  rim: phys({ color: 0xa9aeb3, metalness: 0.85, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
+  rim: phys({ color: 0x63666c, metalness: 0.8, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
   rimDark: std({ color: 0x2b2e33, metalness: 0.7, roughness: 0.4 }),
   rotor: std({ color: 0x8e9499, metalness: 1, roughness: 0.42, roughnessMap: T.brushR }),
   rotorHat: std({ color: 0x5d544e, metalness: 0.7, roughness: 0.65, normalMap: T.castN }),
@@ -1242,6 +1242,9 @@ part('block', 'Engine block', 'bottom', { shell: true, m: 'castAlu' }, (g, m) =>
   [-1.76, -0.88, 0, 0.88, 1.76].forEach((x) => [-0.88, 0.88].forEach((z) => mesh(g, rbox(x - 0.05, x + 0.05, -0.2, 1.75, z - 0.04, z + 0.04, 0.02), m)));
   [[-0.9, 1.15], [0.9, 1.15]].forEach(([x, y]) => mesh(g, cylZ(0.11, 0.05, 24), M.steel, x, y, 0.88));
   mesh(g, rbox(0.7, 1.4, 0.15, 0.75, 0.84, 1.0, 0.05), m); // oil filter boss
+  // round 3: machined deck face with a chamfered top edge, and a cast parting line along each side at the skirt
+  mesh(g, rbox(-1.92, 1.92, DECK - 0.06, DECK, -0.872, 0.872, 0.025), M.machined);
+  [0.872, -0.872].forEach((z) => mesh(g, rbox(-1.88, 1.88, 0.96, 1.0, z - 0.012, z + 0.012, 0.01), m));
   bolts(g, [-1.6, -0.8, 0, 0.8, 1.6].flatMap((x) => [[x, 2.22, 0.9], [x, 2.22, -0.9]]), 'z');
 });
 part('ladder', 'Lower crankcase', 'bottom', { shell: true, ex: [0, -1.7, 0], m: 'castAlu' }, (g, m) => {
@@ -1352,7 +1355,7 @@ part('mounts', 'Engine mounts', 'bottom', { ex: [1.4, 1.2, 0], m: 'castAlu' }, (
 /* Head & valvetrain */
 part('head', 'Cylinder head', 'head', { shell: true, ex: [0, 2.0, 0], m: 'castAlu' }, (g, m) => {
   // tapered casting (narrower at the cam deck), head-gasket line at the deck and a cast ledge along each side
-  mesh(g, extrX(poly([[-0.85, DECK + 0.02], [0.85, DECK + 0.02], [0.85, 2.86], [0.74, 3.13], [-0.74, 3.13], [-0.85, 2.86]]), 3.76, 0.02), m);
+  mesh(g, extrX(poly([[-0.81, DECK + 0.06], [0.81, DECK + 0.06], [0.81, 2.86], [0.70, 3.09], [-0.70, 3.09], [-0.81, 2.86]]), 3.68, 0.04), m); // round 3: 4 mm bevel on every casting edge (shape inset so the outside size is unchanged)
   mesh(g, rbox(-1.9, 1.9, DECK - 0.005, DECK + 0.025, -0.86, 0.86, 0.008), M.castDark);
   [0.87, -0.87].forEach((z) => mesh(g, rbox(-1.86, 1.86, 2.86, 2.91, z - 0.03, z + 0.03, 0.015), m));
   [-1.76, -0.88, 0, 0.88, 1.76].forEach((x) => [CAMZ, -CAMZ].forEach((z) => mesh(g, rbox(x - 0.1, x + 0.1, 2.96, 3.14, z - 0.18, z + 0.18, 0.03), m)));
@@ -1365,9 +1368,12 @@ part('valvecover', 'Valve cover', 'head', { shell: true, ex: [0, 3.3, 0], m: 'bl
   mesh(g, rbox(-1.72, 1.72, 3.48, 3.54, -0.26, 0.26, 0.03), m);
   CX.forEach((x) => mesh(g, lathe([[0.15, 0], [0.15, 0.05], [0.11, 0.06], [0.1, 0.02]], 28), m, x, 3.52, 0));
   // stiffening ribs across the top, front and back of the coil row (clear of the PCV valve and the oil fill neck)
+  // round 3: a long cam hump over each camshaft, as on the moulded cover (the exhaust-side one stops short of the PCV valve)
+  const hump = (x0, x1, z) => mesh(g, rbox(x0, x1, 3.42, 3.6, z - 0.15, z + 0.15, 0.075), m);
+  hump(-1.78, 1.78, 0.47); hump(-1.78, 0.42, -0.47); hump(0.8, 1.78, -0.47);
   [-1.72, -0.88, 0, 0.88, 1.72].forEach((x) => [[0.3, 0.72], [-0.72, -0.3]].forEach(([z0, z1]) => {
     if ((Math.abs(x - 0.88) < 0.01 && z0 < 0) || (Math.abs(x) < 0.01 && z0 < 0)) return; // fill neck / PCV live here
-    mesh(g, rbox(x - 0.03, x + 0.03, 3.48, 3.58, z0, z1, 0.02), m);
+    mesh(g, rbox(x - 0.03, x + 0.03, 3.48, 3.65, z0, z1, 0.02), m);
   }));
   [0.66, -0.66].forEach((z) => mesh(g, rbox(-1.72, 1.72, 3.48, 3.56, z - 0.03, z + 0.03, 0.02), m));
   // oil fill neck under the cap
@@ -1450,7 +1456,11 @@ part('timingcover', 'Timing cover', 'timing', { shell: true, ex: [2.4, 0, 0], m:
   // crank front seal and its boss
   mesh(g, latheX([[0.3, 0], [0.34, 0.02], [0.34, 0.05], [0.26, 0.06]], 40), m, 2.14, 0, 0);
   mesh(g, latheX([[0.21, 0], [0.26, 0], [0.26, 0.03], [0.21, 0.03]], 40), M.rubber, 2.17, 0, 0);
-  bolts(g, [[-0.62, 0.22], [-0.62, -0.22], [-0.3, 0.6], [-0.3, -0.6], [0.4, 0.74], [0.4, -0.74], [1.4, 0.76], [1.4, -0.76], [2.3, 0.78], [2.3, -0.78], [3.0, 0.7], [3.0, -0.7], [3.3, 0.3], [3.3, -0.3]].map(([y, z]) => [2.16, y, z]), 'x');
+  // round 3: a cast boss under every cover bolt, bolts seated on top of them
+  const TCB = [[-0.62, 0.22], [-0.62, -0.22], [-0.3, 0.6], [-0.3, -0.6], [0.4, 0.74], [0.4, -0.74], [1.4, 0.76], [1.4, -0.76], [2.3, 0.78], [2.3, -0.78], [3.0, 0.7], [3.0, -0.7], [3.3, 0.3], [3.3, -0.3]];
+  const boss = latheX([[0.001, 0], [0.078, 0], [0.078, 0.028], [0.064, 0.045], [0.001, 0.045]], 20);
+  TCB.forEach(([y, z]) => mesh(g, boss, m, 2.13, y, z));
+  bolts(g, TCB.map(([y, z]) => [2.195, y, z]), 'x');
 });
 part('ocv', 'Oil control valves', 'head', { ex: [0.8, 1.6, 0], m: 'blackPlastic' }, (g, m) => {
   [0.95, -0.95].forEach((z) => { mesh(g, cylZ(0.075, 0.28, 20), m, 1.7, 3.05, z); mesh(g, rbox(1.6, 1.8, 3.0, 3.16, z > 0 ? z + 0.12 : z - 0.24, z > 0 ? z + 0.24 : z - 0.12, 0.02), M.greyPlastic); bolts(g, [[1.55, 3.18, z]]); });
@@ -1466,6 +1476,9 @@ part('sparkplugs', 'Spark plugs', 'ignition', { ex: [0, 2.9, 0], m: 'ceramic' },
 part('coils', 'Ignition coils', 'ignition', { ex: [0, 4.7, 0], m: 'blackPlastic' }, (g, m) => {
   CX.forEach((x) => {
     mesh(g, rbox(x - 0.11, x + 0.11, 3.56, 3.92, -0.15, 0.15, 0.05), m);
+    // round 3: cap seam and a raised grip band, so each coil pack reads as a moulded part
+    mesh(g, rbox(x - 0.118, x + 0.118, 3.84, 3.86, -0.158, 0.158, 0.008), M.castDark);
+    [3.64, 3.7].forEach((y) => mesh(g, rbox(x - 0.116, x + 0.116, y, y + 0.025, -0.156, 0.156, 0.01), m));
     // mounting ear with its bolt, toward the back of the cover
     mesh(g, rbox(x - 0.06, x + 0.06, 3.58, 3.64, -0.3, -0.1, 0.02), m);
     bolts(g, [[x, 3.66, -0.24]]);
@@ -1499,9 +1512,19 @@ part('harness', 'Wiring harness', 'accessory', { ex: [0, 1.2, 1.4], m: 'ribbed' 
 });
 
 /* Intake & fuel */
+function shapedRunner(pts, sx, seg = 72, rad = 24) { // tube whose radius tapers 0.2 -> 0.25 with a bell flare at the end; x squashed by sx
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'catmullrom', 0.5);
+  const g = new THREE.TubeGeometry(curve, seg, 1, rad, false), pos = g.attributes.position, c = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg; curve.getPointAt(t, c); const r = 0.2 + 0.05 * t + (t > 0.86 ? 0.07 * ((t - 0.86) / 0.14) ** 2 : 0);
+    for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; pos.setXYZ(k, c.x + (pos.getX(k) - c.x) * r * sx, c.y + (pos.getY(k) - c.y) * r, c.z + (pos.getZ(k) - c.z) * r); }
+  }
+  g.computeVertexNormals(); return g;
+}
 part('intakeManifold', 'Intake manifold', 'intake', { ex: [0, 0.5, 2.3], m: 'nylonBlack' }, (g, m) => {
   // four long runners loop up from the head, over and down to the plenum at the front
-  CX.forEach((x) => { const r = mesh(g, tube([[x, 2.62, 0.84], [x, 3.12, 1.05], [x, 3.25, 1.5], [x, 2.95, 1.98], [x, 2.35, 2.25], [x, 1.85, 2.18]], 0.22, false, 64, 20), m); r.scale.x = 0.92; r.position.x = x * 0.06; });
+  // round 3: runners are oval (narrow along the crank), grow toward the plenum and flare into it, like the moulded nylon part
+  CX.forEach((x) => mesh(g, shapedRunner([[x * 0.98, 2.62, 0.84], [x * 0.98, 3.12, 1.05], [x * 0.98, 3.25, 1.5], [x * 0.98, 2.95, 1.98], [x * 0.98, 2.35, 2.25], [x * 0.98, 1.85, 2.18]], 0.78), m));
   // runners stay separate; only a thin tie rib joins them across the top
   const tie = tube([[-1.45, 3.27, 1.5], [1.45, 3.27, 1.5]], 0.035, false, 8, 8); mesh(g, tie, m);
   // a flange at the head end of each runner, plus a weld bead where each runner meets the plenum
@@ -3057,6 +3080,8 @@ async function loadBodyGLB() {
   hideIn(parts.body.group, (o) => o.material && o.material.color && parts.body.mat && o.material.color.getHex() === parts.body.mat.color.getHex());
   // light-gray dash panels (7c8086) showed through the windshield base as pointed slivers at the A-pillar
   if (parts.dash) hideIn(parts.dash.group, (o) => o.material && o.material.color && o.material.color.getHexString() === '7c8086');
+  // round 3: the procedural wipers were laid on the old shell and floated over the hood; the GLB has its own on the glass
+  hideIn(parts.body.group, (o) => isSrc(o, [M.wiper]));
   ['glass', 'lights', 'wheelsF', 'wheelsR'].forEach((id) => hideIn(parts[id].group, () => true));
   parts.doors.hinges.forEach((h) => hideIn(h, () => true));
   ['hood', 'trunk'].forEach((id) => hideIn(parts[id].hinge, (o) => o.material === parts[id].mat || o.material.side === THREE.BackSide));
