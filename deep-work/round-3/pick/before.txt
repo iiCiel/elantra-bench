@@ -1,0 +1,8 @@
+237,378 -> ?<?<doors [MeshPhysicalMaterial 1f3e85] d=68.04 | ?<?<doors [MeshStandardMaterial 050506] d=68.11 | ?<?<doors [MeshStandardMaterial 2b2e33] d=69.02 | ?<?<doors [MeshStandardMaterial d8dee4] d=69.11
+250,382 -> ?<?<doors [MeshPhysicalMaterial 0b0c0e] d=67.90 | ?<?<doors [MeshStandardMaterial 2b2e33] d=67.99 | ?<? [ShadowMaterial 000000] d=127.63
+480,410 -> ?<body<? [MeshPhysicalMaterial 1f3e85] d=57.70 | ?<?<? [MeshStandardMaterial 8a8e93] d=71.81 | ?<?<? [MeshStandardMaterial 8a8e93] d=72.02 | ?<body<? [MeshPhysicalMaterial 1f3e85] d=82.84
+500,350 -> ?<glass<? [MeshPhysicalMaterial 0c1418] d=61.56 | ?<body<? [MeshStandardMaterial 24272b] d=83.94 | ?<? [ShadowMaterial 000000] d=144.93
+630,330 -> ?<?<doors [MeshPhysicalMaterial 0c1418] d=66.86 | ?<body<? [MeshStandardMaterial 24272b] d=90.11 | ?<lights<? [MeshStandardMaterial 1a0507] d=90.13 | ?<? [ShadowMaterial 000000] d=161.14
+660,330 -> ?<?<doors [MeshPhysicalMaterial 0c1418] d=68.97 | ?<?<trunk [MeshStandardMaterial 24272b] d=89.25 | ?<?<trunk [MeshStandardMaterial 1a0507] d=89.28 | ?<? [ShadowMaterial 000000] d=161.53
+330,400 -> ?<glass<? [MeshPhysicalMaterial 0c1418] d=62.15 | ?<?<doors [MeshStandardMaterial 2b2e33] d=73.07 | ?<? [ShadowMaterial 000000] d=117.71
+545,400 -> ?<?<doors [MeshPhysicalMaterial 0c1418] d=59.98 | ?<?<seats [MeshStandardMaterial 6f7378] d=80.99 | ?<?<seats [MeshStandardMaterial 8a8e93] d=81.06 | ?<body<? [MeshStandardMaterial 0f1011] d=83.09
