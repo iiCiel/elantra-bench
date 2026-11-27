@@ -1,0 +1,32 @@
+desktop load: dom 1233 ms, canvas 16348 ms, body ready 22965 ms
+desktop frames (default quality, playing): {"n":3,"medMs":1517,"maxMs":1517,"dpr":1,"canvas":[954,775]}
+desktop Diagnose tab click handler: 2 ms
+desktop symptom misfire: Misfire P0300–P0304 / rough idle
+desktop plugs part link
+desktop plugs practice
+desktop plugs console: [.WebGL-0x6f5401dc5e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels | [.WebGL-0x6f5401dc5e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+phone load: dom 1722 ms, canvas 11448 ms, body ready 15038 ms
+phone frames (default quality, playing): {"n":5,"medMs":783,"maxMs":800,"dpr":3,"canvas":[534,832]}
+phone Diagnose tab click handler: 2 ms
+phone symptom misfire: Misfire P0300–P0304 / rough idle
+phone plugs part link
+phone plugs practice
+PASS desktop plugs: symptom card shows "Misfire P0300–P0304 / rough idle"
+PASS desktop plugs: suspect parts glow
+PASS desktop plugs: part picked in 3D
+PASS desktop plugs: practice button on symptom card
+PASS desktop plugs: job opens
+PASS desktop plugs: job runs to Finish (6 steps)
+PASS desktop plugs: parts back after Finish
+PASS desktop plugs: no sideways scroll
+PASS desktop plugs: no page errors
+PASS phone plugs: symptom card shows "Misfire P0300–P0304 / rough idle"
+PASS phone plugs: suspect parts glow
+PASS phone plugs: part picked in 3D
+PASS phone plugs: practice button on symptom card
+PASS phone plugs: job opens
+PASS phone plugs: job runs to Finish (6 steps)
+PASS phone plugs: parts back after Finish
+PASS phone plugs: no sideways scroll
+PASS phone plugs: no page errors
+EXIT 0

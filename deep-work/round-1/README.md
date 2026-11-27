@@ -246,3 +246,8 @@ Still weak on the outside:
 - Tail lamp is still thin; the real car has a big wraparound lamp and a crease in the trunk lid.
 - Paint is a darker blue than the photo, and the nose reads long in the side view.
 - The side compare is against a drawing, not a photo.
+
+## Plugs, belt and air-filter flows (run one at a time, timeout 540 s)
+
+Plugs (misfire -> Spark plugs -> Spark plugs & coils), flow2-plugs.log: 18 PASS, 0 FAIL, EXIT 0 (desktop and phone, job runs to Finish in 6 steps, no page errors).
+Bug found in the phone shot: after tapping a symptom the page stayed scrolled down the list, so the symptom card opened off screen (phone-battery-1-diagnose.png from earlier shows the same). Cause: on phone the page scrolls, not the panel, so panel.scrollTop = 0 did nothing. Fix in bench.html: on narrow screens scroll the card into view. Rerun flow2-plugs-phone-fix.log: 9 PASS, 0 FAIL; flow2/phone-plugs-1-diagnose.png now opens on the misfire card.

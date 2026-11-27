@@ -2849,6 +2849,8 @@ function renderDiag() {
     ensureVisibleFor(ids);
     if (ids.some((id) => parts[id].isCar)) goTo(viewPos('car'), VIEWS.car.tgt, 600); else focusIds(ids);
     renderDiag(); pane.closest('.panel').scrollTop = 0;
+    // phone: the page scrolls, not the panel, so the card opened off screen above the list (round 1, flow2 phone shots)
+    if (matchMedia('(max-width:860px)').matches) { const cd = pane.querySelector('.card'); if (cd) cd.scrollIntoView({ block: 'start' }); }
   });
   const c = $('diagClear'); if (c) c.onclick = () => { if (sndStop) sndStop(); clearDiag(true); };
   const pl = $('diagPlay'); if (pl) pl.onclick = () => playSound(DIAG.find((x) => x.id === S.diag).snd);
