@@ -1,0 +1,32 @@
+desktop load: dom 1158 ms, canvas 16370 ms, body ready 22960 ms
+desktop frames (default quality, playing): {"n":4,"medMs":1500,"maxMs":1500,"dpr":1,"canvas":[954,775]}
+desktop Diagnose tab click handler: 2 ms
+desktop symptom hesitate: Hesitates or lacks power
+desktop air part link
+desktop air practice
+desktop air console: [.WebGL-0x6c0c0040f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels | [.WebGL-0x6c0c0040f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+phone load: dom 1793 ms, canvas 11209 ms, body ready 14801 ms
+phone frames (default quality, playing): {"n":5,"medMs":800,"maxMs":800,"dpr":3,"canvas":[534,832]}
+phone Diagnose tab click handler: 2 ms
+phone symptom hesitate: Hesitates or lacks power
+phone air part link
+phone air practice
+PASS desktop air: symptom card shows "Hesitates or lacks power"
+PASS desktop air: suspect parts glow
+PASS desktop air: part picked in 3D
+PASS desktop air: practice button on symptom card
+PASS desktop air: job opens
+PASS desktop air: job runs to Finish (3 steps)
+PASS desktop air: parts back after Finish
+PASS desktop air: no sideways scroll
+PASS desktop air: no page errors
+PASS phone air: symptom card shows "Hesitates or lacks power"
+PASS phone air: suspect parts glow
+PASS phone air: part picked in 3D
+PASS phone air: practice button on symptom card
+PASS phone air: job opens
+PASS phone air: job runs to Finish (3 steps)
+PASS phone air: parts back after Finish
+PASS phone air: no sideways scroll
+PASS phone air: no page errors
+EXIT 0
