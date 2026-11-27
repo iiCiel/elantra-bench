@@ -1808,7 +1808,7 @@ function halfRing(z) {
   for (let s = 0; s < SEGN.length; s++) for (let k = 0; k < SEGN[s]; k++) { const p = cur.getPoint((s + k / SEGN[s]) / nC); out.push([p.x, p.y]); }
   out.push([0, cur.getPoint(1).y]); out[0][0] = 0; return out;
 }
-const ZB = { HOOD_B: -0.75, COWL_B: -2.75, WS_TOP: -10.7, BL_TOP: -25.2, BL_BOT: -31.0, TRUNK_F: -31.25, DFF: -4.25, DFR: -15.45, DRF: -15.95, DRR: -25.7, FGF: -5.6, FGR: -15.2, RGF: -16.25, RGR: -25.45 };
+const ZB = { HOOD_B: -0.75, COWL_B: -2.75, WS_TOP: -10.7, BL_TOP: -25.2, BL_BOT: -33.19, TRUNK_F: -33.4, DFF: -4.25, DFR: -15.45, DRF: -15.95, DRR: -25.7, FGF: -5.6, FGR: -15.2, RGF: -16.25, RGR: -25.45 };
 const SL = (() => {
   const step = (z) => (z > 5.5 || z < -34.0 || Math.abs(z) < ARCH_R + 0.6 || Math.abs(z + WB) < ARCH_R + 0.6) ? 0.16 : ((z < -2 && z > -11) || (z < -18 && z > -28)) ? 0.22 : 0.34;
   const s = []; for (let z = ZF; z > ZR + 0.05; z -= step(z)) s.push(+z.toFixed(4));
