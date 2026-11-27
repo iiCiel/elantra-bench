@@ -35,7 +35,7 @@ FLOOR = [[8.5,2.1],[8,1.92],[6,1.9],[-2.6,1.9],[-14,1.9],[-16.5,1.9],[-25,1.9],[
 ROCK = [[8.5,2.15],[6,1.95],[-2.6,1.96],[-24,1.96],[-30,2.2],[-32,2.31],[-34,2.55],[-36.3,2.95]]
 CREASE = [[8.5,5.6],[6,6.4],[3.2,7.3],[2.2,7.36],[-4,7.75],[-10,8.15],[-15.9,8.54],[-21,8.92],[-25.8,9.27],[-30.3,9.42],[-31.2,9.45],[-36.3,9.35]]
 LOWC = [[8.5,3.3],[-4.2,3.55],[-10,3.75],[-16,4.0],[-21,4.25],[-23,4.35],[-36.3,4.4]]
-ZB = dict(HOOD_B=-1.75,  # round 2: hood runs back to 100 mm from the glass, so the black cowl is a thin strip, not a band
+ZB = dict(HOOD_B=-2.15,  # round 2: hood runs back to 60 mm from the glass (was 100), so the black cowl is a thin strip, not a band
           COWL_B=-2.75, WS_TOP=-10.7, BL_TOP=-25.2, BL_BOT=-33.0, TRUNK_F=-33.2,  # round 2: long sloped rear glass, short deck (bp_2018: glass ends ~300 mm before the tail)
           DFF=-4.25, DSPLIT=-15.7, DRR=-25.7, FGF=-5.6, FGR=-15.2, RGF=-16.25, RGR=-25.45, QGF=-25.95, QGR=-27.3)
 # Length: tables run 8.5 .. -36.3 but the bumper/grille bulges add ~0.085 m, so the exported GLB measures 4.564 m before this tweak; the nose is nudged +5 mm to hit the spec exactly. The 2017-18 Elantra (AD) is 179.9 in = 4.569 m long on a 2.70 m wheelbase
@@ -193,13 +193,14 @@ M = {
     'mirror': mat('mirror_glass', (0.9, 0.9, 0.92), metal=1.0, rough=0.02),
     'disc': mat('brake_disc', (0.25, 0.24, 0.23), metal=1.0, rough=0.45),
     'interior': mat('interior_dark', (0.03, 0.03, 0.032), rough=0.85),
+    'cowl': mat('cowl_black', (0.010, 0.010, 0.012), rough=0.9),
     'ground': mat('ground', (0.09, 0.09, 0.095), rough=0.8),
 }
 REG_MAT = {'body': 'paint', 'hood': 'paint', 'trunk': 'paint', 'doorF': 'paint', 'doorR': 'paint',
            'glassWS': 'glass', 'glassRear': 'glass', 'glassQtr': 'glass', 'glassDF': 'glass', 'glassDR': 'glass',
            'trimBody': 'trim', 'trimDF': 'trim', 'trimDR': 'trim', 'lower': 'plastic', 'grille': 'grille',
            'headlight': 'lens', 'tailQ': 'tail', 'tailLid': 'tail', 'reflector': 'reflector', 'vent': 'plastic',
-           'liner': 'liner', 'cowl': 'plastic'}
+           'liner': 'liner', 'cowl': 'cowl'}  # round 2: own matte black so the page can keep it from reading grey
 
 def new_obj(name, me, col=COL_EXPORT):
     o = bpy.data.objects.new(name, me); col.objects.link(o); return o
@@ -617,6 +618,12 @@ front.append(patch(gA, gB, 0.268, 0.598, proj_front, 0.002, 'grille_insert', 'gr
 front.append(patch(_poly_at(_hx), _poly_at(HEX_OUT), 0.0, 6.0, proj_front, 0.012, 'grille_frame', 'frame', N=96, Mc=3,
                    even=False, off2=0.005, face=(0, -1, 0)))  # round 1: a third of the band faced backward, smooth shading averaged it to black
 front.append(tube(outline(gA, gB, 0.268, 0.598, proj_front, 0.012, n=66), 0.0025, 'grille_frame_edge', 'frame', closed=True))
+# round 2: the frame band is a closed thin slab; smooth shading across its 536 back faces averaged the front to black.
+# Outward normals + flat shading on the frame and its edge tube so the chrome reads in close_front.
+for _o in front[-2:]:
+    _bm = bmesh.new(); _bm.from_mesh(_o.data); bmesh.ops.recalc_face_normals(_bm, faces=_bm.faces); _bm.to_mesh(_o.data); _bm.free()
+    for _p in _o.data.polygons: _p.use_smooth = False
+
 for k, z in enumerate((0.318, 0.372, 0.426, 0.480, 0.534)):
     w = gw(z) - 0.004
     bA = lambda x, z=z: (x, z + 0.0065); bB = lambda x, z=z: (x, z - 0.0065)
@@ -950,7 +957,9 @@ if DO_RENDER:
         shots += [('front', 0, (0, -8, 0.72), (0, 1.35, 0.72), None), ('rear', 0, (0, 9, 0.72), (0, 1.35, 0.72), None),
                   ('top', 0, (0, 1.35, 9), (0, 1.35, 0), None),
                   ('close_front', 50, (1.25, -2.35, 0.78), (0.18, -0.85, 0.52), None),
-                  ('close_rear', 50, (1.35, 4.95, 1.05), (0.28, 3.55, 0.86), None)]
+                  ('close_rear', 50, (1.35, 4.95, 1.05), (0.28, 3.55, 0.86), None),
+                  ('close_mirror', 50, (2.05, -0.35, 1.45), (0.82, 0.80, 1.00), None),  # round 2: mirror + cowl proof
+                  ('close_wheel', 50, (2.75, 0.0, 0.34), (0.80, 0.0, 0.32), None)]  # round 2: rim proof next to r07
     only = os.environ.get('EB_SHOTS')
     for nm, lens, loc, tgt, ref in shots:
         if only and nm not in only.split(','): continue

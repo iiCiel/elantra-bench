@@ -1053,6 +1053,8 @@ const M = {
   // satin textured black for the mirror sail: piano-black there bent the overhead strip lights into rings (the panel twists from flat to upright)
   sail: std({ color: 0x101113, roughness: 0.62, normalMap: T.grainN, normalScale: v2(0.35) }),
   satinBlack: std({ color: 0x15171a, roughness: 0.55, normalMap: T.grainN, normalScale: v2(0.6) }),
+  cowlBlack: std({ color: 0x0a0b0c, roughness: 0.92 }), // round 2: cowl under the windshield, matte so it doesn't read as a grey band
+  dashTrim: std({ color: 0x5d6268, metalness: 0.5, roughness: 0.5 }), // round 2: dash wing/rings, dimmer than satinChrome so they don't streak through the windshield
   chrome: std({ color: 0xffffff, metalness: 1, roughness: 0.06 }),
   satinChrome: std({ color: 0xd9dee3, metalness: 1, roughness: 0.22 }),
   glass: phys({ color: 0x0c1418, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
@@ -2405,18 +2407,18 @@ part('dash', 'Dashboard & console', 'interior', { car: true, ex: [0, 4, 2], m: '
   [-1, 1].forEach((sd) => { const pr = dashProfile(sd * DASH_W); const sh = poly(pr.map(([z, y]) => [-z, y]).concat([[3.0, 5.35]])); mesh(g, extrX(sh, 0.06, 0), M.dashLow, sd * DASH_W, GROUND, AXZ); });
   // silver wing trim sweeping across the dash, dipping around the centre stack
   const wing = []; for (let k = 0; k <= 40; k++) { const x = lerp(-DASH_W + 0.3, DASH_W - 0.3, k / 40), ax = Math.abs(x); const dy = -0.55 * Math.exp(-((ax / 1.9) ** 4)); const p = dashProfile(x); wing.push(W(x, 7.68 + dy, p[6][0] - 0.06 - 0.25 * Math.exp(-((ax / 1.9) ** 4)))); }
-  mesh(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wing), 120, 0.06, 8, false), M.satinChrome);
+  mesh(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wing), 120, 0.06, 8, false), M.dashTrim);
   // centre stack: screen between two tall vents, controls and climate panel below
   const stack = mesh(g, rbox(-1.95, 1.95, GROUND + 6.2, GROUND + 8.95, AXZ - 9.05, AXZ - 8.55, 0.15), M.pianoBlack);
   const scr = mesh(g, rbox(-0.9, 0.9, -0.52, 0.52, -0.03, 0.03, 0.03), M.screen, 0, GROUND + 8.2, AXZ - 9.07);
   [-1.45, 1.45].forEach((x) => { mesh(g, rbox(x - 0.38, x + 0.38, GROUND + 7.65, GROUND + 8.85, AXZ - 9.1, AXZ - 9.04, 0.06), M.vent); for (let k = 0; k < 6; k++) mesh(g, box(x - 0.36, x + 0.36, GROUND + 7.75 + k * 0.18, GROUND + 7.79 + k * 0.18, AXZ - 9.12, AXZ - 9.08), M.trim); });
   mesh(g, rbox(-1.5, 1.5, GROUND + 6.45, GROUND + 7.0, AXZ - 9.12, AXZ - 9.04, 0.08), M.dashLow);
-  [-1.05, 1.05].forEach((x) => mesh(g, cylZ(0.14, 0.1, 24), M.satinChrome, x, GROUND + 6.72, AXZ - 9.16));
+  [-1.05, 1.05].forEach((x) => mesh(g, cylZ(0.14, 0.1, 24), M.dashTrim, x, GROUND + 6.72, AXZ - 9.16));
   const hz = mesh(g, cylZ(0.1, 0.04, 3), M.red, 0, GROUND + 7.25, AXZ - 9.12);
   // outboard vents
-  [-6.5, 6.5].forEach((x) => { mesh(g, rbox(x - 0.6, x + 0.6, GROUND + 7.9, GROUND + 8.6, AXZ - 8.8, AXZ - 8.68, 0.1), M.vent); mesh(g, new THREE.TorusGeometry(0.42, 0.03, 6, 24).scale(1.5, 0.85, 1), M.satinChrome, x, GROUND + 8.25, AXZ - 8.84); });
+  [-6.5, 6.5].forEach((x) => { mesh(g, rbox(x - 0.6, x + 0.6, GROUND + 7.9, GROUND + 8.6, AXZ - 8.8, AXZ - 8.68, 0.1), M.vent); mesh(g, new THREE.TorusGeometry(0.42, 0.03, 6, 24).scale(1.5, 0.85, 1), M.dashTrim, x, GROUND + 8.25, AXZ - 8.84); });
   // instrument cluster under the hood: two dials and a centre display
-  [-4.6, -2.8].forEach((x) => { mesh(g, cylZ(0.5, 0.04, 40), M.gauge, x, GROUND + 8.5, AXZ - 8.76); mesh(g, new THREE.TorusGeometry(0.5, 0.03, 6, 40), M.satinChrome, x, GROUND + 8.5, AXZ - 8.79); });
+  [-4.6, -2.8].forEach((x) => { mesh(g, cylZ(0.5, 0.04, 40), M.gauge, x, GROUND + 8.5, AXZ - 8.76); mesh(g, new THREE.TorusGeometry(0.5, 0.03, 6, 40), M.dashTrim, x, GROUND + 8.5, AXZ - 8.79); });
   mesh(g, rbox(-0.3, 0.3, -0.36, 0.36, -0.02, 0.02, 0.03), M.screen, -3.7, GROUND + 8.5, AXZ - 8.79);
   // glovebox line
   mesh(g, rbox(2.6, 5.9, GROUND + 6.45, GROUND + 6.5, AXZ - 8.86, AXZ - 8.78, 0.02), M.trim);
@@ -2980,7 +2982,7 @@ const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our
    Replaces the procedural shell, glass, lamps, doors, hood, trunk lid and wheels once it loads. The engine bay,
    wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
    The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
-const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome', chrome_satin: 'satinChrome', chrome_frame: 'satinChrome', plate: 'plateBlank',
+const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'trim', chrome: 'chrome', chrome_satin: 'satinChrome', chrome_frame: 'satinChrome', cowl_black: 'cowlBlack', plate: 'plateBlank',
   lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_drl: 'drl',
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'rubber', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
