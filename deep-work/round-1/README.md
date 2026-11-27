@@ -83,6 +83,13 @@ Bugs found in the screenshots and fixed:
 - Phone: the left front brake was cut off at the screen edge. The camera now backs off on tall, narrow screens so both brakes fit.
 - Job list: the difficulty badge got squeezed on long names ("Drive belt & water pump").
 
+### Engine surfaces (after the README update)
+
+- Cast aluminium normal map was an 8x8 base noise at strength 7, which made big crumpled-foil blotches. Now a fine even grain (128 cells, strength 0.9) with only a soft mottle in roughness. Before: `engine-close-e4-tc.png`, `engine-close-e4-exh.png`. After: `engine-close-e6-tc-smoothcast.png`, `engine-close-e6-exh-smoothcast.png`.
+- Intake runners used the grain map, which stretched into crumples along the long tubes. They now use a smooth moulded nylon material (`nylonBlack`). After: `engine-close-e7-tc-smoothintake.png`, `engine-close-e7-intake.png`.
+- Smoke after both: 15 PASS, 0 FAIL, exit 0. `desktop-engine-exploded.png` and `phone-car.png` read, nothing broken.
+- Left as is: the engine cover top still shows faint streaks from the same stretched grain. Texture polish stops here for this round.
+
 ### Hang check
 
 The earlier "page hangs" came from the test, not the page. In the headless test browser (software WebGL, no GPU) one frame takes about 1.5 s on desktop and 0.8 s on phone, and the old probe had a 15 s timeout. Numbers:
@@ -96,7 +103,7 @@ Not measured: a real GPU. On a normal phone or laptop the frame cost should be a
 
 ## Still weak after round 1 (added)
 
-- Engine cast texture is lumpy/noisy up close; it reads as rough sand, not as cast aluminium.
+- Engine cast texture: fixed (see Engine surfaces). Engine cover top still has faint grain streaks.
 - Transmission is a plain box. Intake manifold hides behind the radiator from the default angle.
 - During a job on desktop the rest of the car goes see-through and the camera frames the engine bay tight; busy to look at.
 - Load and frame times are only measured in the software renderer.

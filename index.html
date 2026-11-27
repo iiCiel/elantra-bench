@@ -954,7 +954,9 @@ function drawTex(W, H, draw, rep = [1, 1], srgb = true) { const c = document.cre
 
 const T = {};
 { const h = fbm(256, 256, 128, 128, 1, 11); T.flake = normalTex(h, 256, 256, 2.4, [1, 1]); }
-{ const h = fbm(512, 512, 8, 8, 6, 21); T.castN = normalTex(h, 512, 512, 7, [1, 1]); T.castR = grayTex(h, 512, 512, 0.34, 0.74, [1, 1]); }
+{ // sand-cast aluminium: fine even grain for the normals (no big blotches), only a soft low-frequency mottle in roughness
+  const g = fbm(512, 512, 128, 128, 2, 21); T.castN = normalTex(g, 512, 512, 0.9, [1, 1]);
+  const m = fbm(512, 512, 4, 4, 3, 23); T.castR = grayTex(m.map((v, i) => v * 0.8 + g[i] * 0.2), 512, 512, 0.5, 0.68, [1, 1]); }
 { const h = fbm(256, 256, 64, 64, 2, 31); T.grainN = normalTex(h, 256, 256, 3.2, [1, 1]); }
 { const h = fbm(64, 512, 64, 4, 3, 41); T.brushR = grayTex(h, 64, 512, 0.18, 0.42, [1, 1]); }
 { const h = fbm(256, 256, 96, 96, 2, 51); T.fabricN = normalTex(h.map((v, i) => v * 0.6 + 0.4 * (((i % 256) >> 1 & 1) ^ ((i >> 9) & 1))), 256, 256, 2.5, [1, 1]); }
@@ -1072,6 +1074,7 @@ const M = {
   valveSteel: std({ color: 0xbfc5ca, metalness: 1, roughness: 0.25 }),
   spring: std({ color: 0x30353a, metalness: 0.7, roughness: 0.45 }),
   blackPlastic: std({ color: 0x1c1f23, roughness: 0.6, normalMap: T.grainN, normalScale: v2(0.18) }),
+  nylonBlack: std({ color: 0x1d2024, roughness: 0.46 }), // glass-filled nylon intake: moulded smooth, a grain map stretches into crumples on long tubes
   coverPlastic: std({ color: 0x2a2e33, roughness: 0.66, normalMap: T.grainN, normalScale: v2(0.3) }),
   greyPlastic: std({ color: 0x5b6168, roughness: 0.55 }),
   nylon: std({ color: 0x2e2a26, roughness: 0.5 }),
@@ -1480,7 +1483,7 @@ part('harness', 'Wiring harness', 'accessory', { ex: [0, 1.2, 1.4], m: 'ribbed' 
 });
 
 /* Intake & fuel */
-part('intakeManifold', 'Intake manifold', 'intake', { ex: [0, 0.5, 2.3], m: 'blackPlastic' }, (g, m) => {
+part('intakeManifold', 'Intake manifold', 'intake', { ex: [0, 0.5, 2.3], m: 'nylonBlack' }, (g, m) => {
   // four long runners loop up from the head, over and down to the plenum at the front
   CX.forEach((x) => { const r = mesh(g, tube([[x, 2.62, 0.84], [x, 3.12, 1.05], [x, 3.25, 1.5], [x, 2.95, 1.98], [x, 2.35, 2.25], [x, 1.85, 2.18]], 0.22, false, 64, 20), m); r.scale.x = 0.92; r.position.x = x * 0.06; });
   // runners stay separate; only a thin tie rib joins them across the top
