@@ -1,0 +1,124 @@
+12:39:16 | INFO: Data are loaded, start creating Blender stuff
+12:39:16 | INFO: Blender create Mesh node body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Draco Decoder: Decode primitive body.003
+12:39:16 | INFO: Blender create Mesh node hood.001
+12:39:16 | INFO: Draco Decoder: Decode primitive hood.001
+12:39:16 | INFO: Blender create Mesh node trunk.002
+12:39:16 | INFO: Draco Decoder: Decode primitive trunk.002
+12:39:16 | INFO: Draco Decoder: Decode primitive trunk.002
+12:39:16 | INFO: Draco Decoder: Decode primitive trunk.002
+12:39:16 | INFO: Draco Decoder: Decode primitive trunk.002
+12:39:16 | INFO: Draco Decoder: Decode primitive trunk.002
+12:39:16 | INFO: Draco Decoder: Decode primitive trunk.002
+12:39:16 | INFO: Blender create Mesh node glass.001
+12:39:16 | INFO: Draco Decoder: Decode primitive glass.001
+12:39:16 | INFO: Blender create Mesh node doorFL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFL.002
+12:39:16 | INFO: Blender create Mesh node doorFR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorFR.002
+12:39:16 | INFO: Blender create Mesh node doorRL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorRL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorRL.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorRL.002
+12:39:16 | INFO: Blender create Mesh node doorRR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorRR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorRR.002
+12:39:16 | INFO: Draco Decoder: Decode primitive doorRR.002
+12:39:16 | INFO: Blender create Mesh node lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Draco Decoder: Decode primitive lights.001
+12:39:16 | INFO: Blender create Mesh node wheel_L.002
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.002
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.002
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.002
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.002
+12:39:16 | INFO: Blender create Mesh node wheel_L.003
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.003
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.003
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.003
+12:39:16 | INFO: Draco Decoder: Decode primitive wheel_L.003
+12:39:16 | INFO: glTF import finished in 0.24s
+Blender 4.5.16 LTS (hash 3f6797307da5 built 2026-11-10 01:34:06)
+DracoDecoder | Decoded 165 vertices, 768 indices
+DracoDecoder | Decoded 2394 vertices, 10554 indices
+DracoDecoder | Decoded 12720 vertices, 70944 indices
+DracoDecoder | Decoded 4233 vertices, 22932 indices
+DracoDecoder | Decoded 150 vertices, 576 indices
+DracoDecoder | Decoded 834 vertices, 4536 indices
+DracoDecoder | Decoded 1394 vertices, 7920 indices
+DracoDecoder | Decoded 1456 vertices, 8160 indices
+DracoDecoder | Decoded 1143 vertices, 4920 indices
+DracoDecoder | Decoded 2809 vertices, 16320 indices
+DracoDecoder | Decoded 2029 vertices, 11808 indices
+DracoDecoder | Decoded 114 vertices, 504 indices
+DracoDecoder | Decoded 299 vertices, 1584 indices
+DracoDecoder | Decoded 55 vertices, 240 indices
+DracoDecoder | Decoded 116 vertices, 516 indices
+DracoDecoder | Decoded 16 vertices, 36 indices
+DracoDecoder | Decoded 1280 vertices, 6912 indices
+DracoDecoder | Decoded 125 vertices, 576 indices
+DracoDecoder | Decoded 889 vertices, 4992 indices
+DracoDecoder | Decoded 355 vertices, 1824 indices
+DracoDecoder | Decoded 26 vertices, 144 indices
+DracoDecoder | Decoded 125 vertices, 576 indices
+DracoDecoder | Decoded 889 vertices, 4992 indices
+DracoDecoder | Decoded 355 vertices, 1824 indices
+DracoDecoder | Decoded 26 vertices, 144 indices
+DracoDecoder | Decoded 125 vertices, 576 indices
+DracoDecoder | Decoded 740 vertices, 4026 indices
+DracoDecoder | Decoded 231 vertices, 1104 indices
+DracoDecoder | Decoded 125 vertices, 576 indices
+DracoDecoder | Decoded 740 vertices, 4026 indices
+DracoDecoder | Decoded 231 vertices, 1104 indices
+DracoDecoder | Decoded 794 vertices, 4176 indices
+DracoDecoder | Decoded 126 vertices, 576 indices
+DracoDecoder | Decoded 872 vertices, 4464 indices
+DracoDecoder | Decoded 736 vertices, 4368 indices
+DracoDecoder | Decoded 2528 vertices, 14736 indices
+DracoDecoder | Decoded 4352 vertices, 26016 indices
+DracoDecoder | Decoded 1208 vertices, 6366 indices
+DracoDecoder | Decoded 1188 vertices, 6090 indices
+DracoDecoder | Decoded 2000 vertices, 11628 indices
+DracoDecoder | Decoded 2112 vertices, 12672 indices
+DracoDecoder | Decoded 289 vertices, 1344 indices
+DracoDecoder | Decoded 1073 vertices, 5808 indices
+DracoDecoder | Decoded 130 vertices, 720 indices
+DracoDecoder | Decoded 2112 vertices, 12672 indices
+DracoDecoder | Decoded 289 vertices, 1344 indices
+DracoDecoder | Decoded 1073 vertices, 5808 indices
+DracoDecoder | Decoded 130 vertices, 720 indices
+Saved: 'D:\Projects\elantra-bench\deep-work\round-3\nose\sil_side.png'
+Time: 00:00.92 (Saving: 00:00.15)
+
+Saved: 'D:\Projects\elantra-bench\deep-work\round-3\nose\sil_top.png'
+Time: 00:00.12 (Saving: 00:00.03)
+
+Saved: 'D:\Projects\elantra-bench\deep-work\round-3\nose\sil_front.png'
+Time: 00:00.06 (Saving: 00:00.01)
+
+SIL side D:/Projects/elantra-bench/deep-work/round-3/nose\sil_side.png
+SIL top D:/Projects/elantra-bench/deep-work/round-3/nose\sil_top.png
+SIL front D:/Projects/elantra-bench/deep-work/round-3/nose\sil_front.png
+
+Blender quit

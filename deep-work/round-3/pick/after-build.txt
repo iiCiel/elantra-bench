@@ -1,0 +1,17 @@
+237,378 -> glb:doorFR:paint<?<doors [MeshPhysicalMaterial 1f3e85] d=68.04 | glb:doorFR:paint<?<doors [MeshStandardMaterial 050506] d=68.11 | glb:doorFR:paint<?<doors [MeshStandardMaterial 2b2e33] d=69.02 | glb:doorFR:mirror_glass<?<doors [MeshStandardMaterial d8dee4] d=69.11
+228,372 -> glb:doorFR:paint<?<doors [MeshPhysicalMaterial 1f3e85] d=68.65 | glb:doorFR:paint<?<doors [MeshStandardMaterial 2b2e33] d=69.14 | ?<? [ShadowMaterial 000000] d=133.57
+405,335 -> glb:glass:glass<glass<? [MeshPhysicalMaterial 0c1418] d=65.36 | glb:doorRR:trim_black<?<doors [MeshStandardMaterial 2b2e33] d=74.37 | ?<? [ShadowMaterial 000000] d=156.52
+395,355 -> glb:glass:glass<glass<? [MeshPhysicalMaterial 0c1418] d=63.84 | glb:doorFR:trim_black<?<doors [MeshStandardMaterial 2b2e33] d=74.78 | ?<? [ShadowMaterial 000000] d=141.90
+478,400 -> glb:glass:glass<glass<? [MeshPhysicalMaterial 0c1418] d=58.34 | ?<?<? [MeshStandardMaterial 8a8e93] d=71.77 | glb:doorRR:paint<?<doors [MeshStandardMaterial 2b2e33] d=82.74 | ?<? [ShadowMaterial 000000] d=116.86
+470,425 -> glb:body:paint<body<? [MeshPhysicalMaterial 1f3e85] d=57.07 | ?<dash<? [MeshStandardMaterial 23262a] d=59.87 | ?<dash<? [MeshStandardMaterial 5d6268] d=63.02 | ?<?<? [MeshStandardMaterial 8a8e93] d=71.59
+630,330 -> glb:doorRL:glass<?<doors [MeshPhysicalMaterial 0c1418] d=66.86 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=90.11 | glb:lights:trim_black<lights<? [MeshPhysicalMaterial 0b0c0e] d=90.16 | ?<? [ShadowMaterial 000000] d=161.14
+650,328 -> glb:doorRL:glass<?<doors [MeshPhysicalMaterial 0c1418] d=68.32 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=89.58 | ?<? [ShadowMaterial 000000] d=163.13
+690,330 -> glb:doorRL:glass<?<doors [MeshPhysicalMaterial 0c1418] d=71.31 | glb:trunk:paint<?<trunk [MeshStandardMaterial 24272b] d=88.11 | ?<? [ShadowMaterial 000000] d=162.00
+300,420 -> glb:body:cowl_black<body<? [MeshStandardMaterial 0a0b0c] d=60.72 | glb:doorFR:paint<?<doors [MeshStandardMaterial 2b2e33] d=71.73 | ?<? [ShadowMaterial 000000] d=109.57
+420,435 -> glb:body:paint<body<? [MeshPhysicalMaterial 1f3e85] d=57.13 | ?<dash<? [MeshStandardMaterial 08090a] d=64.88 | ?<dash<? [MeshStandardMaterial ffffff] d=65.55 | glb:doorRR:paint<?<doors [MeshStandardMaterial 2b2e33] d=78.91
+575,344 -> glb:doorFL:glass<?<doors [MeshPhysicalMaterial 0c1418] d=62.93 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=89.42 | glb:lights:lamp_tail_inner<lights<? [MeshStandardMaterial 1a0507] d=89.44 | ?<? [ShadowMaterial 000000] d=149.49
+590,343 -> glb:doorFL:glass<?<doors [MeshPhysicalMaterial 0c1418] d=63.86 | ?<seats<? [MeshStandardMaterial 23262a] d=81.30 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=90.03 | glb:lights:lamp_tail_inner<lights<? [MeshStandardMaterial 1a0507] d=90.05
+605,343 -> glb:doorFL:glass<?<doors [MeshPhysicalMaterial 0c1418] d=64.81 | ?<seats<? [MeshStandardMaterial 23262a] d=80.75 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=90.39 | glb:lights:lamp_tail_inner<lights<? [MeshStandardMaterial 1a0507] d=90.41
+383,382 -> glb:glass:glass<glass<? [MeshPhysicalMaterial 0c1418] d=61.95 | ?<? [ShadowMaterial 000000] d=126.03
+494,375 -> glb:glass:glass<glass<? [MeshPhysicalMaterial 0c1418] d=59.82 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=83.73 | ?<? [ShadowMaterial 000000] d=129.38
+494,360 -> glb:glass:glass<glass<? [MeshPhysicalMaterial 0c1418] d=60.90 | glb:body:paint<body<? [MeshStandardMaterial 24272b] d=83.57 | ?<? [ShadowMaterial 000000] d=138.28

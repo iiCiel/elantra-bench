@@ -1,0 +1,264 @@
+PARTS {'body': 21592, 'hood': 2720, 'trunk': 2458, 'glass': 1152, 'doorFL': 1256, 'doorFR': 1256, 'doorRL': 937, 'doorRR': 937, 'lights': 12546} wheel faces 3480
+INFO Draco mesh compression is available, use library at D:\Tools\blender\blender-4.5.16-windows-x64\4.5\scripts\addons_core\io_scene_gltf2\extern_draco.dll
+13:01:09 | INFO: Starting glTF 2.0 export
+13:01:09 | INFO: Extracting primitive: body.003
+13:01:09 | INFO: Primitives created: 9
+13:01:09 | INFO: Extracting primitive: hood.001
+13:01:09 | INFO: Primitives created: 1
+13:01:09 | INFO: Extracting primitive: trunk.002
+13:01:09 | INFO: Primitives created: 6
+13:01:09 | INFO: Extracting primitive: glass.001
+13:01:09 | INFO: Primitives created: 1
+13:01:09 | INFO: Extracting primitive: doorFL.002
+13:01:09 | INFO: Primitives created: 4
+13:01:09 | INFO: Extracting primitive: doorFR.002
+13:01:09 | INFO: Primitives created: 4
+13:01:09 | INFO: Extracting primitive: doorRL.002
+13:01:09 | INFO: Primitives created: 3
+13:01:09 | INFO: Extracting primitive: doorRR.002
+13:01:09 | INFO: Primitives created: 3
+13:01:09 | INFO: Extracting primitive: lights.001
+13:01:09 | INFO: Primitives created: 9
+13:01:09 | INFO: Extracting primitive: wheel_L.002
+13:01:09 | INFO: Primitives created: 4
+13:01:09 | INFO: Extracting primitive: wheel_L.003
+13:01:09 | INFO: Primitives created: 4
+13:01:09 | INFO: Draco encoder: Encoding mesh x_body.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_hood.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_trunk.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_glass.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_doorFL.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_doorFR.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_doorRL.
+Blender 4.5.16 LTS (hash 3f6797307da5 built 2026-11-10 01:34:06)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 165 vertices, 768 indices, raw size: 5496, encoded size: 685, compression ratio: 8.02
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2394 vertices, 10554 indices, raw size: 78564, encoded size: 7521, compression ratio: 10.45
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 12720 vertices, 70944 indices, raw size: 447168, encoded size: 36801, compression ratio: 12.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4233 vertices, 22932 indices, raw size: 147456, encoded size: 11232, compression ratio: 13.13
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 150 vertices, 576 indices, raw size: 4752, encoded size: 546, compression ratio: 8.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 834 vertices, 4536 indices, raw size: 29088, encoded size: 3028, compression ratio: 9.61
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1394 vertices, 7920 indices, raw size: 49296, encoded size: 3833, compression ratio: 12.86
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1456 vertices, 8160 indices, raw size: 51264, encoded size: 5394, compression ratio: 9.50
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1143 vertices, 4920 indices, raw size: 37272, encoded size: 3479, compression ratio: 10.71
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2809 vertices, 16320 indices, raw size: 100056, encoded size: 8189, compression ratio: 12.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2029 vertices, 11808 indices, raw size: 72312, encoded size: 7109, compression ratio: 10.17
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 504 indices, raw size: 3744, encoded size: 550, compression ratio: 6.81
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 299 vertices, 1584 indices, raw size: 10344, encoded size: 1368, compression ratio: 7.56
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 55 vertices, 240 indices, raw size: 1800, encoded size: 283, compression ratio: 6.36
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 116 vertices, 516 indices, raw size: 3816, encoded size: 532, compression ratio: 7.17
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 16 vertices, 36 indices, raw size: 456, encoded size: 201, compression ratio: 2.27
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1280 vertices, 6912 indices, raw size: 44544, encoded size: 3954, compression ratio: 11.27
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 125 vertices, 576 indices, raw size: 4152, encoded size: 646, compression ratio: 6.43
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 987 vertices, 5568 indices, raw size: 34824, encoded size: 4022, compression ratio: 8.66
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 257 vertices, 1248 indices, raw size: 8664, encoded size: 1243, compression ratio: 6.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 144 indices, raw size: 912, encoded size: 308, compression ratio: 2.96
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 125 vertices, 576 indices, raw size: 4152, encoded size: 639, compression ratio: 6.50
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 987 vertices, 5568 indices, raw size: 34824, encoded size: 3939, compression ratio: 8.84
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 257 vertices, 1248 indices, raw size: 8664, encoded size: 1270, compression ratio: 6.82
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 144 indices, raw size: 912, encoded size: 308, compression ratio: 2.96
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 125 vertices, 576 indices, raw size: 4152, encoded size: 632, compression ratio: 6.57
+DracoEncoder | P13:01:09 | INFO: Draco encoder: Encoding mesh x_doorRR.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_lights.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_wheelFL.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_wheelFR.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_wheelRL.
+13:01:09 | INFO: Draco encoder: Encoding mesh x_wheelRR.
+13:01:09 | INFO: Finished glTF 2.0 export in 0.31620049476623535 s
+reserve triangle order: no
+DracoEncoder | Encoded 740 vertices, 4026 indices, raw size: 25812, encoded size: 2994, compression ratio: 8.62
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 231 vertices, 1104 indices, raw size: 7752, encoded size: 1022, compression ratio: 7.59
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 125 vertices, 576 indices, raw size: 4152, encoded size: 645, compression ratio: 6.44
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 740 vertices, 4026 indices, raw size: 25812, encoded size: 2875, compression ratio: 8.98
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 231 vertices, 1104 indices, raw size: 7752, encoded size: 1004, compression ratio: 7.72
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 794 vertices, 4176 indices, raw size: 27408, encoded size: 2584, compression ratio: 10.61
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 126 vertices, 576 indices, raw size: 4176, encoded size: 603, compression ratio: 6.93
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 872 vertices, 4464 indices, raw size: 29856, encoded size: 2544, compression ratio: 11.74
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 736 vertices, 4368 indices, raw size: 26400, encoded size: 3055, compression ratio: 8.64
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1840 vertices, 10824 indices, raw size: 65808, encoded size: 6751, compression ratio: 9.75
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4352 vertices, 26016 indices, raw size: 156480, encoded size: 14293, compression ratio: 10.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1208 vertices, 6366 indices, raw size: 41724, encoded size: 3494, compression ratio: 11.94
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1188 vertices, 6090 indices, raw size: 40692, encoded size: 3635, compression ratio: 11.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2000 vertices, 11628 indices, raw size: 71256, encoded size: 7538, compression ratio: 9.45
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2112 vertices, 12672 indices, raw size: 76032, encoded size: 10648, compression ratio: 7.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 289 vertices, 1344 indices, raw size: 9624, encoded size: 1728, compression ratio: 5.57
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1073 vertices, 5808 indices, raw size: 37368, encoded size: 6322, compression ratio: 5.91
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 130 vertices, 720 indices, raw size: 4560, encoded size: 892, compression ratio: 5.11
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2112 vertices, 12672 indices, raw size: 76032, encoded size: 8715, compression ratio: 8.72
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 289 vertices, 1344 indices, raw size: 9624, encoded size: 1647, compression ratio: 5.84
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1073 vertices, 5808 indices, raw size: 37368, encoded size: 6004, compression ratio: 6.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 130 vertices, 720 indices, raw size: 4560, encoded size: 858, compression ratio: 5.31
+Fra:1 Mem:62.51M (Peak 62.51M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | hood
+Fra:1 Mem:62.51M (Peak 62.51M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | doorFL
+Fra:1 Mem:62.51M (Peak 62.51M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | wheelFL
+Fra:1 Mem:62.52M (Peak 62.52M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_doorFR
+Fra:1 Mem:62.52M (Peak 62.52M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | ground
+Fra:1 Mem:67.01M (Peak 67.01M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_doorRL
+Fra:1 Mem:67.69M (Peak 67.69M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | disc_wheelRL
+Fra:1 Mem:67.92M (Peak 67.92M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | disc_wheelRR
+Fra:1 Mem:67.94M (Peak 67.94M) | Time:00:00.01 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | cabin_shell
+Fra:1 Mem:71.72M (Peak 71.92M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:69.70M (Peak 71.92M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:69.70M (Peak 71.92M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:69.70M (Peak 71.92M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:69.70M (Peak 71.92M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:69.80M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:69.80M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:69.80M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:69.80M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:69.80M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:69.80M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:69.81M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:69.81M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:69.81M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:69.81M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:69.81M (Peak 71.92M) | Time:00:00.02 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.02 | Mem:0.03M, Peak:0.03M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.02 | Mem:0.87M, Peak:0.87M | Scene, ViewLayer | Updating Geometry BVH wheel_L.001 3/2 | Building BVH
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.03 | Mem:1.29M, Peak:1.29M | Scene, ViewLayer | Updating Geometry BVH wheel_L.001 3/2 | Building BVH 0%
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.03 | Mem:1.80M, Peak:2.08M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.03 | Mem:1.80M, Peak:2.08M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.04 | Mem:9.71M, Peak:13.50M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:70.66M (Peak 71.92M) | Time:00:00.04 | Mem:9.71M, Peak:13.50M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.04 | Mem:9.71M, Peak:13.50M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.04 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.04 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.04 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.04 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Images | Loading outdoor.hdr
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.11 | Mem:45.51M, Peak:45.51M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.11 | Mem:45.51M, Peak:45.51M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.11 | Mem:45.59M, Peak:45.59M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.11 | Mem:45.59M, Peak:45.59M | Scene, ViewLayer | Updating Lights | Importance map
+Fra:1 Mem:170.50M (Peak 458.47M) | Time:00:00.47 | Mem:109.64M, Peak:269.61M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.46M, Peak:269.61M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.46M, Peak:269.61M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.38M, Peak:269.61M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.50 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Sample 0/32
+Fra:1 Mem:264.30M (Peak 458.47M) | Time:00:01.55 | Remaining:00:32.61 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Sample 1/32
+Fra:1 Mem:303.36M (Peak 458.47M) | Time:00:45.83 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Sample 32/32
+Fra:1 Mem:303.36M (Peak 458.47M) | Time:00:45.83 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Finished
+Saved: 'D:\Projects\elantra-bench\deep-work\round-3\front\close_front.png'
+Time: 00:46.49 (Saving: 00:00.58)
+
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | hood
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | glass
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | lights
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | trunk
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | body
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | doorFL
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | doorFR
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | doorRL
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | doorRR
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | wheelFL
+Fra:1 Mem:66.08M (Peak 66.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | wheelFR
+Fra:1 Mem:68.62M (Peak 68.62M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_hood
+Fra:1 Mem:70.17M (Peak 70.17M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_trunk
+Fra:1 Mem:70.23M (Peak 70.23M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_doorFL
+Fra:1 Mem:70.25M (Peak 70.25M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_doorFR
+Fra:1 Mem:70.37M (Peak 70.37M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | ground
+Fra:1 Mem:70.96M (Peak 70.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | seam_doorRL
+Fra:1 Mem:70.79M (Peak 70.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | disc_wheelFR
+Fra:1 Mem:70.87M (Peak 70.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | disc_wheelRR
+Fra:1 Mem:71.72M (Peak 71.72M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:69.70M (Peak 71.72M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:69.70M (Peak 71.72M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:69.70M (Peak 71.72M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:69.70M (Peak 71.72M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:69.80M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:69.80M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:69.80M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:69.80M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:69.80M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:69.80M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:69.81M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:69.81M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:69.81M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:69.81M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:69.81M (Peak 71.72M) | Time:00:00.06 | Mem:0.02M, Peak:0.02M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.06 | Mem:0.03M, Peak:0.03M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.06 | Mem:0.87M, Peak:0.87M | Scene, ViewLayer | Updating Geometry BVH wheel_L.001 3/2 | Building BVH
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.06 | Mem:0.87M, Peak:0.87M | Scene, ViewLayer | Updating Geometry BVH wheel_L 2/2 | Building BVH
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.06 | Mem:1.29M, Peak:1.29M | Scene, ViewLayer | Updating Geometry BVH wheel_L 2/2 | Building BVH 0%
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.07 | Mem:1.80M, Peak:2.01M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.07 | Mem:1.80M, Peak:2.01M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.08 | Mem:9.71M, Peak:13.50M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:70.66M (Peak 71.72M) | Time:00:00.08 | Mem:9.71M, Peak:13.50M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.08 | Mem:9.71M, Peak:13.50M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.08 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.08 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.08 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:74.46M (Peak 74.46M) | Time:00:00.08 | Mem:13.51M, Peak:13.51M | Scene, ViewLayer | Updating Images | Loading outdoor.hdr
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.18 | Mem:45.51M, Peak:45.51M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.18 | Mem:45.51M, Peak:45.51M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.18 | Mem:45.59M, Peak:45.59M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:106.47M (Peak 106.47M) | Time:00:00.18 | Mem:45.59M, Peak:45.59M | Scene, ViewLayer | Updating Lights | Importance map
+Fra:1 Mem:170.50M (Peak 458.47M) | Time:00:00.68 | Mem:109.64M, Peak:269.61M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.46M, Peak:269.61M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.46M, Peak:269.61M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.38M, Peak:269.61M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:171.33M (Peak 458.47M) | Time:00:00.72 | Mem:110.47M, Peak:269.61M | Scene, ViewLayer | Sample 0/32
+Fra:1 Mem:264.30M (Peak 458.47M) | Time:00:02.10 | Remaining:00:42.80 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Sample 1/32
+Fra:1 Mem:264.30M (Peak 458.47M) | Time:00:22.59 | Remaining:00:19.30 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Sample 17/32
+Fra:1 Mem:303.36M (Peak 458.47M) | Time:00:50.69 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Sample 32/32
+Fra:1 Mem:303.36M (Peak 458.47M) | Time:00:50.70 | Mem:203.24M, Peak:269.61M | Scene, ViewLayer | Finished
+Saved: 'D:\Projects\elantra-bench\deep-work\round-3\front\close_mirror.png'
+Time: 00:51.10 (Saving: 00:00.31)
+
+
+GLB D:\Projects\elantra-bench\assets\elantra_body.glb 229468
+RENDERED close_front
+RENDERED close_mirror
+
+Blender quit

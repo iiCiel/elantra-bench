@@ -1,0 +1,29 @@
+?<block<?<? 1b2631 op=0.1 n=0
+?<block<?<? 1b2631 op=0.1 n=1292
+?<block<?<? 1b2631 op=0.1 n=640
+?<block<?<? 1b2631 op=0.1 n=552
+?<ladder<?<? 1b2631 op=0.1 n=96
+?<ladder<?<? 1b2631 op=0.1 n=360
+?<oilpan<?<? 1b2631 op=0.1 n=96
+?<oilpan<?<? 1b2631 op=0.1 n=432
+?<head<?<? 1b2631 op=0.1 n=0
+?<head<?<? 1b2631 op=0.1 n=40
+?<valvecover<?<? 1b2631 op=0.1 n=0
+?<valvecover<?<? 1b2631 op=0.1 n=3648
+?<valvecover<?<? 1b2631 op=0.1 n=504
+?<timingcover<?<? 1b2631 op=0.1 n=320
+?<timingcover<?<? 1b2631 op=0.1 n=3140
+?<timingcover<?<? 1b2631 op=0.1 n=504
+?<enginecover<?<? 1b2631 op=0.1 n=8
+?<enginecover<?<? 1b2631 op=0.1 n=996
+?<enginecover<?<? 1b2631 op=0.1 n=192
+?<heatshield<?<? 1b2631 op=0.1 n=0
+?<heatshield<?<? 1b2631 op=0.1 n=108
+?<trans<?<? 1b2631 op=0.1 n=0
+?<trans<?<? 1b2631 op=0.1 n=264
+?<trans<?<? 1b2631 op=0.1 n=216
+--
+382,384 Mesh:glb:glass:glass<glass 0c1418 d=61.82 | Mesh:glb:doorFR:paint<? 2b2e33 d=75.90 | Mesh:?<? 000000 d=124.99
+460,381 Mesh:glb:glass:glass<glass 0c1418 d=60.01 | Mesh:?<? ffffff d=71.92 | Mesh:glb:doorRR:paint<? 2b2e33 d=81.19 | Mesh:?<? 000000 d=126.17
+404,335 Mesh:glb:glass:glass<glass 0c1418 d=65.40 | Mesh:glb:doorFR:trim_black<? 2b2e33 d=74.30 | Mesh:?<? 000000 d=156.53
+493,348 Mesh:glb:glass:glass<glass 0c1418 d=61.85 | Mesh:glb:doorRR:paint<? 2b2e33 d=83.21 | Mesh:?<? 000000 d=146.33

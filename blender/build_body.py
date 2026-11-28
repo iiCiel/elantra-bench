@@ -654,7 +654,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=28, radius=0.036)
         rp = [Vector(v.co) for v in bm.verts]; bm.free()
         q = Vector((0, 0, 1)).rotation_difference(n)
-        lights.append(tube([c + n * 0.006 + (q @ p) for p in rp], 0.0045, 'hl_ring' + lr, 'chrome', closed=True))
+        lights.append(tube([c + n * 0.006 + (q @ p) for p in rp], 0.0026, 'hl_ring' + lr, 'chrome', closed=True))
     # chrome/LED eyeliner hugging the lower edge, sweeping up to the outer end
     # r1: J-shaped strip like .refs/r01.jpg: runs along the lower edge, then hooks up to the top edge before the amber end
     def _j(u, sd=sd):
@@ -662,7 +662,7 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
             t = 0.45 + 0.31 * u / 0.8; return (sd * t, lerp_tab(HL_LO, t) + 0.011)
         f = (u - 0.8) / 0.2; t = 0.76 + 0.035 * f
         return (sd * t, (lerp_tab(HL_LO, t) + 0.011) * (1 - f) + (lerp_tab(HL_UP, t) - 0.013) * f)
-    lights.append(tube(edge_line(_j, 0.0, 1.0, proj_front, 0.008, n=60), 0.0032, 'hl_drl' + lr, 'chrome'))  # round 3: thin chrome strip (SEL has no LED DRL), was a hard white glowing outline
+    lights.append(tube(edge_line(_j, 0.0, 1.0, proj_front, 0.008, n=60), 0.0022, 'hl_drl' + lr, 'chrome'))  # round 3: thin chrome strip (SEL has no LED DRL), was a hard white glowing outline
     lights.append(patch(up, lo, 0.805, 0.855, proj_front, 0.006, 'hl_amber' + lr, 'amber', N=8, Mc=6))
     # pass 6: depth. Chrome bezel round the lamp edge, a second (outer) projector with ring, a reflector shelf between them
     lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0030, 'hl_bezel' + lr, 'trim', closed=True))  # round 3: black lamp rim like r07, the chrome ring read as a white outline
@@ -675,8 +675,8 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=24, radius=0.026)
         rp = [Vector(v.co) for v in bm.verts]; bm.free()
         q2 = Vector((0, 0, 1)).rotation_difference(n2)
-        lights.append(tube([c2 + n2 * 0.005 + (q2 @ p) for p in rp], 0.0035, 'hl_ring2' + lr, 'chrome', closed=True))
-    lights.append(tube(edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t) - 0.030), 0.50, 0.84, proj_front, 0.007, n=40), 0.0028, 'hl_shelf' + lr, 'chrome'))
+        lights.append(tube([c2 + n2 * 0.005 + (q2 @ p) for p in rp], 0.0022, 'hl_ring2' + lr, 'chrome', closed=True))
+    # round 3c: top-edge chrome shelf removed; with the lower J strip it closed into a thick white outline (r01 has chrome only along the lower edge)
     # corner vent: slanted black slot below the lamp's outer half, with one chrome-free slat
     vA = lambda z, sd=sd: (sd * (0.555 + (0.47 - z) * 0.42), z)
     vB = lambda z, sd=sd: (sd * (0.615 + (0.47 - z) * 0.50), z)
@@ -791,17 +791,17 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     door = parts['doorF' + lr][0]
     p, n = ray_side(0.50, 0.985, sd)
     head = rbox(0.21, 0.095, 0.115, 'mirror_cap' + lr, 'paint', taper=(sd, 0.78, 0.85))
-    head.location = p + Vector((sd * 0.15, 0.02, 0.045)); bake_transform(head)
+    head.location = p + Vector((sd * 0.125, 0.02, 0.03)); bake_transform(head)  # round 3c: 25 mm closer to the glass, 15 mm lower (page front view showed it hanging out on a stalk)
     glassm = rbox(0.18, 0.02, 0.09, 'mirror_glass' + lr, 'mirror', levels=1, taper=(sd, 0.8, 1))
-    glassm.location = p + Vector((sd * 0.155, 0.068, 0.045)); bake_transform(glassm)
+    glassm.location = p + Vector((sd * 0.13, 0.068, 0.03)); bake_transform(glassm)
     # round 2: the cap hung in the air on the far side. Now a black sail plate sits flush on the door at the front
     # corner of the window and a short arm runs from it into the cap.
     sail = rbox(0.03, 0.17, 0.09, 'mirror_sail' + lr, 'trim', levels=1)
     place(sail, p - n.normalized() * 0.004, normal=n.normalized())
     # round 3: the checker saw the far cap hovering over the hood corner (thin 55 mm arm). Fatter stalk that runs
     # the full gap from the sail into the cap, so the cap reads as attached from every angle.
-    arm = rbox(0.14, 0.08, 0.075, 'mirror_arm' + lr, 'trim', levels=2)
-    arm.location = p + Vector((sd * 0.07, 0.025, 0.03)); bake_transform(arm)
+    arm = rbox(0.12, 0.10, 0.10, 'mirror_arm' + lr, 'paint', levels=2)  # round 3c: thick body-colour stalk (was a thin black bar that read as a gap)
+    arm.location = p + Vector((sd * 0.06, 0.02, 0.025)); bake_transform(arm)
     foot = join([sail, arm], 'mirror_foot' + lr)
     handles = []
     for dk, y in (('F', 1.24), ('R', 2.33)):
