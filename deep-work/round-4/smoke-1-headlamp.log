@@ -1,0 +1,17 @@
+side paint brightness: mean 56.8 over 419 px (allowed 45-110)
+phone car box 42,344,323,493 inside clear stage 17,176,373,590 (108524 vertices)
+PASS starts on the whole car
+PASS has 80+ parts
+PASS Blender body loaded (ok, 74 meshes)
+PASS car side brightness in range (57)
+PASS part card opens
+PASS diagnose highlights parts
+PASS job removes wheels
+PASS body model loads at car length
+PASS body model removed
+PASS engine view
+PASS no sideways scroll (desktop)
+PASS no sideways scroll (phone)
+PASS whole car inside the phone frame
+
+All good. Screenshots in /home/lola/Projects/elantra-bench/.shots

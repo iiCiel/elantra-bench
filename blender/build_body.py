@@ -1,7 +1,8 @@
 # Elantra Bench: 2018 Hyundai Elantra SEL (AD, pre-facelift) body, built in Blender.
 #
 # Run headless from the repo root:
-#   D:\Tools\blender\blender-4.5.16-windows-x64\blender.exe -b -P blender\build_body.py -- [norender] [noexport]
+#   ~/Applications/blender/blender-4.5.16-linux-x64/blender -b -P blender/build_body.py -- [norender] [noexport]
+#   (EB_HDRI=<file> picks the sky; EB_SAMPLES, EB_SHOTS=front34,side,rear34 limit the renders)
 #
 # Writes assets/elantra_body.glb (Draco) and, unless "norender", Cycles renders plus
 # side-by-side comparisons with real photos into renders/.
@@ -24,7 +25,7 @@ DO_RENDER = 'norender' not in ARGS
 DO_EXPORT = 'noexport' not in ARGS
 ASSETS = os.path.join(ROOT, 'assets'); RENDERS = os.path.join(ROOT, 'renders')
 os.makedirs(ASSETS, exist_ok=True); os.makedirs(RENDERS, exist_ok=True)
-HDRI = r'D:\Tools\blender_assets\outdoor.hdr'
+HDRI = os.environ.get('EB_HDRI') or os.path.expanduser('~/Applications/blender/blender-4.5.16-linux-x64/4.5/datafiles/studiolights/world/city.exr')
 
 # ---------------------------------------------------------------- profiles (page units: 100 mm)
 TOP = [[8.5,6.71],[8.2,7.03],[7.8,7.32],[7,7.67],[6,8.07],[5,8.39],[4,8.66],[3,8.95],[2,9.14],[1,9.35],[0,9.55],[-1,9.66],[-2,9.76],[-2.7,9.92],[-3.5,10.12],[-4.5,10.55],[-5.5,11.08],[-6.5,11.56],[-7.5,12.03],[-8.5,12.5],[-9.5,12.95],[-10.5,13.42],[-11.5,13.8],[-12.5,14.04],[-14,14.2],[-16,14.3],[-18,14.36],[-20,14.28],[-22,14.08],[-23,13.93],[-24,13.72],[-25,13.4],[-26,12.98],[-27,12.63],[-28,12.29],[-29,11.96],[-30,11.62],[-31,11.32],[-32,11.15],[-33,11.0],[-34,10.89],[-35,10.83],[-36.3,10.6]]
@@ -605,10 +606,11 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
         q = Vector((0, 0, 1)).rotation_difference(n)
         lights.append(tube([c + n * 0.006 + (q @ p) for p in rp], 0.0045, 'hl_ring' + lr, 'chrome', closed=True))
     # chrome/LED eyeliner hugging the lower edge, sweeping up to the outer end
-    eye = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_LO, t) + 0.012), 0.47, 0.86, proj_front, 0.008, n=50)
-    lights.append(tube(eye, 0.0075, 'hl_drl' + lr, 'drl'))
+    # round 4: the DRL is a thin strip just under the TOP edge only (it was a fat white tube on the lower edge)
+    eye = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(HL_UP, t) - 0.010), 0.50, 0.85, proj_front, 0.008, n=50)
+    lights.append(tube(eye, 0.0028, 'hl_drl' + lr, 'drl'))
     # pass 6: depth. Chrome bezel round the lamp edge, a second (outer) projector with ring, a reflector shelf between them
-    lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0045, 'hl_bezel' + lr, 'chrome', closed=True))
+    lights.append(tube(outline(up, lo, 0.43, 0.875, proj_front, 0.010, n=60), 0.0035, 'hl_bezel' + lr, 'trim', closed=True))  # round 4: near-black rim, chrome read as a white cartoon outline
     t2 = 0.73; cz2 = (lerp_tab(HL_UP, t2) + lerp_tab(HL_LO, t2)) / 2 + 0.006
     c2, n2 = proj_front(sd * t2, cz2)
     if c2 is not None:
