@@ -1,0 +1,12 @@
+side paint brightness: mean 56.6 over 418 px (allowed 45-110)
+page.click: Target page, context or browser has been closed
+Call log:
+[2m  - waiting for locator('[data-diag="brakenoise"]')[22m
+[2m    - locator resolved to <button class="row-btn" aria-current="false" data-diag="brakenoise">…</button>[22m
+
+    at /home/lola/Projects/elantra-bench/tests/smoke.cjs:173:14 {
+  log: [
+    `  - waiting for locator('[data-diag="brakenoise"]')`,
+    '    - locator resolved to <button class="row-btn" aria-current="false" data-diag="brakenoise">…</button>'
+  ]
+}

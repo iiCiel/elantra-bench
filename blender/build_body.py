@@ -92,7 +92,9 @@ MAIN = [8.5, 8.2, 7.8, 7.4, 7.0, 6.5, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0, -0.75, 
         -25.45, -25.7, -25.95, -27.0, -28.2, -29.2, -30.2, -31.0, -31.25, -32.0, -33.0, -34.5, -35.5, -36.3]
 MAIN = [round(_stretch(z), 3) for z in MAIN]
 FBULGE = [0.25, 0.3, 0.42, 0.5, 0.52, 0.5, 0.42, 0.3, 0.18, 0.12, 0.08, 0.05, 0.03, 0.02]
-RBULGE = [0.1, 0.14, 0.22, 0.25, 0.25, 0.24, 0.2, 0.12, 0.05, 0.03, 0.02, 0.01, 0.0, 0.0]
+# round 4: was nearly flat (max 25 mm), so the back read as one slab. Now: tuck under, bumper bulge (j3-4),
+# a recessed band at the lamp/shut line (j5), and the lid's ducktail lip (j6) standing proud, as in .refs/r08.jpg
+RBULGE = [-0.55, -0.3, 0.0, 0.2, 0.26, -0.22, 0.3, 0.12, 0.04, 0.03, 0.02, 0.01, 0.0, 0.0]
 CAPS = [(0.75, 0.6), (0.4, 0.88), (0.0, 1.0)]
 
 # regions (material slots of the cage)
@@ -177,7 +179,9 @@ M = {
     'projector': mat('lamp_projector', (0.85, 0.88, 0.95), rough=0.02, trans=1.0, ior=1.6),
     'tail': mat('lamp_tail', (0.42, 0.012, 0.015), rough=0.08, coat=1.0, trans=0.45, emit=((0.9, 0.02, 0.02), 0.5)),
     'tailHousing': mat('lamp_tail_inner', (0.12, 0.01, 0.012), metal=0.6, rough=0.25),
-    'tailLed': mat('lamp_tail_led', (0.5, 0.02, 0.02), rough=0.3, emit=((1.0, 0.03, 0.03), 2.0)),
+    'tailLed': mat('lamp_tail_led', (0.5, 0.02, 0.02), rough=0.3, emit=((1.0, 0.03, 0.03), 0.8)),
+    'tailRev': mat('lamp_reverse', (0.80, 0.80, 0.83), rough=0.04, coat=1.0),  # round 5: white reverse-lamp strip
+    'tailDark': mat('lamp_tail_dark', (0.06, 0.004, 0.006), rough=0.05, coat=1.0),  # round 5: smoked inner shape of the lamp
     'reflector': mat('reflector_red', (0.3, 0.01, 0.012), rough=0.2, coat=0.8),
     'liner': mat('wheelwell_liner', (0.018, 0.018, 0.02), rough=0.9),
     'tyre': mat('tyre_rubber', (0.022, 0.022, 0.024), rough=0.82),
@@ -269,8 +273,9 @@ def build_cage():
                     if a is not None and b is not None: lines[frozenset((a, b))] = w
     for s in range(nF + len(MAIN) - 1, len(stations) - 1):  # rear cap: bumper crease across the back
         for sd in (1, -1):
-            a, b = idx(s, 4, sd), idx(s + 1, 4, sd)
-            if a is not None and b is not None and a != b: lines[frozenset((a, b))] = 0.85
+            for j, w in ((4, 1.0), (5, 0.95), (6, 1.0)):  # bumper crease, lid-bottom character line (round 5), lid lip crease
+                a, b = idx(s, j, sd), idx(s + 1, j, sd)
+                if a is not None and b is not None and a != b: lines[frozenset((a, b))] = w
     for e in me.edges:
         w = lines.get(frozenset(e.vertices))
         if w: cr.data[e.index].value = w
@@ -303,6 +308,41 @@ for y, nm in ((0.0, 'cutF'), (2.7, 'cutR')):
         bo.material_mode = 'TRANSFER'
         bake(cage)
         bpy.data.objects.remove(c)
+BODY_BVH = None
+def bvh_of(o):
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world)
+    t = BVHTree.FromBMesh(bm); bm.free(); return t
+# round 5: real plate pocket in the trunk lid. A rounded box cut 17 mm into the lid face below the badge, with side
+# walls, as on the real AD lid (.refs/r05.jpg). The plate is later projected onto the pocket floor.
+PLATE_C = (0.0, 0.782)   # (x, z) centre of the 12 x 6 in plate, metres
+def plate_pocket():
+    t = bvh_of(cage)
+    p, n = t.ray_cast(Vector((PLATE_C[0], 6.0, PLATE_C[1])), Vector((0, -1, 0)))[:2]
+    n = n.normalized(); n = n if n.y > 0 else -n
+    u = Vector((1, 0, 0)); u = (u - n * u.dot(n)).normalized(); v = n.cross(u).normalized()
+    if v.z < 0: v = -v
+    a, b, r = 0.172, 0.085, 0.024
+    ring2 = []
+    for cx, cz, a0 in ((a - r, b - r, 0), (-(a - r), b - r, 90), (-(a - r), -(b - r), 180), (a - r, -(b - r), 270)):
+        for i in range(7):
+            ang = math.radians(a0 + 90 * i / 6)
+            ring2.append((cx + r * math.cos(ang), cz + r * math.sin(ang)))
+    bm = bmesh.new()
+    inner = [bm.verts.new(p - n * 0.017 + u * x + v * z) for x, z in ring2]
+    outer = [bm.verts.new(p + n * 0.25 + u * x + v * z) for x, z in ring2]
+    N = len(ring2)
+    for i in range(N):
+        bm.faces.new([inner[i], inner[(i + 1) % N], outer[(i + 1) % N], outer[i]])
+    bm.faces.new(list(reversed(inner))); bm.faces.new(outer)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('pocket'); bm.to_mesh(me); bm.free()
+    me.materials.append(bpy.data.materials['reg_trunk'])
+    c = new_obj('pocket_cut', me, COL_RENDER)
+    bo = cage.modifiers.new('pocket', 'BOOLEAN'); bo.object = c; bo.operation = 'DIFFERENCE'; bo.solver = 'EXACT'
+    bo.material_mode = 'TRANSFER'
+    bake(cage); bpy.data.objects.remove(c)
+    print('POCKET at', tuple(round(q, 3) for q in p), 'normal', tuple(round(q, 3) for q in n))
+plate_pocket()
 # after TRANSFER the liner material may sit in a new slot: remap every slot to its region index by name
 slot_reg = [REG.index(m.name[4:]) if m and m.name.startswith('reg_') and m.name[4:] in REG else 0 for m in cage.data.materials]
 mi = np.zeros(len(cage.data.polygons), dtype=np.int32); cage.data.polygons.foreach_get('material_index', mi)
@@ -312,10 +352,6 @@ for n in REG: cage.data.materials.append(bpy.data.materials['reg_' + n])
 cage.data.polygons.foreach_set('material_index', mi)
 cage.data.shade_smooth()
 
-BODY_BVH = None
-def bvh_of(o):
-    bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world)
-    t = BVHTree.FromBMesh(bm); bm.free(); return t
 BODY_BVH = bvh_of(cage)
 
 # ---------------------------------------------------------------- split into parts
@@ -369,6 +405,8 @@ parts['glass'] = [extract(cage, ['glassWS', 'glassRear', 'glassQtr'], 'glass')]
 for d in ('F', 'R'):
     for sd, lr in ((1, 'L'), (-1, 'R')):
         parts['door' + d + lr] = [extract(cage, ['door' + d, 'glass' + 'D' + d, 'trim' + 'D' + d], 'door' + d + lr, side=sd)]
+parts['trunk'][0].data.set_sharp_from_angle(angle=math.radians(50))
+parts['body'][0].data.set_sharp_from_angle(angle=math.radians(55))  # round 5: arch lip (boolean edge) must not blend the paint normal into the liner: that was the white jagged rim
 for k in ('hood', 'trunk', 'doorFL', 'doorFR', 'doorRL', 'doorRR'):
     # render-only dark backing under each panel so the shut line reads as a dark recessed seam, never as light showing through
     offset(parts[k][0], -0.006, 'seam_' + k, 'trim', col=COL_RENDER)
@@ -629,33 +667,43 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     front.append(tube(outline(vA, vB, 0.29, 0.47, proj_front, 0.004, n=16), 0.004, 'vent_rim' + lr, 'trim', closed=True))
 
 # ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
-TL_UP = [(0.30, 0.958), (0.36, 0.985), (0.60, 0.996), (0.78, 0.99), (0.85, 0.975), (0.875, 0.962)]
-TL_LO = [(0.30, 0.958), (0.38, 0.860), (0.55, 0.790), (0.72, 0.785), (0.82, 0.815), (0.875, 0.880)]  # pass 5: ~0.035 deeper, the photo's lamps are thicker
+# round 5: boomerang read off .refs/r05.jpg and r08.jpg. Pointed inner tip on the lid, ~0.15 m tall where it meets
+# the lid gap and round the corner, top edge tucked under the deck lip, lower edge sweeping up to a point on the flank.
+TL_UP = [(0.30, 0.880), (0.40, 0.913), (0.60, 0.931), (0.78, 0.930), (0.85, 0.920), (0.89, 0.902)]
+TL_LO = [(0.30, 0.880), (0.40, 0.842), (0.52, 0.800), (0.66, 0.779), (0.78, 0.782), (0.85, 0.815), (0.89, 0.866)]
+def tl_mat(u, v):
+    # 0 red lens, 1 clear reverse strip along the lower edge of the quarter part, 2 smoked inner shape
+    if 0.46 < u < 0.86 and v > 0.70: return 1
+    return 0
 tails = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
     lo = lambda t, sd=sd: (sd * t, lerp_tab(TL_LO, t))
-    tails.append(patch(up, lo, 0.30, 0.875, proj_rear, 0.002, 'tl_housing' + lr, 'tailHousing', N=48, Mc=8))
-    tails.append(patch(up, lo, 0.30, 0.875, proj_rear, 0.009, 'tl_lens' + lr, ['tail', 'lens'], N=48, Mc=8,
-                       mat_of=lambda u, v: 1 if (0.30 < u < 0.55 and 0.45 < v < 0.75) else 0))  # clear reverse-lamp strip
-    # pass 6: inner lamp shape. Two LED light bars sit inside the lens, over the dark housing
-    for k, fr in enumerate((0.30, 0.62)):
-        bar = edge_line(lambda t, sd=sd, fr=fr: (sd * t, lerp_tab(TL_LO, t) + fr * (lerp_tab(TL_UP, t) - lerp_tab(TL_LO, t))), 0.34 if k else 0.36, 0.84 if k else 0.82, proj_rear, 0.006, n=40)
-        tails.append(tube(bar, 0.0065, 'tl_led%d' % k + lr, 'tailLed'))
-    tails.append(tube(outline(up, lo, 0.30, 0.875, proj_rear, 0.0075, n=60), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
+    tails.append(patch(up, lo, 0.30, 0.89, proj_rear, 0.002, 'tl_housing' + lr, 'tailHousing', N=52, Mc=10))
+    tails.append(patch(up, lo, 0.30, 0.89, proj_rear, 0.009, 'tl_lens' + lr, ['tail', 'tailRev'], N=52, Mc=10, mat_of=tl_mat))
+    # smoked inner shape: a tapered blade inside the lens (pointed at both ends), seen through the red
+    mid = lambda t, f: lerp_tab(TL_UP, t) - f * (lerp_tab(TL_UP, t) - lerp_tab(TL_LO, t))
+    taper = lambda t: max(0.0, min(1.0, (t - 0.40) / 0.16, (0.875 - t) / 0.05))
+    dA = lambda t, sd=sd: (sd * t, mid(t, 0.50 - 0.17 * taper(t)))
+    dB = lambda t, sd=sd: (sd * t, mid(t, 0.50 + 0.15 * taper(t)))
+    tails.append(patch(dA, dB, 0.40, 0.875, proj_rear, 0.0096, 'tl_inner' + lr, 'tailDark', N=48, Mc=4))
+    # bright upper light guide just under the top edge, the full length of the lamp
+    guide = edge_line(lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t) - 0.16 * (lerp_tab(TL_UP, t) - lerp_tab(TL_LO, t))), 0.34, 0.875, proj_rear, 0.011, n=50)
+    tails.append(tube(guide, 0.0032, 'tl_led0' + lr, 'tailLed'))
+    tails.append(tube(outline(up, lo, 0.30, 0.89, proj_rear, 0.0075, n=64), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
     # bumper reflectors seated in the black lower band (small, flush), not on the paint above it
-    rA = lambda z, sd=sd: (sd * 0.58, z); rB = lambda z, sd=sd: (sd * 0.70, z)
-    front.append(patch(rA, rB, 0.318, 0.358, proj_rear, 0.0045, 'reflector' + lr, 'reflector', N=4, Mc=8, even=False))
+    # round 4: long thin red reflector strip on the bumper corner, just above the black lower band (r08 photo)
+    rA = lambda x: (x, 0.398); rB = lambda x: (x, 0.420)
+    x0, x1 = (0.46, 0.74) if sd > 0 else (-0.74, -0.46)
+    front.append(patch(rA, rB, x0, x1, proj_rear, 0.004, 'reflector' + lr, 'reflector', N=12, Mc=2, even=False))
 
 # rear: black diffuser lip, plate recess + plate and badge on the lid
-dA = lambda x: (x, 0.300); dB = lambda x: (x, 0.375)
-front.append(patch(dA, dB, -0.70, 0.70, proj_rear, 0.0025, 'diffuser', 'plastic', N=40, Mc=4, even=False))
+dA = lambda x: (x, 0.285); dB = lambda x: (x, 0.382)  # round 4: deeper, full-width black lower band
+front.append(patch(dA, dB, -0.80, 0.80, proj_rear, 0.0025, 'diffuser', 'plastic', N=40, Mc=4, even=False))
 lid_parts = []
-pA = lambda z: (-0.18, z); pB = lambda z: (0.18, z)
-lid_parts.append(patch(pA, pB, 0.755, 0.905, proj_rear, 0.002, 'plate_recess', 'trim', N=6, Mc=12, even=False))
-qA = lambda z: (-0.152, z); qB = lambda z: (0.152, z)
-lid_parts.append(patch(qA, qB, 0.768, 0.890, proj_rear, 0.005, 'plate', 'plate', N=4, Mc=10, even=False))
-lid_parts.append(badge(proj_rear, 0.0, 0.955, 0.060, 0.030, 0.008, 'badge_rear'))
+qA = lambda z: (-0.152, z); qB = lambda z: (0.152, z)  # US plate 12 x 6 in, on the pocket floor (round 5)
+lid_parts.append(patch(qA, qB, PLATE_C[1] - 0.076, PLATE_C[1] + 0.076, proj_rear, 0.004, 'plate', 'plate', N=4, Mc=10, even=False))
+lid_parts.append(badge(proj_rear, 0.0, 0.902, 0.055, 0.028, 0.008, 'badge_rear'))
 
 # split the tail lamps between the quarter panels (body) and the trunk lid by which panel each face sits on
 trunk_bvh, body_bvh = bvh_of(parts['trunk'][0]), bvh_of(parts['body'][0])
@@ -853,17 +901,38 @@ if DO_RENDER:
     shots = [
         ('front34', 35, (-5.3, -3.2, 1.25), (0, 1.0, 0.55), '.refs/web/2017_Hyundai_Elantra_(AD)_front_3.25.18.jpg'),
         ('side', 40, (8.6, 1.32, 0.95), (0, 1.35, 1.0), '.refs/side_level_bp.png'),  # level side elevation, the-blueprints.com Hyundai Elantra (2017), 4569/2700 mm, scaled to 2.70 m wheelbase
-        ('rear34', 35, (5.0, 6.6, 1.25), (0, 1.75, 0.6), '.refs/web/2017_Hyundai_Elantra_(AD)_rear_3.25.18.jpg'),
+        ('rear34', 35, (-3.5, 6.2, 1.05), (0.1, 2.0, 0.62), '.refs/r08.jpg'),  # round 4: matched to r08 (rear 3/4 from the car's right)
     ]
-    only = os.environ.get('EB_SHOTS')
-    for nm, lens, loc, tgt, ref in shots:
-        if only and nm not in only.split(','): continue
+    # round 5: plain views and close-ups, rendered only when named in EB_SHOTS, written to EB_OUT (default renders/)
+    extra = [
+        ('front', 50, (0, -7.5, 0.9), (0, 1.3, 0.6), None), ('rear', 50, (0, 10.0, 0.9), (0, 1.3, 0.6), None),
+        ('top', 50, (0, 1.32, 11.0), (0, 1.3201, 0), None),
+        ('rearclose', 50, (-0.9, 5.4, 0.95), (0, 3.6, 0.80), None),   # plate pocket + lid line, grazing sun from the left
+        ('archclose', 45, (1.95, 2.0, 0.8), (0.9, 2.45, 0.45), None),  # front edge of the rear wheel arch
+    ]
+    only = os.environ.get('EB_SHOTS'); out_dir = os.environ.get('EB_OUT') or RENDERS
+    sun = None
+    for nm, lens, loc, tgt, ref in shots + extra:
+        if (only and nm not in only.split(',')) or (not only and ref is None): continue
+        if nm == 'rearclose' and sun is None:  # low raking light so a recess or crease throws a shadow
+            sd = bpy.data.lights.new('graze', 'SUN'); sd.energy = 4.0; sd.angle = math.radians(1.0)
+            sun = bpy.data.objects.new('graze', sd); SC.collection.objects.link(sun)
+            sun.rotation_euler = (math.radians(80), 0, math.radians(-150))
+            nt.nodes['Background'].inputs['Strength'].default_value = 0.35
+        elif nm != 'rearclose' and sun is not None:
+            bpy.data.objects.remove(sun); sun = None; nt.nodes['Background'].inputs['Strength'].default_value = 1.0
         camd.lens = lens; cam.location = loc; look(cam, tgt)
         if nm == 'side':  # orthographic, 4.8 m across, so the wheelbase matches the blueprint crop
             camd.type = 'ORTHO'; camd.ortho_scale = 5.3; cam.location = (8.6, 1.40, 1.0); look(cam, (0, 1.40, 1.0))
         else:
             camd.type = 'PERSP'
-        SC.render.filepath = os.path.join(RENDERS, nm + '.png')
+        if nm == 'top': camd.type = 'ORTHO'; camd.ortho_scale = 5.2
+        SC.render.filepath = os.path.join(RENDERS if ref else out_dir, nm + '.png')
         bpy.ops.render.render(write_still=True)
+        if ref is None: print('RENDERED', nm); continue
         compose(SC.render.filepath, os.path.join(ROOT, ref), os.path.join(RENDERS, 'compare_' + nm + '.png'))
         print('RENDERED', nm)
+
+if os.environ.get('EB_BLEND'):  # round 5: keep the built scene for inspection in Blender
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.environ['EB_BLEND']), compress=True)
+    print('BLEND saved', os.environ['EB_BLEND'])
