@@ -3268,13 +3268,21 @@ async function loadBodyGLB() {
     const add = (m) => { const me = new THREE.Mesh(geo, m); me.name = 'glb:' + nm + ':' + key; me.userData.partId = p.id; me.userData.glb = true; me.castShadow = !m.transparent; me.receiveShadow = !m.transparent; parent.add(me); placed.push(me); return me; };
     add(mat); if (back && (key === 'paint' || key === 'trim_black')) { const bm = glbAdopt(p, M[back]); bm.polygonOffset = true; bm.polygonOffsetFactor = -2; bm.polygonOffsetUnits = -2; add(bm); } // round 3: the inside skin wins its z-fight with the tail lamp housing, which showed as red dashes in the rear glass
     if (key === 'paint' && (/^door/.test(nm) || nm === 'hood' || nm === 'trunk')) { // dark skin 6 mm inside, so a shut line reads as a dark seam, not the light cabin showing through
-      const g2 = geo.clone(); g2.computeVertexNormals(); const pa = g2.attributes.position, na = g2.attributes.normal;
+      const g2 = geo.clone(); const pa = g2.attributes.position, na = g2.attributes.normal;
       for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) - na.getX(i) * 0.06, pa.getY(i) - na.getY(i) * 0.06, pa.getZ(i) - na.getZ(i) * 0.06);
       const sm = add(glbAdopt(p, M.seamBack)); sm.geometry = g2; sm.castShadow = false;
       if (/^door/.test(nm)) { // round 3: from inside the cabin the shut lines showed the sky as white streaks; a dark inner skin 2% larger than the door, pushed behind the door card, closes them
         const g3 = geo.clone(); g3.computeBoundingBox(); const cc = g3.boundingBox.getCenter(new THREE.Vector3());
         g3.translate(-cc.x, -cc.y, -cc.z); g3.scale(1, 1.035, 1.022); g3.translate(cc.x, cc.y, cc.z);
-        g3.translate(-Math.sign(cc.x + off.x)*.075,0,0);
+        // Above the character line the belt curves inward. Follow it instead of
+        // letting the expanded jamb cut through the shoulder below the glass.
+        const jp = g3.attributes.position;
+        const side = Math.sign(cc.x + off.x);
+        for (let i=0; i<jp.count; i++) {
+          const shoulder = smooth(3.6,5.3,jp.getY(i)+off.y);
+          jp.setX(i,jp.getX(i)-side*(.085+.29*shoulder));
+          jp.setY(i,jp.getY(i)-.17*shoulder);
+        }
         const jm = glbAdopt(p, M.seamBack); jm.polygonOffset = true; jm.polygonOffsetFactor = 2; jm.polygonOffsetUnits = 2;
         const jb = add(jm); jb.geometry = g3; jb.castShadow = false; jb.name = 'glb:' + nm + ':jamb';
       }
