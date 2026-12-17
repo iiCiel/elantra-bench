@@ -8,6 +8,11 @@
     "test:setup": "playwright install chromium"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "esbuild": "0.25.12",
+    "playwright": "1.63.0",
+    "three": "0.160.0"
   }
 }

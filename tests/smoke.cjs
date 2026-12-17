@@ -3,7 +3,7 @@
 // fails on any page error, and saves screenshots to .shots/ (git-ignored) to look at.
 // Usage (Windows PowerShell, from this folder): node build.mjs; node tests\smoke.cjs   (or: npm test)
 // First time on a machine: npm install; npm run test:setup   (Playwright is pinned to 1.63.0 = Chromium build 1243)
-// Needs internet: three.js loads from cdn.jsdelivr.net.
+// No network dependencies after the build. BENCH_GPU=1 enables Direct3D on Windows.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -35,7 +35,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Launch headless Chromium. If the Playwright copy wants a browser build that isn't downloaded,
 // fall back to the newest headless shell in ms-playwright, then to installed Chrome.
 async function launch() {
-  const args = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
+  const args = process.env.BENCH_GPU === '1'
+    ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu']
+    : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
   try { return await chromium.launch({ args }); } catch (e) { if (!/Executable doesn't exist/.test(e.message)) throw e; }
   console.warn('WARNING: the browser this Playwright wants is missing. Run: npm run test:setup. Falling back for now.');
   const base = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
@@ -97,13 +99,19 @@ async function sideBrightness(page, png) {
     const cr = document.getElementById('c').getBoundingClientRect();
     const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
     const groups = ids.map((id) => B.parts[id] && B.parts[id].group).filter(Boolean);
+    // Skip hidden fallback meshes before intersection. The same visibility and
+    // material tests previously ran after raycasting the complete scene at each pixel.
+    const visible = [];
+    for (const group of groups) group.traverse(o => {
+      if (shown(o) && !(o.material?.transparent && o.material.opacity < 0.5)) visible.push(o);
+    });
     const ray = new T.Raycaster(), ndc = new T.Vector2(), n = new T.Vector3();
     const step = Math.max(4, Math.ceil(Math.sqrt((rect.x1 - rect.x0) * (rect.y1 - rect.y0) / 2500)));
     let sum = 0, cnt = 0;
     for (let y = Math.ceil(rect.y0); y < rect.y1; y += step) for (let x = Math.ceil(rect.x0); x < rect.x1; x += step) {
       if (x < 0 || y < 0 || x >= cv.width || y >= cv.height) continue;
       ndc.set((x - cr.left) / cr.width * 2 - 1, -((y - cr.top) / cr.height) * 2 + 1); ray.setFromCamera(ndc, B.camera);
-      const hit = ray.intersectObjects(groups, true).find((h) => shown(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
+      const hit = ray.intersectObjects(visible, false)[0];
       if (!hit || !hit.face || !['body', 'doors'].includes(hit.object.userData.partId)) continue;
       n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
       if (Math.abs(n.x) < 0.8) continue; // side-facing skin only, not hood/roof/bumper
@@ -162,6 +170,17 @@ async function sideBrightness(page, png) {
   fs.writeFileSync(path.join(shots, 'side-mask.png'), Buffer.from(side.mask, 'base64'));
   console.log(`side paint brightness: mean ${side.mean.toFixed(1)} over ${side.n} px (allowed ${SIDE_MIN}-${SIDE_MAX})`);
   ok(`car side brightness in range (${side.mean.toFixed(0)})`, side.n >= 200 && side.mean >= SIDE_MIN && side.mean <= SIDE_MAX);
+
+  const pose = () => page.evaluate(() => [...__bench.camera.position.toArray(), __bench.camera.fov]);
+  const initial = await pose();
+  await page.click('#studioBtn');
+  await page.click('[data-angle=rear]');
+  ok('studio rear view', await page.evaluate(() => __bench.camera.position.z < -40 && __bench.camera.fov === 24));
+  await page.click('#studioLights');
+  ok('studio lights switch', await page.evaluate(() => !__bench.S.lights));
+  await page.click('#studioLights');
+  await page.keyboard.press('Escape');
+  ok('studio restores bench camera', (await pose()).every((n,i)=>Math.abs(n-initial[i])<.001));
 
   // Select a part from the list
   await page.evaluate(() => window.__bench.select('brakesF', true));
@@ -226,6 +245,14 @@ async function sideBrightness(page, png) {
   const r4 = (o) => [o.x0, o.y0, o.x1, o.y1].map((v) => Math.round(v)).join(',');
   console.log(`phone car box ${r4(fr.rect)} inside clear stage ${r4(fr.free)} (${fr.verts} vertices)`);
   ok('whole car inside the phone frame', fr.verts > 1000 && inside);
+  await page.click('#studioBtn');
+  await page.click('[data-angle=side]');
+  await page.screenshot({ path: path.join(shots, 'phone-studio.png') });
+  ok('phone studio controls fit', await page.evaluate(() => {
+    const bar = document.querySelector('.studioTools').getBoundingClientRect();
+    return bar.left >= 0 && bar.right <= innerWidth && bar.bottom <= innerHeight;
+  }));
+  await page.click('#exitStudio');
   await page.close();
 
   await browser.close();
