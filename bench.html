@@ -193,7 +193,7 @@ body.inStudio{overflow:hidden}
 .stage.studio :is(.chips,.dock,.pin){display:none}
 .stage.studio .studioTools{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));padding:6px;gap:4px;border-radius:12px;box-shadow:0 4px 20px #12223825;background:var(--surface);white-space:nowrap}
 .studioTools button{padding:8px 12px}
-@media(max-width:510px){.studioTools button{padding:7px 6px;font-size:12px}}
+@media(max-width:510px){.studioTools button{padding:7px 5px;font-size:11px}}
 </style>
 
 <div class="app">
@@ -218,6 +218,7 @@ body.inStudio{overflow:hidden}
         <button class="btn" data-angle="front">Front</button>
         <button class="btn" data-angle="side">Side</button>
         <button class="btn" data-angle="rear">Rear</button>
+        <button class="btn" id="surroundings" aria-pressed="true">Scene</button>
         <button class="btn" id="studioLights">Lights</button>
         <button class="btn" id="exitStudio">Back to bench</button>
       </div>
@@ -266,6 +267,8 @@ body.inStudio{overflow:hidden}
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { GroundProjectedSkybox } from 'three/addons/objects/GroundProjectedSkybox.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -880,12 +883,68 @@ function buildStudio(dark) {
   panel(160, 3.2, dark ? 0.45 : 0.85, [0, 2.2, 64], [0, 2.2, 0]);
   return s;
 }
+// Light the clearcoat and glass with the same full-range panorama as the ground.
+let road = null;
+let panorama = null, outdoorMap = null, backdrop = null, outdoors = true;
+function setupStreet() {
+  if (!window.__sky) return;
+  const binary = atob(window.__sky), bytes = new Uint8Array(binary.length);
+  for (let i=0;i<bytes.length;i++) bytes[i]=binary.charCodeAt(i);
+  const raw = new RGBELoader().parse(bytes.buffer);
+  panorama = new THREE.DataTexture(raw.data,raw.width,raw.height,THREE.RGBAFormat,raw.type);
+  panorama.colorSpace = THREE.LinearSRGBColorSpace;
+  panorama.mapping = THREE.EquirectangularReflectionMapping;
+  panorama.flipY = true; panorama.magFilter = panorama.minFilter = THREE.LinearFilter;
+  panorama.generateMipmaps = true; panorama.minFilter = THREE.LinearMipmapLinearFilter;
+  panorama.needsUpdate = true;
+  backdrop = new GroundProjectedSkybox(panorama,{height:16,radius:165});
+  backdrop.scale.setScalar(480);
+  backdrop.material.fragmentShader = backdrop.material.fragmentShader.replace(
+    'camPos.y -= height;', 'camPos = camPos * min(1.0, 55.0 / max(1.0,length(camPos))); camPos.y -= height;');
+  backdrop.material.depthWrite = false;
+  backdrop.material.side = THREE.BackSide;
+  backdrop.material.fragmentShader = backdrop.material.fragmentShader
+    .replace('texture2D( map, uv )','texture2D( map, uv, 2.0 )')
+    .replace('normalize( vWorldPosition )','normalize( vWorldPosition - cameraPosition )')
+    .replace('vec3 camPos = cameraPosition;', 'vec3 camPos = cameraPosition - vec3(0.,-3.4,-14.55);');
+  backdrop.userData.noAO = true; backdrop.userData.noPick = true;
+  backdrop.renderOrder = -50;
+  scene.add(backdrop);
+  // A 3 m scan at its real-world scale. Fade the far edge into the panorama.
+  const maps = window.__street.map(src=>{
+    const t = new THREE.TextureLoader().load(src);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(8,8); t.anisotropy=8;
+    return t;
+  });
+  maps[0].colorSpace = THREE.SRGBColorSpace;
+  const mask=document.createElement('canvas'); mask.width=mask.height=256;
+  const g=mask.getContext('2d'), fade=g.createRadialGradient(128,128,67,128,128,127);
+  fade.addColorStop(0,'#fff'); fade.addColorStop(1,'#000'); g.fillStyle=fade; g.fillRect(0,0,256,256);
+  const pavement = new THREE.MeshStandardMaterial({map:maps[0],normalMap:maps[1],normalScale:new THREE.Vector2(.55,.55),
+    color:0xb0b0b0,roughness:.92,alphaMap:new THREE.CanvasTexture(mask),transparent:true,depthWrite:false});
+  road = new THREE.Mesh(new THREE.PlaneGeometry(240,240),pavement);
+  road.rotation.x=-Math.PI/2; road.position.set(0,GROUND-.02,AXZ-WB/2);
+  road.renderOrder=-5; road.userData.noPick=road.userData.noAO=true; scene.add(road);
+}
+function lightRig(){
+  const exterior = S.view === 'car' && !!panorama;
+  if (backdrop) backdrop.visible = exterior && outdoors && camera.position.y > GROUND;
+  scene.environment = exterior ? outdoorMap.texture : envRT.texture;
+  key.intensity = exterior ? .76 : 2.1;
+  rimLight.intensity = exterior ? .19 : .55;
+  renderer.toneMappingExposure = exterior ? 1.05 : 1;
+}
 let envRT = null;
 function setEnv(dark) {
   const s = buildStudio(dark);
   const rt = pmrem.fromScene(s, 0.025);
   if (envRT) envRT.dispose();
-  envRT = rt; scene.environment = rt.texture;
+  envRT = rt;
+  if (panorama) {
+    outdoorMap?.dispose();
+    outdoorMap = pmrem.fromEquirectangular(panorama);
+  }
+  lightRig();
   s.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
 }
 function gradientTex(top, bottom) {
@@ -1065,14 +1124,14 @@ T.screen = drawTex(256, 160, (g, W, H) => {
 T.plate = drawTex(256, 128, (g, W, H) => { g.fillStyle = '#f2f3f4'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1d3f8a'; g.lineWidth = 6; g.strokeRect(6, 6, W - 12, H - 12); g.fillStyle = '#1d3f8a'; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.fillText('ELANTRA', W / 2, 40); g.font = 'bold 52px Arial'; g.fillText('2018 SEL', W / 2, 98); });
 
 /* ───────────────────────── Materials ───────────────────────── */
-const PAINT = '#1e4181';
+const PAINT = '#195699';
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const phys = (o) => new THREE.MeshPhysicalMaterial(o);
 const v2 = (a, b = a) => new THREE.Vector2(a, b);
 const M = {
   // metalness 0.6 / roughness 0.24 (2026-10-31): more of the look comes from reflections, so the doors pick up the studio side panel
   // as a belt-line highlight and fall off darker toward the sills (side-view contrast). Studio lighting untouched.
-  paint: phys({ color: PAINT, metalness: 0.72, roughness: 0.28, normalMap: T.flake, normalScale: v2(0.045), clearcoat: 0.78, clearcoatRoughness: 0.12, envMapIntensity: 0.62 }),
+  paint: phys({ color: PAINT, metalness: 0.63, roughness: 0.305, normalMap: T.flake, normalScale: v2(0.024), clearcoat: .84, clearcoatRoughness: 0.092, envMapIntensity: 1.05 }),
   bayPaint: std({ color: 0x163461, metalness: 0.45, roughness: 0.55 }),
   innerDark: std({ color: 0x24272b, roughness: 0.85, side: THREE.BackSide }),
   bayInner: std({ color: 0x15171a, metalness: 0.1, roughness: 0.9, side: THREE.BackSide }),
@@ -1092,24 +1151,29 @@ const M = {
   cowlBlack: std({ color: 0x0a0b0c, roughness: 0.92 }), // round 2: cowl under the windshield, matte so it doesn't read as a grey band
   dashTrim: std({ color: 0x5d6268, metalness: 0.5, roughness: 0.5 }), // round 2: dash wing/rings, dimmer than satinChrome so they don't streak through the windshield
   chrome: std({ color: 0xffffff, metalness: 1, roughness: 0.06 }),
-  satinChrome: std({ color: 0xd9dee3, metalness: 1, roughness: 0.22 }),
-  glass: phys({ color: 0x102331, roughness: 0.09, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.45 }),
+  satinChrome: std({ color: 0xe2e5e9, metalness: .71, roughness: 0.24 }),
+  glass: phys({ color: 0x0a1217, roughness: 0.053, transparent: true, opacity: 0.84, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .88 }),
   lens: phys({ color: 0xffffff, metalness: 0, roughness: 0.01, transparent: true, opacity: 0.16, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.8 }),
   redLens: phys({ color: 0x9e0d16, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.6, clearcoat: 1, emissive: 0x7a0008, emissiveIntensity: 0.25 }),
   housing: std({ color: 0x0d0e10, roughness: 0.5, side: THREE.DoubleSide }),
   // Blender headlamp: a faint lens (the shared 'lens' washed the whole lamp out to a flat gray blob) over a chrome reflector bowl
-  lampLens: phys({ color: 0x6f7a88, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.1, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.55 }),
-  lampInner: std({ color: 0x87919c, metalness: 0.94, roughness: 0.17, emissive: 0xffb453, emissiveIntensity: 1, side: THREE.DoubleSide }),
+  lampLens: phys({ color: 0x303844, metalness: 0, roughness: 0.07, transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.55 }),
+  graphite: std({color:0x393d42,metalness:.62,roughness:.33,side:THREE.DoubleSide}),
+  highReflector: std({color:0xe3e5e7,metalness:.94,roughness:.145,side:THREE.DoubleSide}),
+  reverseLamp: phys({color:0xc4c6c4,metalness:.68,roughness:.22,clearcoat:1,side:THREE.DoubleSide}),
+  optic: phys({color:0x20262e,metalness:.4,roughness:.095,clearcoat:1,side:THREE.DoubleSide}),
+  beam: phys({color:0x29313c,metalness:.52,roughness:.11,clearcoat:1,emissive:0xffdd92,emissiveIntensity:2.3,side:THREE.DoubleSide}),
+  lampInner: std({ color: 0x262934, metalness: 0.48, roughness: 0.37, side: THREE.DoubleSide }),
   tailHouse: std({ color: 0x1a0507, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }),
   reflector: std({ color: 0xffffff, metalness: 1, roughness: 0.08 }),
   drl: std({ color: 0xf5f8ff, emissive: 0xeaf2ff, emissiveIntensity: 3.2, roughness: 0.3 }),
-  tailLed: std({ color: 0x400004, emissive: 0xff0200, emissiveIntensity: 1.25, roughness: 0.4 }),
-  amber: std({ color: 0xa84002, emissive: 0xff5804, emissiveIntensity: 0.68, roughness: 0.3 }),
+  tailLed: std({ color: 0x400004, emissive: 0xc30104, emissiveIntensity: 0.45, roughness: 0.4 }),
+  amber: std({ color: 0xa84002, emissive: 0xff5804, emissiveIntensity: 0.08, roughness: 0.3 }),
   honey: std({ color: 0xffffff, map: T.honeyMap, normalMap: T.honeyN, normalScale: v2(1.2), roughness: 0.32, metalness: 0.1 }),
   plate: std({ color: 0xffffff, map: T.plate, roughness: 0.5, metalness: 0.2 }),
   plateBlank: std({ color: 0xd2d4d8, roughness: 0.4, metalness: 0.2 }), // Blender body's plate blank (no texture UVs), was falling back to paint
-  tire: std({ color: 0x151617, roughness: 0.86, normalMap: T.tread, normalScale: v2(1.6) }),
-  rim: phys({ color: 0x92999e, metalness: 0.84, roughness: 0.27, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
+  tire: std({ color: 0x202124, roughness: 0.84, normalMap: T.tread, normalScale: v2(.84) }),
+  rim: phys({ color: 0x949696, metalness: 0.70, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
   rimDark: std({ color: 0x2b2e33, metalness: 0.7, roughness: 0.4 }),
   rotor: std({ color: 0x8e9499, metalness: 1, roughness: 0.42, roughnessMap: T.brushR }),
   rotorHat: std({ color: 0x5d544e, metalness: 0.7, roughness: 0.65, normalMap: T.castN }),
@@ -1161,7 +1225,7 @@ const M = {
   seam: std({ color: 0x050607, roughness: 0.6 }),
   wiper: std({ color: 0x0e0f10, roughness: 0.5, metalness: 0.3 }),
 };
-M.lampInner.userData.glow = true; M.amber.userData.glow = true; M.drl.userData.glow = true; M.tailLed.userData.glow = true; M.redLens.userData.glow = true; M.screen.userData.glow = true;
+M.beam.userData.glow = true; M.amber.userData.glow = true; M.drl.userData.glow = true; M.tailLed.userData.glow = true; M.redLens.userData.glow = true; M.screen.userData.glow = true;
 
 /* ───────────────────────── Geometry helpers ───────────────────────── */
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -2190,7 +2254,7 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
   // cowl top: louvres in the black cowl panel, side wings over the strut towers
   for (let k = 0; k < 14; k++) { const x = -5.6 + k * 0.62; mesh(g, rbox(-0.05, 0.05, 0, 0.04, -0.7, 0.7, 0.02), M.satinBlack, x, GROUND + TOP(-1.85) - 0.02, AXZ - 1.85); }
   [-1, 1].forEach((sd) => { const w = extrY(poly([[5.0, -2.6], [7.9, -2.6], [7.9, -0.6], [6.8, -0.3], [5.0, -0.9]]), 0.08, 0.04); mesh(g, w, M.trim, sd > 0 ? 0 : 0, GROUND + 9.25, AXZ).scale.x = sd; });
-  { const sh = []; for (let k = 0; k <= 16; k++) { const z = lerp(-2.3, 7.6, k / 16); sh.push([-z, Math.min(6.0, HW(z) - 1.3)]); } for (let k = 16; k >= 0; k--) { const z = lerp(-2.3, 7.6, k / 16); sh.push([-z, -Math.min(6.0, HW(z) - 1.3)]); } const ss = mesh(g, extrY(poly(sh.map(([a_, b_]) => [b_, -a_])), 0.12, 0.03), M.innerDark.clone(), 0, GROUND + 1.6, AXZ); ss.material.side = THREE.FrontSide; } // splash shield
+  { const sh = []; for (let k = 0; k <= 16; k++) { const z = lerp(-2.3, 7.6, k / 16); sh.push([-z, Math.min(6.0, HW(z) - 1.3)]); } for (let k = 16; k >= 0; k--) { const z = lerp(-2.3, 7.6, k / 16); sh.push([-z, -Math.min(6.0, HW(z) - 1.3)]); } const ss = mesh(g, extrY(poly(sh.map(([a_, b_]) => [b_, -a_])), 0.12, 0.03), M.innerDark.clone(), 0, GROUND + 1.8, AXZ-.72); ss.material.side = THREE.FrontSide; } // splash shield
 });
 function topPoint(z, x, off = 0) { // surface point on the top/greenhouse at a given width x
   let j = 0; while (j < NS - 2 && SL[j + 1] > z) j++; const t = (SL[j] - z) / (SL[j] - SL[j + 1]); const ax = Math.abs(x), sd = x >= 0 ? 1 : -1;
@@ -2498,13 +2562,26 @@ part('dash', 'Dashboard & console', 'interior', { car: true, ex: [0, 4, 2], m: '
   mesh(g, rbox(-0.9, 0.9, GROUND + 5.35, GROUND + 5.75, AXZ - 18.0, AXZ - 15.3, 0.25), M.dash);
   [-0.42, 0.42].forEach((x) => mesh(g, cylY(0.3, 0.04, 24), M.vent, x, GROUND + 4.48, AXZ - 13.9));
   // rear-view mirror on the windshield
-  const rv = mesh(g, rbox(-1.1, 1.1, -0.3, 0.3, -0.12, 0.12, 0.15), M.trim, 0, GROUND + 12.45, AXZ - 9.7); rv.rotation.x = 0.2;
-  mesh(g, rbox(-1.02, 1.02, -0.24, 0.24, -0.01, 0.01, 0.12), M.mirror, 0, GROUND + 12.45, AXZ - 9.83);
-  mesh(g, cylY(0.06, 0.55, 8), M.trim, 0, GROUND + 12.83, AXZ - 9.68);
+  const rv = mesh(g, rbox(-1.1, 1.1, -0.3, 0.3, -0.12, 0.12, 0.15), M.trim, 0, GROUND + 12.27, AXZ - 9.92); rv.rotation.x = 0.2;
+  mesh(g, rbox(-1.02, 1.02, -0.24, 0.24, -0.01, 0.01, 0.12), M.mirror, 0, GROUND + 12.27, AXZ - 10.05);
+  mesh(g, cylY(0.06, 0.55, 8), M.trim, 0, GROUND + 12.55, AXZ - 9.87);
 });
 part('steeringWheel', 'Steering wheel', 'interior', { car: true, ex: [0, 4, 0], m: 'dash', color: '#1c1e21' }, (g, m) => {
   const w = new THREE.Group(); w.position.set(-3.7, GROUND + 8.15, AXZ - 10.9); w.rotation.x = -0.42; g.add(w);
   mesh(w, new THREE.TorusGeometry(1.75, 0.17, 16, 72), m);
+  // The driver faces the negative-Z side of the horn pad.
+  const mark = new THREE.Shape();
+  mark.moveTo(-.195,.087);
+  mark.bezierCurveTo(-.15,.045,-.11,-.06,-.092,-.116);
+  mark.lineTo(-.038,-.126);
+  mark.bezierCurveTo(-.006,.043,.124,-.02,.144,-.1);
+  mark.lineTo(.19,-.074);
+  mark.lineTo(.094,.114);
+  mark.lineTo(.045,.124);
+  mark.bezierCurveTo(.035,-.035,-.102,.022,-.147,.108);
+  mark.closePath();
+  mesh(w,new THREE.ExtrudeGeometry(mark,{depth:.012,bevelThickness:.003,bevelSize:.003,bevelSegments:2}),M.satinChrome,0,0,-.339);
+  mesh(w,new THREE.TorusGeometry(.266,.015,8,64).scale(1,.52,1),M.satinChrome,0,0,-.33);
   // airbag hub with the silver lower spoke trim, three spokes
   mesh(w, rbox(-0.72, 0.72, -0.62, 0.55, -0.32, 0.18, 0.3), m);
   [0.5 * Math.PI + Math.PI, Math.PI * 0.08, Math.PI * 0.92].forEach((a) => { const sp = mesh(w, rbox(-0.2, 0.2, 0.55, 1.68, -0.1, 0.06, 0.06), m); sp.rotation.z = a - Math.PI / 2; });
@@ -2639,10 +2716,11 @@ function readTheme() {
   setEnv(dark);
   if (scene.background && scene.background.dispose) scene.background.dispose();
   scene.background = dark ? gradientTex('#1d252e', '#0b0f13') : gradientTex('#8796a8', '#e3e7eb');
-  floor.material.opacity = S.view === "car" ? .075 : .17;
+  floor.material.opacity = S.view === "car" ? .18 : .17;
   hemi.intensity = dark ? 0.22 : 0.32;
   order.forEach((id) => { const p = parts[id]; if (p.lineMat) p.lineMat.color = new THREE.Color(dark ? '#c8d4de' : '#1b2631'); });
 }
+setupStreet();
 readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readTheme);
 new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -2655,7 +2733,7 @@ canvas.addEventListener('webglcontextlost', () => { glState.lost++; });
 canvas.addEventListener('webglcontextrestored', () => { glState.restored++; if (themeDark !== null) setEnv(themeDark); setupAO(); });
 
 /* camera, ground, light for each view */
-const VIEWS = { engine: { pos: V(-18, 13.2, 9.5), tgt: V(-1, 1.7, 0.6) }, car: { pos: V(43, 12.4, 34), tgt: V(0, 2.65, -11.3) } };
+const VIEWS = { engine: { pos: V(-18, 13.2, 9.5), tgt: V(-1, 1.7, 0.6) }, car: { pos: V(49, 10.7, 30.5), tgt: V(0, 2.87, -11.85) } };
 let camTween = null;
 function goTo(pos, tgt, ms = 700) { camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: tgt.clone(), start: performance.now(), ms }; }
 function viewPos(v) { // back the camera off on tall/narrow stages so the whole car or engine fits across
@@ -2663,13 +2741,14 @@ function viewPos(v) { // back the camera off on tall/narrow stages so the whole 
   const k = Math.max(1, (v === 'car' ? 1.2 : 1.1) / a); return k > 1 ? t.clone().add(p.sub(t).multiplyScalar(k)) : p; }
 camera.position.copy(viewPos('car')); controls.target.copy(VIEWS.car.tgt);
 function stageForView() {
+  lightRig();
   const carV = S.view === 'car'; const c = key.shadow.camera;
   blob.material.alphaMap = carV ? (carShadow ||= chassisShadow()) : engineShadow;
-  floor.material.opacity = carV ? 0.075 : 0.17;
+  floor.material.opacity = carV ? 0.23 : 0.17;
   blob.material.opacity = carV ? 0.94 : 0.58;
   const size = QUALITY === 'high' ? 2048 : 1024;
   if (key.shadow.mapSize.x !== size) { key.shadow.mapSize.set(size, size); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
-  if (carV) { key.position.set(7, 52, -5); key.target.position.set(0, 0, -14); Object.assign(c, { left: -30, right: 30, top: 32, bottom: -32, near: 1, far: 140 }); floor.position.y = GROUND; blob.position.set(0, GROUND + 0.01, AXZ - 13.6); blob.scale.set(32, 64, 1); }
+  if (carV) { key.position.set(21, 52, 2); key.target.position.set(0, 0, -14); Object.assign(c, { left: -30, right: 30, top: 32, bottom: -32, near: 1, far: 140 }); floor.position.y = GROUND; blob.position.set(0, GROUND + 0.01, AXZ - 13.6); blob.scale.set(32, 64, 1); }
   else { key.position.set(3, 16, 10); key.target.position.set(-2.0, 1, 0.5); Object.assign(c, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 }); floor.position.y = -1.75; blob.position.set(-2.0, -1.74, 0.8); blob.scale.set(10, 8, 1); }
   c.updateProjectionMatrix(); aoForView();
 }
@@ -2720,6 +2799,10 @@ function frame(now) {
   if (camTween) { const k = Math.min(1, (now - camTween.start) / camTween.ms); const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; camera.position.lerpVectors(camTween.p0, camTween.p1, e); controls.target.lerpVectors(camTween.t0, camTween.t1, e); if (k >= 1) camTween = null; }
   controls.update();
   if (S.view === 'car') blob.material.opacity = (S.bodyMode === 'solid' ? .94 : .33) * (1 - S.explode);
+  if (backdrop) {
+    road.visible = backdrop.visible = outdoors && S.view==='car' && camera.position.y>GROUND;
+    backdrop.position.copy(camera.position);
+  }
   composer.render(dt);
   updatePin();
   if (S.playing || !hud.dataset.once) { updateHud(); hud.dataset.once = 1; }
@@ -2767,7 +2850,7 @@ window.addEventListener('resize', () => {
   controls.update();
 });
 function studioAngle(angle) {
-  const [x,y,z,center] = { front:[.64,.175,.75,-12.2], side:[1,.055,0,-15], rear:[.69,.19,-.72,-17.1] }[angle];
+  const [x,y,z,center] = { front:[.73,.105,.68,-12.2], side:[1,.055,0,-15], rear:[.67,.138,-.74,-17.1] }[angle];
   const t = V(0,3,center);
   const distance = Math.max(67,127/camera.aspect);
   controls.maxDistance = Math.max(160,distance*1.35);
@@ -2784,6 +2867,9 @@ $('studioBtn').onclick = () => {
   press('studioLights',S.lights); $('exitStudio').focus();
 };
 document.querySelectorAll('[data-angle]').forEach(btn=>btn.onclick=()=>studioAngle(btn.dataset.angle));
+$('surroundings').onclick = () => {
+  outdoors = !outdoors; press('surroundings',outdoors);
+};
 $('studioLights').onclick = () => { setOpen('lights',!S.lights); press('studioLights',S.lights); };
 $('exitStudio').onclick = () => {
   if (!studioOrbit) return;
@@ -3095,7 +3181,8 @@ const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our
    Replaces the procedural shell, glass, lamps, doors, hood, trunk lid and wheels once it loads. The engine bay,
    wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
    The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
-const GLB_MAT = { paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'honey', chrome: 'chrome', chrome_satin: 'satinChrome', chrome_frame: 'satinChrome', cowl_black: 'cowlBlack', plate: 'plateBlank',
+const GLB_MAT = { cut_metal:'satinChrome', graphite:'graphite', reflector_flutes:'highReflector', reverse_lamp:'reverseLamp',
+  glass_projector:'optic', low_beam:'beam', paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'honey', chrome: 'chrome', chrome_satin: 'satinChrome', chrome_frame: 'satinChrome', cowl_black: 'cowlBlack', plate: 'plateBlank',
   lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_drl: 'drl',
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'tire', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
@@ -3117,99 +3204,28 @@ function glbUV(geo) { // the export has no UVs; the flake/grain normal maps need
   for (let i = 0; i < pa.count; i++) { uv[2 * i] = (pa.getX(i) + pa.getZ(i)) * 3; uv[2 * i + 1] = pa.getY(i) * 3; }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
-// Extra strip reflections are evaluated in world space so they travel as the car is orbited.
-// Local coordinates keep the lamp optics attached to each reflector.
-function finishExterior(mat, key) {
-  if (mat.userData.finish || !['paint','glass','lamp_housing','tyre_rubber','lamp_tail','chrome_satin'].includes(key)) return;
-  // The fallback body can compile this material while the GLB is decoding.
-  mat.needsUpdate = true;
-  mat.userData.finish = key;
-  mat.customProgramCacheKey = () => 'exterior-' + key;
+// The Blender model contains the optical assemblies and the sheet metal contours.
+function finishExterior(mat,key) {
+  if (mat.userData.finish || !['tyre_rubber','lamp_tail','paint','glass'].includes(key)) return;
+  mat.needsUpdate=true;
+  mat.userData.finish=key;
+  mat.customProgramCacheKey=()=> 'finish-'+key;
   mat.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 panelPoint;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+    shader.vertexShader = 'varying vec3 panelPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n panelPoint = position;');
-    const finishes = {
-      paint: `
-        float flank = smoothstep(.48,.95,abs(N.x));
-        float line = R.y - .19*R.z + .04*R.x;
-        float wall = smoothstep(-.32,.09,line) * (1.-smoothstep(.1,.61,line));
-        float strip = smoothstep(.175,.205,line)*(1.-smoothstep(.22,.3,line));
-        float low = smoothstep(-.64,-.59,line)*(1.-smoothstep(-.58,-.26,line));
-        outgoingLight *= .78 + .56*wall + .23*smoothstep(-.3,.5,N.y);
-        outgoingLight += flank*vec3(.003,.009,.021)*(.45+.55*smoothstep(-.37,.07,N.y))
-          + vec3(.011,.027,.069)*wall + vec3(.043,.064,.105)*strip*flank
-          + vec3(.012,.029,.065)*low*flank + vec3(.021,.036,.063)*edge;
-      `,
-      glass: `
-        float sky = smoothstep(-.18,.55,R.y+.18*R.z);
-        float softbox = smoothstep(.46,.51,R.y+.26*R.z)*(1.-smoothstep(.48,.88,R.y+.26*R.z));
-        outgoingLight = outgoingLight*.42 + vec3(.033,.072,.105)*sky + vec3(.10,.13,.16)*softbox
-           + edge*vec3(.18,.24,.28);
-        diffuseColor.a *= .91 + .37*edge;
-      `,
-      lamp_housing: `
-        vec2 p = vec2(abs(panelPoint.x),panelPoint.y);
-        vec2 a = (p-vec2(5.6,2.78))*vec2(.88,1.);
-        vec2 b = (p-vec2(7.3,3.11))*vec2(.75,1.);
-        vec2 q = length(a)<length(b) ? a : b;
-        float d = length(q);
-        float facets = .44+.12*cos(12.*atan(q.y,q.x))+.11*sin(32.*d);
-        float bowl = 1.-smoothstep(.51,.65,d);
-        float outer = smoothstep(6.25,6.9,p.x);
-        float lamp = mix(.35,1.,outer);
-        outgoingLight = max(vec3(0.),outgoingLight-totalEmissiveRadiance)*.38
-          + vec3(.39,.44,.49)*bowl*facets*(.17+smoothstep(.31,.53,d))
-          + totalEmissiveRadiance*lamp*(.012+7.*exp(-d*d*12.)+facets*bowl*.65);
-      `,
-      tyre_rubber: `
-        float radius = length(vec2(panelPoint.y+.24,panelPoint.z+(panelPoint.z < -15. ? 28.05 : 1.05)));
-        float rings = 1.-smoothstep(.0,.024,min(abs(radius-2.27),abs(radius-2.92)));
-        outgoingLight *= .62 + .38*smoothstep(-3.35,-1.,panelPoint.y)+.42*rings;
-      `,
-      lamp_tail: `
-        outgoingLight *= vec3(.92,.32,.36)*(.86+.14*cos(94.*panelPoint.y));
-      `,
-      chrome_satin: `
-        float x = abs(panelPoint.x);
-        outgoingLight *= x>5.1 ? .055 : .65+.55*smoothstep(-.22,.18,R.y);
-      `
+    const finish = {
+      paint: `float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+              outgoingLight += diffuseColor.rgb*(.185+.20*pow(1.-nv,3.));`,
+      glass: `float nv=abs(dot(normal,normalize(vViewPosition)));
+              diffuseColor.a = min(.97,diffuseColor.a*(.91+.38*pow(1.-nv,2.)));`,
+      tyre_rubber: `float r=length(vec2(panelPoint.y+.24,panelPoint.z+(panelPoint.z < -15. ? 28.05 : 1.05)));
+        float ring=1.-smoothstep(.0,.025,min(abs(r-2.25),abs(r-2.94)));
+        outgoingLight *= .46+.51*smoothstep(-3.35,-1.,panelPoint.y)+.45*ring;`,
+      lamp_tail: `outgoingLight *= vec3(.92,.35,.38)*(.86+.14*cos(94.*panelPoint.y));`
     };
-    shader.fragmentShader = 'varying vec3 panelPoint;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      vec3 N = inverseTransformDirection(normal, viewMatrix);
-      vec3 Veye = inverseTransformDirection(normalize(vViewPosition),viewMatrix);
-      vec3 R = reflect(-Veye,N);
-      float edge = pow(1.-clamp(dot(N,Veye),0.,1.),3.);
-      ${finishes[key]}
-      #include <opaque_fragment>
-    `);
+    shader.fragmentShader='varying vec3 panelPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+      finish[key]+'\n#include <opaque_fragment>');
   };
-}
-
-// Warp adjacent panels together before moving them into their hinge frames.
-// Transport the original smooth normals through the same deformation.
-function shapePanels(geo) {
-  const pos = geo.attributes.position, norm = geo.attributes.normal;
-  const bell = x => Math.exp(-x*x);
-  function warp(x,y,z,out) {
-    const a = Math.abs(x), side = smooth(7.2,8.6,a)*smooth(-27,-23,z)*smooth(-2,-6,z);
-    const sill = y+.24+.039*(z+10);
-    const dx = .095*bell((z+14)/8)*smooth(7.,8.6,a) + side*(.135*bell(sill/.44)-.16*bell((sill-1.24)/1.18)+.075*bell((y-4.65+.05*(z+11))/.52));
-    const dy = smooth(-3.4,-1,z)*smooth(7.35,5.4,z)*smooth(2.6,4.3,y)*.14*bell((a-4.6+.18*z)/.59);
-    const dz = smooth(-34,-37.6,z)*(.14*bell((y-3.1)/.5)-.13*bell((y-1.48)/.75))
-       + smooth(3.,6.,z)*smooth(4.7,6.2,a)*(.16*bell((y+.66)/.39)-.18*bell((y-.08)/.65));
-    return out.set(x+Math.sign(x)*dx,y+dy,z+dz);
-  }
-  const n=V(), t=V(), b=V(), u=V(), v=V(), p=V();
-  for (let i=0;i<pos.count;i++) {
-    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
-    warp(x,y,z,p);
-    n.fromBufferAttribute(norm,i);
-    t.set(0,Math.abs(n.y)<.9?1:0,Math.abs(n.y)<.9?0:1).cross(n).normalize();
-    b.crossVectors(n,t);
-    const differential = (d,out) => warp(x+d.x*.001,y+d.y*.001,z+d.z*.001,out).sub(p);
-    n.crossVectors(differential(t,u),differential(b,v)).normalize();
-    pos.setXYZ(i,p.x,p.y,p.z); norm.setXYZ(i,n.x,n.y,n.z);
-  }
 }
 
 let bodyGLB = null; // { status, meshes }
@@ -3246,21 +3262,29 @@ async function loadBodyGLB() {
     else if (nm === 'hood' || nm === 'trunk') { p = parts[nm]; parent = p.hinge; back = GLB_BACK[nm]; }
     else if (parts[nm]) { p = parts[nm]; parent = p.group; back = GLB_BACK[nm] || null; }
     else continue;
-    if (!/^wheel/.test(nm)) shapePanels(geo);
+
     parent.updateMatrix(); const off = parent === p.group ? new THREE.Vector3() : parent.position.clone(); geo.translate(-off.x, -off.y, -off.z);
     const key = (o.material && o.material.name || '').replace(/\.\d+$/, ''); const mk = GLB_MAT[key];
     const src = mk === null || mk === undefined ? (key === 'paint' || key === 'rim_alloy' ? p.mat : (M[mk] || p.mat)) : M[mk];
-    const mat = glbAdopt(p, key === 'trim_black' && /^door/.test(nm) ? M.sail : src);
+    const mat = glbAdopt(p, key === 'trim_black' && (/^door/.test(nm) || nm==='body') ? M.sail : src);
     if (key === 'grille_black') { mat.normalScale.setScalar(.22); mat.roughness = .55; }
     finishExterior(mat, key);
     if (key === 'glass') mat.forceSinglePass = true;
 
     if (key === 'plate') {
       const {position,uv} = geo.attributes;
-      for (let i=0;i<position.count;i++) uv.setXY(i,.5-(position.getX(i)+off.x)/3.05,(position.getY(i)+off.y-4.28)/1.22);
+      for (let i=0;i<position.count;i++) uv.setXY(i,.5-(position.getX(i)+off.x)/3.05,(position.getY(i)+off.y-4.17)/1.52);
       mat.map = T.plate; mat.userData.orig.map = T.plate;
     }
-    if (key === 'grille_black' || key === 'tyre_rubber') {
+    if (key === 'tyre_rubber') {
+      const {position,uv} = geo.attributes;
+      const z0 = nm.startsWith('wheelF') ? AXZ : RAXZ;
+      for (let i=0;i<position.count;i++) {
+        const t = Math.atan2(position.getY(i)-WY,position.getZ(i)-z0);
+        uv.setXY(i,t/(2*Math.PI), .5+(Math.abs(position.getX(i))-TRK)*.215);
+      }
+    }
+    if (key === 'grille_black') {
       const { position, uv } = geo.attributes;
       for (let i=0; i<position.count; i++) uv.setXY(i, (position.getX(i)+position.getZ(i)*.4)*.68,position.getY(i)*.68);
     }
@@ -3335,7 +3359,7 @@ async function loadBodyGLB() {
     const contour = [[-width,-2.49],[width-.52,-2.49],[width,-1.82],[width,2.54],
       [width-.68,2.78],[-width+.38,3.09],[-width,2.47]];
     if (!front) contour.splice(2,1,[width-.9,-1.46],[width,.4]);
-    panel(extrX(poly(contour),.46,.11),8.23,2.02,mid,M.sail,'Door insert');
+    panel(extrX(poly(contour),.46,.11),8.13,1.91,mid,M.sail,'Door insert');
     const inset = poly([[-3.28,-.56],[-.68,-.56],[.93,-.11],[3.25,-.11],[3.25,.68],[2.45,.89],[-2.96,.84]]);
     panel(extrX(inset,.13,.09),7.95,3.16,mid,M.greyPlastic,'Door upholstery');
     panel(tube([[0,0,-2.6],[0,.04,-.8],[0,.68,.32],[0,.76,1.9]],.083),7.72,2.32,mid,M.sail,'Door pull');
@@ -3358,10 +3382,10 @@ async function loadBodyGLB() {
     const seal = [[sd*5.8,3.48,-36.58],[sd*4.2,3.48,-36.58],[sd*1.7,3.48,-36.58],[0,3.48,-36.58]];
     fascia(tube(seal,.085,false,24,8),M.rubber,'Sill seal');
   }
-  fascia(rbox(-1.6,1.6,-.34,1.28,7.55,7.88,.085), M.satinBlack, 'Front plate carrier');
-  fascia(rbox(-1.5,1.5,-.22,1.16,7.87,7.91,.018), M.seamBack, 'Plate backing');
+  fascia(rbox(-1.6,1.6,-.27,1.32,7.53,7.83,.08), M.satinBlack, 'Front plate carrier');
+  fascia(rbox(-1.5,1.5,-.17,1.21,7.82,7.86,.018), M.seamBack, 'Plate backing');
   for (const x of [-.91,.91]) for (const y of [-.1,1.04]) {
-    fascia(cylZ(.045,.044,16).translate(x,y,7.93), M.satinChrome, 'Plate screw');
+    fascia(cylZ(.045,.044,16).translate(x,y,7.88), M.satinChrome, 'Plate screw');
   }
   // Cast onto the actual windshield, independent of the old procedural roof profile.
   const windshield = placed.find(m => m.name === 'glb:glass:glass');

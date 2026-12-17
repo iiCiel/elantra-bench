@@ -34,8 +34,11 @@ const faces = fonts.flatMap(([id,family,weights]) => weights.map(weight => {
 }));
 const notices = [asset('three/LICENSE'), 'Google Draco decoder, Apache 2.0', asset('playwright/LICENSE'), ...fonts.map(([id])=>asset(`@fontsource/${id}/LICENSE`))];
 const markup = source.split('<script type="importmap">')[0].replace(/^<link .*fonts\.g.*>$/gm,'');
+const hdr = readFileSync(join(here,'assets/ahornsteig.hdr')).toString('base64');
+const street = ['asphalt_02_diff_2k.jpg','asphalt_02_nor_gl_1k.jpg'].map(name =>
+  'data:image/jpeg;base64,' + readFileSync(join(here,'assets',name)).toString('base64'));
 const bench = markup + '<style>' + faces.join('') + '</style>\n<!-- ' + notices.join('\n') + ' -->\n' + moduleStart +
-  'window.__decoder=' + JSON.stringify(decoder) + ';\n' + bundle.outputFiles[0].text + '</script>';
+  'window.__street=' + JSON.stringify(street) + ';window.__sky="' + hdr + '";window.__decoder=' + JSON.stringify(decoder) + ';\n' + bundle.outputFiles[0].text + '</script>';
 
 const head = [
   '<!doctype html>',
