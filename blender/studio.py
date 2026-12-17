@@ -52,7 +52,18 @@ for part in json.loads((root/'index.json').read_text()):
         tri.append(data[i:i+k].view('<u4').reshape((-1,3))+offs);i+=k;offs+=n
         ids.extend([materials.index(m)]*(k//3))
     me=bpy.data.meshes.new(part['id'])
-    me.from_pydata(np.concatenate(pos).tolist(),[],np.concatenate(tri).tolist())
+    # The real-time viewer culls the undersides of the dashboard and bay
+    # panels. Give those faces physical clearance for two-sided Cycles rays.
+    xyz=np.concatenate(pos)
+    x,y,z=xyz.T
+    if part['id']=='dash':
+        edge=np.clip((.58-y)/.25,0,1)
+        z-=edge*np.clip((z-.86)/.09,0,1)*.068
+    if part['id']=='body':
+        apron=(abs(x)>.56)&(y>-.51)&(y<.235)&(z>.66)
+        ceiling=.897+.21*y-.135*y*y-.074*x*x
+        z[apron]=np.minimum(z[apron],ceiling[apron])
+    me.from_pydata(xyz.tolist(),[],np.concatenate(tri).tolist())
     for m in materials: me.materials.append(m)
     me.polygons.foreach_set('material_index',np.array(ids,dtype=np.int32))
     me.validate();me.update()
@@ -91,7 +102,7 @@ texture_grain(paint,1700,.12,.00026)
 texture_grain(mats['tyre_rubber'],520,.35,.0008)
 texture_grain(mats['plastic_black'],350,.2,.0006)
 texture_grain(mats['wheelwell_liner'],250,.35,.001)
-setmat('plate',(.038,.04,.043),.28,.44)
+setmat('plate',(.67,.72,.78),.14,.36)
 setmat('chrome_satin',(.82,.86,.91),.9,.20)
 setmat('glass_projector',(.07,.085,.11),.7,.11,1)
 # Die-cut display text on the rear insert. The plate is flat, so the letters share its plane.
@@ -101,7 +112,7 @@ def label(text,height,depth,z):
     font=bpy.data.curves.new(text,'FONT')
     font.align_x='CENTER';font.align_y='CENTER';font.body=text;font.size=height;font.extrude=.00025
     ob=link(bpy.data.objects.new(text,font),cabin); ob.location=(0,depth,z)
-    ob.rotation_euler=(math.pi/2,0,math.pi);font.materials.append(mats['chrome_satin'])
+    ob.rotation_euler=(math.pi/2,0,math.pi);font.materials.append(mats['trim_black'])
 label('ELANTRA',.034,plate_z+.003,.866)
 label('2018 SEL',.051,plate_z+.003,.802)
 setmat('chrome_frame',(.72,.75,.78),.86,.20)
@@ -109,6 +120,8 @@ setmat('rim_alloy',(.40,.41,.42),.78,.28)
 setmat('rim_inner',(.054,.055,.058),.68,.37)
 setmat('tyre_rubber',(.024,.022,.021),.06,.83)
 setmat('low_beam',(.024,.03,.046),.61,.075,1)
+shader(mats['low_beam']).inputs['Emission Color'].default_value=(1,.77,.48,1)
+shader(mats['low_beam']).inputs['Emission Strength'].default_value=26
 setmat('lamp_amber',(.62,.13,.006),.47,.22,.68,.12)
 setmat('lamp_tail',(.30,.004,.007),0,.11,.24,0)
 shader(mats['lamp_tail']).inputs['Emission Strength'].default_value=0

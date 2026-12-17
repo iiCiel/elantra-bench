@@ -268,7 +268,7 @@ body.inStudio{overflow:hidden}
 <script type="module">
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { GroundProjectedSkybox } from 'three/addons/objects/GroundProjectedSkybox.js';
+
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -891,22 +891,35 @@ function setupStreet() {
   const binary = atob(window.__sky), bytes = new Uint8Array(binary.length);
   for (let i=0;i<bytes.length;i++) bytes[i]=binary.charCodeAt(i);
   const raw = new RGBELoader().parse(bytes.buffer);
+  // Match the 42 degree world rotation used by the packed Cycles scene.
+  const stride = raw.width*4, shift = Math.round(raw.width*42/360)*4;
+  for (let j=0;j<raw.height;j++){
+    const row=raw.data.subarray(j*stride,(j+1)*stride);
+    const last=row.slice(stride-shift);
+    row.copyWithin(shift,0,stride-shift);
+    row.set(last);
+  }
   panorama = new THREE.DataTexture(raw.data,raw.width,raw.height,THREE.RGBAFormat,raw.type);
   panorama.colorSpace = THREE.LinearSRGBColorSpace;
   panorama.mapping = THREE.EquirectangularReflectionMapping;
   panorama.flipY = true; panorama.magFilter = panorama.minFilter = THREE.LinearFilter;
   panorama.generateMipmaps = true; panorama.minFilter = THREE.LinearMipmapLinearFilter;
   panorama.needsUpdate = true;
-  backdrop = new GroundProjectedSkybox(panorama,{height:16,radius:165});
-  backdrop.scale.setScalar(480);
-  backdrop.material.fragmentShader = backdrop.material.fragmentShader.replace(
-    'camPos.y -= height;', 'camPos = camPos * min(1.0, 55.0 / max(1.0,length(camPos))); camPos.y -= height;');
-  backdrop.material.depthWrite = false;
-  backdrop.material.side = THREE.BackSide;
-  backdrop.material.fragmentShader = backdrop.material.fragmentShader
-    .replace('texture2D( map, uv )','texture2D( map, uv, 2.0 )')
-    .replace('normalize( vWorldPosition )','normalize( vWorldPosition - cameraPosition )')
-    .replace('vec3 camPos = cameraPosition;', 'vec3 camPos = cameraPosition - vec3(0.,-3.4,-14.55);');
+  panorama.wrapS=THREE.RepeatWrapping;
+  // A distant environment stays fixed through camera moves. Blur only the
+  // background, preserving the full-resolution image for specular highlights.
+  backdrop=new THREE.Mesh(new THREE.SphereGeometry(355,48,24),new THREE.ShaderMaterial({
+    uniforms:{ skyMap:{value:panorama} },side:THREE.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 ray;
+      void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`#include <common>
+      varying vec3 ray;
+      uniform sampler2D skyMap;
+      void main(){
+        vec2 uv=equirectUv(normalize(ray));
+        gl_FragColor=vec4(textureLod(skyMap,uv,.28).rgb,1.);
+      }`
+  }));
   backdrop.userData.noAO = true; backdrop.userData.noPick = true;
   backdrop.renderOrder = -50;
   scene.add(backdrop);
@@ -921,7 +934,7 @@ function setupStreet() {
   const g=mask.getContext('2d'), fade=g.createRadialGradient(128,128,67,128,128,127);
   fade.addColorStop(0,'#fff'); fade.addColorStop(1,'#000'); g.fillStyle=fade; g.fillRect(0,0,256,256);
   const pavement = new THREE.MeshStandardMaterial({map:maps[0],normalMap:maps[1],normalScale:new THREE.Vector2(.55,.55),
-    color:0xb0b0b0,roughness:.92,alphaMap:new THREE.CanvasTexture(mask),transparent:true,depthWrite:false});
+    color:0xe0e0e0,roughness:.92,alphaMap:new THREE.CanvasTexture(mask),transparent:true,depthWrite:false});
   road = new THREE.Mesh(new THREE.PlaneGeometry(240,240),pavement);
   road.rotation.x=-Math.PI/2; road.position.set(0,GROUND-.02,AXZ-WB/2);
   road.renderOrder=-5; road.userData.noPick=road.userData.noAO=true; scene.add(road);
@@ -930,9 +943,10 @@ function lightRig(){
   const exterior = S.view === 'car' && !!panorama;
   if (backdrop) backdrop.visible = exterior && outdoors && camera.position.y > GROUND;
   scene.environment = exterior ? outdoorMap.texture : envRT.texture;
-  key.intensity = exterior ? .76 : 2.1;
-  rimLight.intensity = exterior ? .19 : .55;
-  renderer.toneMappingExposure = exterior ? 1.05 : 1;
+  key.intensity = exterior ? .365 : 2.1;
+  rimLight.intensity = exterior ? .09 : .55;
+  renderer.toneMapping = exterior ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = exterior ? 1.33 : 1;
 }
 let envRT = null;
 function setEnv(dark) {
@@ -998,6 +1012,11 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, 
 composer.addPass(new RenderPass(scene, camera));
 let gtao = null;
 const outPass = new OutputPass();
+// Approximate the Medium High Contrast AgX look used in the Blender scene.
+outPass.material.fragmentShader=outPass.material.fragmentShader.replace(
+  'gl_FragColor.rgb = AgXToneMapping( gl_FragColor.rgb );',
+  'gl_FragColor.rgb = 0.18 * pow(max(AgXToneMapping(gl_FragColor.rgb),vec3(0.)),vec3(1.20)) / pow(.18,1.20);'
+);
 composer.addPass(outPass);
 function setupAO() {
   if (gtao) { composer.removePass(gtao); gtao.dispose(); gtao = null; }
@@ -1124,14 +1143,14 @@ T.screen = drawTex(256, 160, (g, W, H) => {
 T.plate = drawTex(256, 128, (g, W, H) => { g.fillStyle = '#f2f3f4'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1d3f8a'; g.lineWidth = 6; g.strokeRect(6, 6, W - 12, H - 12); g.fillStyle = '#1d3f8a'; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.fillText('ELANTRA', W / 2, 40); g.font = 'bold 52px Arial'; g.fillText('2018 SEL', W / 2, 98); });
 
 /* ───────────────────────── Materials ───────────────────────── */
-const PAINT = '#195699';
+const PAINT = '#194e8e';
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const phys = (o) => new THREE.MeshPhysicalMaterial(o);
 const v2 = (a, b = a) => new THREE.Vector2(a, b);
 const M = {
   // metalness 0.6 / roughness 0.24 (2026-10-31): more of the look comes from reflections, so the doors pick up the studio side panel
   // as a belt-line highlight and fall off darker toward the sills (side-view contrast). Studio lighting untouched.
-  paint: phys({ color: PAINT, metalness: 0.63, roughness: 0.305, normalMap: T.flake, normalScale: v2(0.024), clearcoat: .84, clearcoatRoughness: 0.092, envMapIntensity: 1.05 }),
+  paint: phys({ color: PAINT, metalness: 0.63, roughness: 0.305, normalMap: T.flake, normalScale: v2(0.006), clearcoat: .23, clearcoatRoughness: 0.08, envMapIntensity: 1.02 }),
   bayPaint: std({ color: 0x163461, metalness: 0.45, roughness: 0.55 }),
   innerDark: std({ color: 0x24272b, roughness: 0.85, side: THREE.BackSide }),
   bayInner: std({ color: 0x15171a, metalness: 0.1, roughness: 0.9, side: THREE.BackSide }),
@@ -1139,7 +1158,7 @@ const M = {
   headliner: std({ color: 0x8f949a, roughness: 0.95, normalMap: T.fabricN, side: THREE.BackSide }),
   seamBack: std({ color: 0x050506, roughness: 0.9 }),
   doorCard: std({ color: 0x2b2e33, roughness: 0.75, normalMap: T.grainN, side: THREE.BackSide }),
-  carpet: std({ color: 0x1c1e21, roughness: 1, normalMap: T.fabricN, side: THREE.BackSide }),
+  carpet: std({ color: 0x151619, roughness: 1, normalMap: T.fabricN, side: THREE.BackSide }),
   under: std({ color: 0x1b1d20, roughness: 0.9, normalMap: T.grainN }),
   well: std({ color: 0x0f1011, roughness: 0.95, normalMap: T.grainN, side: THREE.DoubleSide }),
   wellIn: std({ color: 0x0f1011, roughness: 0.95, normalMap: T.grainN, side: THREE.BackSide }),
@@ -1151,10 +1170,11 @@ const M = {
   cowlBlack: std({ color: 0x0a0b0c, roughness: 0.92 }), // round 2: cowl under the windshield, matte so it doesn't read as a grey band
   dashTrim: std({ color: 0x5d6268, metalness: 0.5, roughness: 0.5 }), // round 2: dash wing/rings, dimmer than satinChrome so they don't streak through the windshield
   chrome: std({ color: 0xffffff, metalness: 1, roughness: 0.06 }),
-  satinChrome: std({ color: 0xe2e5e9, metalness: .71, roughness: 0.24 }),
-  glass: phys({ color: 0x0a1217, roughness: 0.053, transparent: true, opacity: 0.84, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .88 }),
+  satinChrome: std({ color: 0xc1c6cd, metalness: .94, roughness: 0.164 }),
+  glassInside: std({color:0x0a1118,transparent:true,opacity:.68,depthWrite:false,side:THREE.BackSide,envMapIntensity:.12}),
+  glass: phys({ color: 0x0a1217, roughness: 0.053, transparent: true, opacity: 0.74, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .24 }),
   lens: phys({ color: 0xffffff, metalness: 0, roughness: 0.01, transparent: true, opacity: 0.16, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.8 }),
-  redLens: phys({ color: 0x9e0d16, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.6, clearcoat: 1, emissive: 0x7a0008, emissiveIntensity: 0.25 }),
+  redLens: phys({ color: 0x7f0009, metalness: 0, roughness: 0.05, transparent: true, opacity: .51, clearcoat: .78, depthWrite:false, emissive: 0x6b0008, emissiveIntensity: .19 }),
   housing: std({ color: 0x0d0e10, roughness: 0.5, side: THREE.DoubleSide }),
   // Blender headlamp: a faint lens (the shared 'lens' washed the whole lamp out to a flat gray blob) over a chrome reflector bowl
   lampLens: phys({ color: 0x303844, metalness: 0, roughness: 0.07, transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.55 }),
@@ -1162,12 +1182,12 @@ const M = {
   highReflector: std({color:0xe3e5e7,metalness:.94,roughness:.145,side:THREE.DoubleSide}),
   reverseLamp: phys({color:0xc4c6c4,metalness:.68,roughness:.22,clearcoat:1,side:THREE.DoubleSide}),
   optic: phys({color:0x20262e,metalness:.4,roughness:.095,clearcoat:1,side:THREE.DoubleSide}),
-  beam: phys({color:0x29313c,metalness:.52,roughness:.11,clearcoat:1,emissive:0xffdd92,emissiveIntensity:2.3,side:THREE.DoubleSide}),
+  beam: phys({color:0x29313c,metalness:.52,roughness:.11,clearcoat:1,emissive:0xffdd92,emissiveIntensity:16,side:THREE.DoubleSide}),
   lampInner: std({ color: 0x262934, metalness: 0.48, roughness: 0.37, side: THREE.DoubleSide }),
-  tailHouse: std({ color: 0x1a0507, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }),
+  tailHouse: std({ color: 0x62040a, metalness: 0.36, roughness: 0.4, side: THREE.DoubleSide }),
   reflector: std({ color: 0xffffff, metalness: 1, roughness: 0.08 }),
   drl: std({ color: 0xf5f8ff, emissive: 0xeaf2ff, emissiveIntensity: 3.2, roughness: 0.3 }),
-  tailLed: std({ color: 0x400004, emissive: 0xc30104, emissiveIntensity: 0.45, roughness: 0.4 }),
+  tailLed: std({ color: 0x610407, emissive: 0xa70001, emissiveIntensity: .24, roughness: .215, metalness:.38 }),
   amber: std({ color: 0xa84002, emissive: 0xff5804, emissiveIntensity: 0.08, roughness: 0.3 }),
   honey: std({ color: 0xffffff, map: T.honeyMap, normalMap: T.honeyN, normalScale: v2(1.2), roughness: 0.32, metalness: 0.1 }),
   plate: std({ color: 0xffffff, map: T.plate, roughness: 0.5, metalness: 0.2 }),
@@ -1209,8 +1229,8 @@ const M = {
   coolant: std({ color: 0x3db58f, roughness: 0.3, transparent: true, opacity: 0.85 }),
   brakeFluid: std({ color: 0xc58b2a, roughness: 0.25, transparent: true, opacity: 0.85 }),
   blueCap: std({ color: 0x2f6fd0, roughness: 0.45 }),
-  fabric: std({ color: 0x8a8e93, roughness: 0.96, normalMap: T.fabricN, normalScale: v2(0.6) }), // SEL grey cloth
-  seatInsert: std({ color: 0x6f7378, roughness: 0.98, normalMap: T.fabricN, normalScale: v2(1.0) }),
+  fabric: std({ color: 0x515359, envMapIntensity:.46, roughness: 0.96, normalMap: T.fabricN, normalScale: v2(0.6) }), // SEL grey cloth
+  seatInsert: std({ color: 0x47494d, envMapIntensity:.52, roughness: 0.98, normalMap: T.fabricN, normalScale: v2(1.0) }),
   dashLow: std({ color: 0x7c8086, roughness: 0.7, normalMap: T.grainN, normalScale: v2(0.2) }),
   pianoBlack: std({ color: 0x08090a, roughness: 0.18, metalness: 0.1 }),
   vent: std({ color: 0x111214, roughness: 0.6 }),
@@ -2240,13 +2260,22 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
     // headlight housing backs at the front corners
     mesh(g, cylZ(0.42, 0.25, 28), M.blackPlastic, sd * 5.4, GROUND + 6.55, AXZ + 5.4);
   });
+  // Footwell, sill caps and scuff plates viewed through the open doors.
+  const carpet=M.carpet.clone(); carpet.side=THREE.FrontSide;
+  mesh(g,rbox(-7.77,7.77,GROUND+2.28,GROUND+2.44,AXZ-24,AXZ-5.35,.07),carpet);
+  for (const sd of [-1,1]){
+    mesh(g,rbox(-.42,.42,GROUND+2.06,GROUND+2.81,AXZ-21.4,AXZ-5.24,.14),M.sail,sd*7.91,0,0);
+    mesh(g,rbox(-.205,.205,GROUND+2.81,GROUND+2.86,AXZ-14.7,AXZ-7.42,.024),M.dashLow,sd*7.89,0,0);
+    mesh(g,rbox(-.3,.3,GROUND+2.57,GROUND+9.71,AXZ-16.3,AXZ-15.37,.19),M.sail,sd*7.83,0,0);
+    mesh(g,tube([[sd*7.43,GROUND+9.56,AXZ-15.78],[sd*6.98,GROUND+6.45,AXZ-15.91],[sd*6.81,GROUND+2.62,AXZ-15.43]],.085),M.trim);
+  }
   // radiator support: upper tie bar under a black cover, the bumper-beam cover in front of it, hood latch
   mesh(g, rbox(-5.6, 5.6, GROUND + 6.55, GROUND + 6.95, AXZ + 5.85, AXZ + 6.85, 0.08), M.blackPlastic);
   mesh(g, extrX(poly([[-6.85, 6.55], [-6.85, 6.95], [-7.6, 6.75], [-7.6, 6.4]]), 9.0, 0.05), M.satinBlack, 0, GROUND, AXZ);
   [-5.6, -2.0, 2.0, 5.6].forEach((x) => bolts(g, [[x, GROUND + 6.97, AXZ + 6.35]]));
-  mesh(g, rbox(-0.32, 0.32, GROUND + 6.9, GROUND + 7.1, AXZ + 6.85, AXZ + 7.45, 0.05), M.darkSteel); // latch
-  mesh(g, rbox(-0.08, 0.08, GROUND + 6.95, GROUND + 7.25, AXZ + 7.0, AXZ + 7.3, 0.02), M.darkSteel);
-  mesh(g, tube([bayW(0.15, 7.0, 7.1), bayW(0.4, 6.8, 6.2), bayW(0.5, 6.0, 5.6)], 0.035), M.blackPlastic); // latch cable
+  mesh(g, rbox(-0.32, 0.32, GROUND + 6.67, GROUND + 6.87, AXZ + 6.85, AXZ + 7.35, 0.05), M.darkSteel); // latch
+  mesh(g, rbox(-0.08, 0.08, GROUND + 6.79, GROUND + 7.01, AXZ + 7.0, AXZ + 7.25, 0.02), M.darkSteel);
+  mesh(g, tube([bayW(0.15, 6.85, 7.1), bayW(0.4, 6.8, 6.2), bayW(0.5, 6.0, 5.6)], 0.035), M.blackPlastic); // latch cable
   const st = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.4), M.sticker); st.rotation.x = -Math.PI / 2; st.position.set(2.6, GROUND + 6.97, AXZ + 6.3); st.userData.keep = true; g.add(st);
   // firewall and its sound pad
   mesh(g, box(-7.6, 7.6, GROUND + 2.6, GROUND + 8.6, AXZ - 2.85, AXZ - 2.75), M.innerDark.clone()).material.side = THREE.DoubleSide;
@@ -2506,24 +2535,36 @@ const dashP = (u, v, k0, k1) => { const x = lerp(-DASH_W, DASH_W, u), pr = dashP
 
 function seat(g, m, x, z, rear) { // one bucket seat: cushion with bolsters, reclined back, headrest, rails
   const c = new THREE.Group(); c.position.set(x, GROUND, AXZ + z); g.add(c);
+  // Bring the bucket out to the sill, leaving a gap for the buckle and console.
+  c.scale.set(1.49,1.035,1.19);
   if (!rear) { [-0.9, 0.9].forEach((o) => mesh(c, box(o - 0.08, o + 0.08, 2.0, 2.25, -2.0, 1.6), M.darkSteel)); mesh(c, rbox(-1.15, 1.15, 2.25, 3.35, -1.6, 1.3, 0.12), M.eCoat); }
-  const y0 = rear ? 4.0 : 3.35;
+  const y0 = rear ? 4.0 : 3.65;
   mesh(c, rbox(-1.3, 1.3, y0, y0 + 0.75, -1.9, 1.75, 0.35), m); // cushion
   [-1, 1].forEach((sd) => { const b_ = mesh(c, rbox(-0.32, 0.32, y0 + 0.2, y0 + 1.15, -1.8, 1.6, 0.3), m, sd * 1.35, 0, 0); b_.rotation.z = -sd * 0.12; }); // side bolsters
   mesh(c, rbox(-1.05, 1.05, y0 + 0.72, y0 + 0.8, -1.6, 1.5, 0.04), M.seatInsert);
-  const bk = new THREE.Group(); bk.position.set(0, y0 + 0.55, -1.75); bk.rotation.x = 0.22; c.add(bk);
+  const bk = new THREE.Group(); bk.position.set(0, y0 + 0.55, -1.75); bk.rotation.x = -0.19; c.add(bk);
   mesh(bk, rbox(-1.35, 1.35, 0, 5.3, -0.55, 0.35, 0.4), m);
   [-1, 1].forEach((sd) => { const b_ = mesh(bk, rbox(-0.3, 0.3, 0.4, 4.2, -0.45, 0.75, 0.28), m, sd * 1.25, 0, 0); b_.rotation.y = sd * 0.25; });
   mesh(bk, rbox(-0.95, 0.95, 0.5, 4.3, 0.3, 0.42, 0.06), M.seatInsert);
   mesh(bk, rbox(-0.75, 0.75, 5.75, 6.85, -0.45, 0.4, 0.4), m); // headrest
   [-0.42, 0.42].forEach((px) => mesh(bk, cylY(0.045, 0.6, 8), M.chrome, px, 5.5, -0.05));
+  // Welting follows the insert. Side adjusters sit on the outside bolster.
+  for (const sd of [-1,1]){
+    mesh(c,tube([[sd*1.0,y0+.78,1.39],[sd*1.05,y0+.81,.9],[sd*1.04,y0+.81,-1.45]],.016),M.seatInsert);
+    mesh(bk,tube([[sd*.94,.55,.44],[sd*.97,2.85,.44],[sd*.89,4.28,.39]],.017),M.seatInsert);
+  }
+  const outside=Math.sign(x);
+  mesh(c,rbox(-.09,.09,2.57,3.65,-1.62,1.48,.08),M.sail,1.46*outside,0,0);
+  mesh(c,rbox(-.065,.065,2.96,3.17,-.39,.86,.06),M.dashLow,1.57*outside,0,0);
+  mesh(c,rbox(-.12,.12,3.19,4.42,-1.41,-1.07,.07),M.trim,-1.56*outside,0,0);
+  mesh(c,rbox(-.093,.093,4.42,4.47,-1.37,-1.11,.015),M.redLens,-1.56*outside,0,0);
   if (!rear) mesh(c, rbox(1.2, 1.32, 2.6, 3.2, 0.2, 1.1, 0.04), M.trim);
 }
 part('seats', 'Seats', 'interior', { car: true, ex: [0, 5, 0], m: 'fabric' }, (g, m) => {
-  seat(g, m, -3.55, -15.0); seat(g, m, 3.55, -15.0);
+  seat(g, m, -3.87, -12.92); seat(g, m, 3.87, -12.92);
   // rear bench: cushion, back with a split, three headrests
   mesh(g, rbox(-6.3, 6.3, GROUND + 3.85, GROUND + 4.85, AXZ - 26.4, AXZ - 22.6, 0.45), m);
-  const rb = new THREE.Group(); rb.position.set(0, GROUND + 4.6, AXZ - 26.6); rb.rotation.x = 0.32; g.add(rb);
+  const rb = new THREE.Group(); rb.position.set(0, GROUND + 4.6, AXZ - 26.6); rb.rotation.x = -0.26; g.add(rb);
   mesh(rb, rbox(-6.3, 6.3, 0, 4.9, -0.55, 0.45, 0.45), m);
   mesh(rb, box(1.95, 2.0, 0.3, 4.8, 0.44, 0.47), M.trim);
   [-4.2, 4.2].forEach((x) => mesh(rb, rbox(x - 1.4, x + 1.4, 0.5, 4.3, 0.35, 0.5, 0.08), M.seatInsert));
@@ -2802,7 +2843,19 @@ function frame(now) {
   if (backdrop) {
     road.visible = backdrop.visible = outdoors && S.view==='car' && camera.position.y>GROUND;
     backdrop.position.copy(camera.position);
+    // Portrait framing pulls the camera back. Extend the asphalt to the
+    // viewer while keeping the 3 m pattern anchored at the front axle.
+    const x=camera.position.x, z=camera.position.z-(AXZ-WB/2);
+    const d=Math.hypot(x,z), reach=Math.max(0,d-100);
+    const k=1+reach/90, dx=x*reach/(2*Math.max(1,d)), dz=z*reach/(2*Math.max(1,d));
+    road.position.set(dx,GROUND-.02,AXZ-WB/2+dz);
+    road.scale.set(k,k,1);
+    for(const tex of [road.material.map,road.material.normalMap]) {
+      tex.repeat.set(8*k,8*k);
+      tex.offset.set(4*(1-k)+dx/30,4*(1-k)-dz/30);
+    }
   }
+  lampPower.value=S.lights && !S.xray && S.bodyMode==='solid' ? 1 : 0;
   composer.render(dt);
   updatePin();
   if (S.playing || !hud.dataset.once) { updateHud(); hud.dataset.once = 1; }
@@ -2844,18 +2897,22 @@ window.addEventListener('resize', () => {
   if (!studioOrbit) return;
   const previous = camera.aspect;
   resize();
-  const ratio = Math.max(67,127/camera.aspect)/Math.max(67,127/previous);
+  const ratio = Math.max(1,1.724/camera.aspect)/Math.max(1,1.724/previous);
   controls.maxDistance = Math.max(160,172/camera.aspect);
   camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
   controls.update();
 });
 function studioAngle(angle) {
-  const [x,y,z,center] = { front:[.73,.105,.68,-12.2], side:[1,.055,0,-15], rear:[.67,.138,-.74,-17.1] }[angle];
-  const t = V(0,3,center);
-  const distance = Math.max(67,127/camera.aspect);
+  // Same positions, targets and 36 mm film gate as blender/studio.py.
+  const [x,y,z,ty,tz,focal] = {front:[58.9,11,49.95,3.5,-11.95,62],
+    side:[96,6.8,-14.55,3.6,-14.55,64],rear:[57.7,11.8,-80.85,3.7,-17.25,61]}[angle];
+  const t=V(0,ty,tz), direction=V(x,y,z).sub(t);
+  camera.zoom=Math.tan(Math.PI/15)*2*focal/(36*.58);
+  camera.updateProjectionMatrix();
+  const distance=direction.length()*Math.max(1,1.724/camera.aspect);
   controls.maxDistance = Math.max(160,distance*1.35);
   controls.target.copy(t);
-  camera.position.copy(t).addScaledVector(V(x,y,z).normalize(),distance);
+  camera.position.copy(t).addScaledVector(direction.normalize(),distance);
   controls.update();
 }
 $('studioBtn').onclick = () => {
@@ -2877,7 +2934,7 @@ $('exitStudio').onclick = () => {
   stage.classList.remove('studio'); document.body.classList.remove('inStudio');
   document.querySelector('header').inert = false; document.querySelector('.panel').inert = false;
   controls.maxDistance = max; S.sel = sel;
-  camera.fov = fov; camera.position.copy(pos); controls.target.copy(target); resize(); controls.update();
+  camera.zoom = 1; camera.fov = fov; camera.position.copy(pos); controls.target.copy(target); resize(); controls.update();
   $('studioBtn').focus({preventScroll:true});
 };
 document.addEventListener('keydown', e => { if (studioOrbit && e.key === 'Escape') $('exitStudio').click(); });
@@ -3205,26 +3262,48 @@ function glbUV(geo) { // the export has no UVs; the flake/grain normal maps need
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 // The Blender model contains the optical assemblies and the sheet metal contours.
+const lampPower={value:1};
 function finishExterior(mat,key) {
-  if (mat.userData.finish || !['tyre_rubber','lamp_tail','paint','glass'].includes(key)) return;
+  if (mat.userData.finish || !['tyre_rubber','lamp_tail','paint','glass','lens_clear'].includes(key)) return;
   mat.needsUpdate=true;
   mat.userData.finish=key;
   mat.customProgramCacheKey=()=> 'finish-'+key;
   mat.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 panelPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n panelPoint = position;');
+    // PMREM handles the broad base reflections. The narrow second reflection
+    // uses the original radiance map, avoiding loss of detail in windows and clearcoat.
+    const coat = panorama && ['paint','glass','lamp_tail'].includes(key);
+    if (coat) shader.uniforms.streetSky={value:panorama};
+    const specular=coat ? `
+      float cosine=abs(dot(normal,normalize(vViewPosition)));
+      vec3 directionWS=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      vec2 skyUv=equirectUv(directionWS);
+      float fresnel=.042+.958*pow(1.-cosine,5.);
+      vec3 gloss=textureLod(streetSky,skyUv,${key==='glass'?'1.1':'1.6'}).rgb*fresnel;
+    ` : '';
+    if (key==='lens_clear') shader.uniforms.lampPower=lampPower;
     const finish = {
-      paint: `float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-              outgoingLight += diffuseColor.rgb*(.185+.20*pow(1.-nv,3.));`,
-      glass: `float nv=abs(dot(normal,normalize(vViewPosition)));
-              diffuseColor.a = min(.97,diffuseColor.a*(.91+.38*pow(1.-nv,2.)));`,
+      // Warm light scatters in the cover over each projector and parking lamp.
+      lens_clear: `vec2 lamp=vec2(abs(panelPoint.x),panelPoint.y);
+          vec2 offset=lamp-vec2(7.22,3.28);
+          float r2=dot(offset,offset*vec2(1.8,1.));
+          vec2 amberOffset=(lamp-vec2(5.56,3.02))*vec2(.63,1.48);
+          outgoingLight+=lampPower*step(0.,panelPoint.z)*(
+              vec3(1.,.72,.41)*(26.*exp(-28.*r2)+4.3*exp(-3.5*r2))
+              +vec3(1.,.225,.011)*8.*exp(-4.*dot(amberOffset,amberOffset)));`,
+      paint: coat ? `outgoingLight = outgoingLight*(1.-.6*fresnel)+gloss*.75
+                     +diffuseColor.rgb*(.084+.115*pow(1.-cosine,3.));` : '',
+      glass: coat ? `float a=diffuseColor.a;
+          diffuseColor.a=min(.985,a+(1.-a)*fresnel);
+          outgoingLight=outgoingLight*.53+gloss*.94/max(.1,diffuseColor.a);` : '',
       tyre_rubber: `float r=length(vec2(panelPoint.y+.24,panelPoint.z+(panelPoint.z < -15. ? 28.05 : 1.05)));
         float ring=1.-smoothstep(.0,.025,min(abs(r-2.25),abs(r-2.94)));
         outgoingLight *= .46+.51*smoothstep(-3.35,-1.,panelPoint.y)+.45*ring;`,
-      lamp_tail: `outgoingLight *= vec3(.92,.35,.38)*(.86+.14*cos(94.*panelPoint.y));`
+      lamp_tail: coat ? `outgoingLight = outgoingLight*vec3(.8,.29,.34)+gloss*.86;` : ''
     };
-    shader.fragmentShader='varying vec3 panelPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
-      finish[key]+'\n#include <opaque_fragment>');
+    shader.fragmentShader=(key==='lens_clear'?'uniform float lampPower;':'')+(coat?'uniform sampler2D streetSky;':'')+'varying vec3 panelPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+      specular+finish[key]+'\n#include <opaque_fragment>');
   };
 }
 
@@ -3269,7 +3348,7 @@ async function loadBodyGLB() {
     const mat = glbAdopt(p, key === 'trim_black' && (/^door/.test(nm) || nm==='body') ? M.sail : src);
     if (key === 'grille_black') { mat.normalScale.setScalar(.22); mat.roughness = .55; }
     finishExterior(mat, key);
-    if (key === 'glass') mat.forceSinglePass = true;
+    if (key === 'glass') mat.side=THREE.FrontSide;
 
     if (key === 'plate') {
       const {position,uv} = geo.attributes;
@@ -3290,7 +3369,14 @@ async function loadBodyGLB() {
     }
     if (/^wheel/.test(nm) && mat !== p.mat) mat.side = THREE.DoubleSide; // the exported tyre faces point inward
     const add = (m) => { const me = new THREE.Mesh(geo, m); me.name = 'glb:' + nm + ':' + key; me.userData.partId = p.id; me.userData.glb = true; me.castShadow = !m.transparent; me.receiveShadow = !m.transparent; parent.add(me); placed.push(me); return me; };
-    add(mat); if (back && (key === 'paint' || key === 'trim_black')) { const bm = glbAdopt(p, M[back]); bm.polygonOffset = true; bm.polygonOffsetFactor = -2; bm.polygonOffsetUnits = -2; add(bm); } // round 3: the inside skin wins its z-fight with the tail lamp housing, which showed as red dashes in the rear glass
+    // Render interior-facing panes before all exterior faces. Sorting only by
+    // object centre put a far side window over half of the windshield.
+    if (key==='glass') {
+      const inner=glbAdopt(p,M.glassInside);
+      add(inner).renderOrder=1;
+      add(mat).renderOrder=2;
+    } else add(mat);
+    if (back && (key === 'paint' || key === 'trim_black')) { const bm = glbAdopt(p, M[back]); bm.polygonOffset = true; bm.polygonOffsetFactor = -2; bm.polygonOffsetUnits = -2; add(bm); } // round 3: the inside skin wins its z-fight with the tail lamp housing, which showed as red dashes in the rear glass
     if (key === 'paint' && (/^door/.test(nm) || nm === 'hood' || nm === 'trunk')) { // dark skin 6 mm inside, so a shut line reads as a dark seam, not the light cabin showing through
       const g2 = geo.clone(); const pa = g2.attributes.position, na = g2.attributes.normal;
       for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) - na.getX(i) * 0.06, pa.getY(i) - na.getY(i) * 0.06, pa.getZ(i) - na.getZ(i) * 0.06);
@@ -3323,7 +3409,7 @@ async function loadBodyGLB() {
   hideIn(parts.body.group, (o) => o.material && o.material.color && parts.body.mat && o.material.color.getHex() === parts.body.mat.color.getHex());
   // light-gray dash panels (7c8086) showed through the windshield base as pointed slivers at the A-pillar
   if (parts.dash) hideIn(parts.dash.group, (o) => o.material && o.material.color && o.material.color.getHexString() === '7c8086');
-  // round 3: the procedural wipers were laid on the old shell and floated over the hood (no wipers for now, listed as weak)
+  // The procedural wipers were laid on the old shell and floated over the hood
   hideIn(parts.body.group, (o) => isSrc(o, [M.wiper]));
   ['glass', 'lights', 'wheelsF', 'wheelsR'].forEach((id) => hideIn(parts[id].group, () => true));
   parts.doors.hinges.forEach((h) => hideIn(h, () => true));
@@ -3335,7 +3421,7 @@ async function loadBodyGLB() {
     return m;
   }
   // Each perimeter follows its moving glass. Welded boundary edges avoid trim across triangles.
-  for (const pane of placed.filter(o=>/^glb:door.*:glass$/.test(o.name))) {
+  for (const pane of placed.filter(o=>o.material.side!==THREE.BackSide && /^glb:door.*:glass$/.test(o.name))) {
     const border = new THREE.EdgesGeometry(pane.geometry,179);
     const a = border.attributes.position, curves = [];
     for(let i=0; i<a.count; i+=2) {
@@ -3388,7 +3474,7 @@ async function loadBodyGLB() {
     fascia(cylZ(.045,.044,16).translate(x,y,7.88), M.satinChrome, 'Plate screw');
   }
   // Cast onto the actual windshield, independent of the old procedural roof profile.
-  const windshield = placed.find(m => m.name === 'glb:glass:glass');
+  const windshield = placed.find(m => m.name === 'glb:glass:glass' && m.material.side!==THREE.BackSide);
   if (windshield) {
     const probe = new THREE.Mesh(windshield.geometry,windshield.material);
     const ray = new THREE.Raycaster();

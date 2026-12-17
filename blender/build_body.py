@@ -118,11 +118,11 @@ def region(j, z, seg):
             if j == 2: return 'lower'
             if j >= 8: return 'hood'
             return 'body'
-        if j == 2: return 'lower'
+        if j == 2: return 'body'
         if k >= 1 and j in (5, 6, 7): return 'trunk'  # tall lid face, like the real AD lid (plate sits on it)
         if j >= 8: return 'trunk'
         return 'body'
-    if j == 2 and (z > 7.0 or z < -35.9): return 'lower'  # round 2: was -33.0; after the short deck that put a black bar round the rear quarters
+    if j == 2 and z > 7.0: return 'lower'  # round 2: was -33.0; after the short deck that put a black bar round the rear quarters
     if z > ZB.HOOD_B and j >= 8: return 'hood'
     if z > ZB.COWL_B and j >= 11: return 'cowl'
     if z < ZB.TRUNK_F and j >= 8: return 'trunk'
@@ -326,10 +326,28 @@ for vertex in cage.data.vertices:
     p.z += sstep(.08,-.26,y)*sstep(-.835,-.69,y)*sstep(.61,.80,h)*(
         .014*bell((x-.535-.18*y)/.043)-.008*bell((x-.458-.18*y)/.075))
     p.y += nose*sstep(.397,.543,x)*(.031*bell((h-.318)/.047)-.013*bell((h-.24)/.03))
+    # Crown the bonnet between its stamped shoulders. The return above the grille
+    # drops into a narrow rolled edge, then curves upward to the windshield.
+    hood_weight = sstep(-.85,-.725,y)*sstep(.48,.19,y)*sstep(.795,.64,x)*sstep(.62,.78,h)
+    if hood_weight:
+        crown = .935+.182*y-.166*y*y+.025*y*y*y
+        shoulder = .56+.164*y
+        crown += .016*bell((x-shoulder)/.036)-.009*bell((x-shoulder+.05)/.065)-.081*x*x
+        p.z += hood_weight*.85*(crown-p.z)
+    # Continue the fender surface into the A-pillar without a pinched corner.
+    blend=sstep(.12,.28,y)*sstep(.56,.30,y)*sstep(.37,.59,x)*sstep(.806,.726,x)*sstep(.893,.964,h)
+    p.z += blend*(.947+.173*y+.25*max(0,y-.30)-.082*x*x-p.z)
+    # Broader rolled shoulder along the outboard edge of the hood.
+    p.z += .009*bell((x-.692-.076*y)/.030)*sstep(-.58,-.32,y)*sstep(.41,.09,y)*sstep(.73,.84,h)
+    # Rounded cheek above the air curtain and the horizontal lower chin.
+    p.y += nose*sstep(.40,.565,x)*sstep(.88,.72,x)*(
+        .018*bell((h-.405)/.082)-.021*bell((h-.249)/.026)-.009*bell((h-.559)/.037))
+    p.y += .009*nose*bell((h-.621)/.011)*sstep(.50,.40,x)
     # Rear deck edge, plate recess, bumper ledge and diffuser.
     rear = sstep(3.31,3.61,y)
     p.y += rear*(.022*bell((h-1.013)/.037)-.055*bell(x/.335)*bell((h-.825)/.119)
-        -.03*bell((h-.665)/.047)+.016*bell((h-.548)/.088)-.026*sstep(.42,.31,h))
+        -.038*bell((h-.686)/.039)+.010*bell((h-.552)/.099)-.028*sstep(.421,.285,h)
+        +.009*bell((h-.484)/.022)-.01*bell((h-.413)/.019))
 # Fit the glass to one gently bowed surface per side. Carry the displacement
 # into the adjacent seals rather than reflecting the separate topology of each pane.
 by_index={v.index:set() for v in cage.data.vertices}
@@ -737,8 +755,13 @@ for _o in front[-2:]:
 
 for k, z in enumerate((0.305, 0.361, 0.418, 0.483, 0.552)):
     w = gw(z) - 0.004
-    bA = lambda x, z=z: (x, z + 0.0085); bB = lambda x, z=z: (x, z - 0.0085)
+    bA = lambda x, z=z: (x, z + 0.0068); bB = lambda x, z=z: (x, z - 0.0068)
     front.append(patch(bA, bB, -w, w, proj_front, 0.007, 'grille_bar%d' % k, 'satin', N=40, Mc=2, even=False, off2=0.014))
+# Fold and shadow immediately above the upper grille rail.
+def hood_nose(t):
+    return t,.627+.008*(t/.437)**2
+parts['hood'].append(tube(edge_line(hood_nose,-.437,.437,proj_front,.003,110),.0036,'Bonnet leading edge','trim'))
+parts['hood'].append(tube(edge_line(lambda x:(x,hood_nose(x)[1]+.005),-.436,.436,proj_front,.002,104),.003,'Rolled hem','paint'))
 front.extend(badge((0,proj_front(0,.537)[0].y-.022,.537),(1,0,0),.095))
 # lower air dam lip under the grille (black)
 lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
@@ -791,9 +814,11 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     # Swept bright return around the projector.
     lights.append(patch(lambda f:section(.732+.054*math.sqrt(f),.11+.78*f),
         lambda f:section(.741+.057*math.sqrt(f),.11+.78*f),0,1,proj_front,.015,'lamp return','satin',N=26,Mc=4))
+    # Upper fender cut continues from the lamp to the bonnet.
+    parts['hood'].append(tube(edge_line(up,.446,.774,proj_front,.004,72),.002,'Upper headlamp shut line','trim'))
     # SEL black corner duct. Slatted upright joins a low uninterrupted boot-shaped opening.
-    v1=[(.251,.405),(.263,.414),(.279,.565),(.304,.638),(.33,.65),(.43,.592),(.465,.561),(.48,.559)]
-    v2=[(.251,.42),(.262,.61),(.28,.714),(.304,.74),(.33,.736),(.43,.665),(.465,.633),(.48,.587)]
+    v1=[(.251,.416),(.263,.423),(.279,.604),(.304,.667),(.33,.672),(.43,.613),(.465,.577),(.48,.571)]
+    v2=[(.251,.42),(.262,.628),(.28,.722),(.304,.749),(.33,.745),(.43,.677),(.465,.646),(.48,.60)]
     vA=lambda h:(sd*lerp_tab(v1,h),h)
     vB=lambda h:(sd*lerp_tab(v2,h),h)
     front.append(patch(vA,vB,.251,.48,proj_front,.005,'air channel','trim',N=66,Mc=18,even=False))
@@ -805,9 +830,9 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
 # ---- tail lamps: wrap from the trunk lid round the corner onto the quarter panel
 # round 3: boomerang like .refs/r08.jpg. Pointed inner end on the lid, widest (~13 cm) just round the corner on the
 # quarter, tapering to a second point on the side. Top edge sits ~6 cm under the deck edge (level with the plate top).
-TL_UP = [(.245,.931),(.43,.971),(.64,.989),(.77,.99),(.95,.974),(1.13,.966),(1.29,.936),(1.39,.911)]
-TL_LO = [(.245,.925),(.32,.840),(.42,.817),(.63,.82),(.8,.812),(.95,.809),(1.15,.823),(1.29,.867),(1.39,.909)]
-TL_T0, TL_T1 = .245,1.39
+TL_UP = [(.228,.941),(.43,.957),(.64,.984),(.77,.993),(.91,.984),(1.13,.972),(1.25,.955),(1.315,.926)]
+TL_LO = [(.228,.937),(.30,.855),(.42,.832),(.63,.829),(.8,.82),(.95,.822),(1.12,.836),(1.245,.879),(1.315,.922)]
+TL_T0, TL_T1 = .228,1.315
 tails = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up = lambda t, sd=sd: (sd * t, lerp_tab(TL_UP, t))
@@ -816,37 +841,55 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     tails.append(patch(up, lo, TL_T0, TL_T1, proj_wrap, 0.009, 'tl_lens' + lr, 'tail', N=72, Mc=8))
     def band(t,f):
         return sd*t,lo(t)[1]+f*(up(t)[1]-lo(t)[1])
-    # Horizontal reverse section and discrete reflector cells.
-    tails.append(patch(lambda t:band(t,.085),lambda t:band(t,.318),.33,.791,proj_wrap,.010,
-        'reverse strip','reverse',N=40,Mc=4))
-    for i in range(20):
-        t=.345+i*.021
-        tails.append(tube(edge_line(lambda f:band(t,f),.10,.308,proj_wrap,.011,4),.001,'prism','darkChrome'))
-    for ta,tb in [(.334,.59),(.615,.879),(.899,1.329)]:
-        tails.append(patch(lambda t:band(t,.376+.775*((t-ta)/(tb-ta)-.5)**2),
-            lambda t:band(t,.793-.6*((t-ta)/(tb-ta)-.5)**2),ta,tb,proj_wrap,.0055,
-            'reflector cell','tailLed',N=24,Mc=4))
-        tails.append(tube(edge_line(lambda t:band(t,.385+.775*((t-ta)/(tb-ta)-.5)**2),ta,tb,proj_wrap,.007,24),.0035,'light pipe','tailLed'))
+    # Trapezoidal silver aperture in a burgundy bezel. A small return around
+    # the clear inset separates the reflector from the red upper lens.
+    def reverse_edge(t,top):
+        blend=sstep(.323,.398,t)*sstep(.863,.776,t)
+        return band(t,.215+(.099 if top else -.099)*blend)
+    for off,mat,pad in [(.0099,'tailHousing',.045),(.0112,'reverse',0)]:
+        tails.append(patch(lambda t:(sd*t,reverse_edge(t,False)[1]-pad*.14),
+                           lambda t:(sd*t,reverse_edge(t,True)[1]+pad*.14),
+                           .325,.861,proj_wrap,off,'Reverse lamp',mat,N=65,Mc=5,even=False))
+    for i in range(32):
+        t=.368+i*.015
+        tails.append(tube(edge_line(lambda f:band(t,f),.139,.29,proj_wrap,.0118,4),.0007,'Lens flute','flute'))
+    # Full-width red trough with stepped reflector cups, interrupted by the lid seam.
+    for ta,tb in [(.27,.453),(.47,.819),(.825,1.288)]:
+        def threshold(t):
+            return .332+.051*sstep(.82,.95,t)-.225*sstep(.95,1.16,t)+.116*sstep(ta+.089,ta,t)
+        tails.append(patch(lambda t:band(t,threshold(t)),lambda t:band(t,.818+.076*sstep(.85,1.18,t)),ta,tb,proj_wrap,.0049,
+                           'Stamped reflector','tailLed',N=34,Mc=6,even=False))
+        for j in range(21):
+            t=ta+(tb-ta)*(j+.5)/21
+            tails.append(tube(edge_line(lambda f:band(t+.009*f,f),threshold(t),.81,proj_wrap,.0058,6),.00073,'Prismatic ribs','tailHousing'))
+        tails.append(tube(edge_line(lambda t:band(t,.759+.052*sstep(.8,1.06,t)),ta,tb,proj_wrap,.0072,36),.0036,'Upper reflector ridge','tailLed'))
+    tails.append(tube(edge_line(lambda t:band(t,.33+.01*sstep(.8,.97,t)-.14*sstep(.96,1.20,t)),.34,1.21,proj_wrap,.0085,72),.0019,'Reflector return','tailHousing'))
     tails.append(tube(outline(up, lo, TL_T0, TL_T1, proj_wrap, 0.0075, n=80), 0.0035, 'tl_bezel' + lr, 'trim', closed=True))
-    for i in range(26):
+    for i in range(25):
         t=.35+i*.034
         tails.append(tube(edge_line(lambda f:band(t+.007*f,f),.36,.84,proj_wrap,.0064,6),.00135,'red prism','tail'))
     # Lens shoulder highlights and the visible split at the trunk opening.
-    tails.append(tube(edge_line(lambda t:band(t,.906),.3,1.305,proj_wrap,.009,64),.0018,'lens edge','tail'))
+    tails.append(tube(edge_line(lambda t:band(t,.906),.3,1.285,proj_wrap,.009,64),.0018,'lens edge','tail'))
     tails.append(tube(edge_line(lambda f:band(.479-.04*f,f),.01,.99,proj_wrap,.012,16),.0019,'lid gap','trim'))
     # round 3: long thin red reflector slit low on the bumper corner, wrapping onto the side (r08), above the diffuser
     rA = lambda t, sd=sd: (sd * t, 0.451+.015*((t-.74)/.36)**6); rB = lambda t, sd=sd: (sd * t, 0.483-.01*((t-.74)/.36)**6)
     front.append(patch(rA, rB, 0.405, 1.12, proj_wrap, 0.0035, 'reflector' + lr, 'reflector', N=24, Mc=2))
-    # round 3: two black slots in the diffuser at each corner (r08: dark pill shapes under the bumper)
-    sA = lambda t, sd=sd: (sd * t, 0.352); sB = lambda t, sd=sd: (sd * t, 0.384)
-    front.append(patch(sA, sB, 0.34, 0.62, proj_rear, 0.0042, 'diff_slot' + lr, 'trim', N=14, Mc=3, even=False))
-
+    front.append(tube(outline(rA,rB,.405,1.12,proj_wrap,.004,64),.0027,'Reflector recess','trim',closed=True))
+    # Mirror the two moulded rubbing strips immediately below the trunk.
+    def insert(t,sign):
+        return sd*t,.399+.012*t+sign*.021*math.sqrt(max(.002,1-((t-.232)/.224)**10))
+    top=lambda t:insert(t,1)
+    bottom=lambda t:insert(t,-1)
+    front.append(patch(bottom,top,.008,.456,proj_rear,.009,'Bumper pad','plastic',N=56,Mc=8,even=False))
+    front.append(tube(outline(bottom,top,.008,.456,proj_rear,.008,80),.003,'Pad radius','trim',closed=True))
+# Central valance tapers back into the painted corners below the reflectors.
+def apron(x):
+    return x,.371-.081*sstep(.395,.732,abs(x))
+front.append(patch(lambda x:(x,.277),apron,-.731,.731,proj_rear,.005,'Rear valance','plastic',N=100,Mc=12,even=False))
+front.append(tube(edge_line(apron,-.73,.73,proj_rear,.004,130),.004,'Valance return','paint'))
 # round 3: the black "rail" round the bumper was the round-2 joint tube + its shadowed crease; gone. The real AD rear has
 # a soft horizontal crease just under the lid edge: drawn as a thin paint-coloured ridge, not a black line.
 front.append(tube(edge_line(lambda t: (t, 0.700), -0.62, 0.62, proj_rear, 0.0006, n=80), 0.0022, 'bumper_crease', 'paint'))
-# rear: black diffuser band across the bottom of the bumper (r08: about 9 cm tall, wraps to the arches)
-dA = lambda t: (t, 0.279+.008*t*t); dB = lambda t: (t, .405-.112*abs(t)**4)
-front.append(patch(dA, dB, -.99, .99, proj_wrap, 0.003, 'diffuser', 'plastic', N=80, Mc=5))
 lid_parts = []
 pA = lambda z: (-0.18, z); pB = lambda z: (0.18, z)
 lid_parts.append(patch(pA, pB, 0.752, 0.908, proj_rear, 0.0015, 'plate_recess', 'trim', N=6, Mc=12, even=False))
