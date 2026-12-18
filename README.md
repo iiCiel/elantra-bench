@@ -49,6 +49,8 @@ The Studio front, rear and side cameras use the focal lengths and positions from
 
 The detailed body is generated in Blender and loaded by `loadBodyGLB`. The viewer adds wipers, door cards, cargo trim, lighting controls and moving hinges. The body, interior and optics are visual reconstructions. The plate uses fictional display text.
 
+In Studio, choose **Cabin** for a view between the front seats. The driver’s side photo guides the gray upholstery, seat shape and door trim. The wheel, switch panels and instrument cluster use the [2018 Elantra US brochure](https://www.auto-brochures.com/makes/Hyundai/Elantra/Hyundai_US%20Elantra_2018.pdf) as a secondary reference. Displays are illustrative. The paint is a visual match under outdoor light, with no measured color sample.
+
 ### Rebuild the packed Cycles scene
 
 Use Python with bpy 4.5.3 and NumPy, plus the Node and Playwright setup above. Run these PowerShell commands from the repository root.
@@ -62,7 +64,7 @@ node tools/bench_parts.cjs .shots/still/parts
 python blender/studio.py $env:EB_BLEND .shots/still/parts .shots/still/Elantra 2000 64 front
 ```
 
-The final argument selects `front`, `side` or `rear`. The script writes a packed .blend and a PNG with the same stem. The Blender scene includes the engine and cabin as static meshes. Browser shaders, labels and animation controls remain in the HTML.
+The final argument selects `front`, `side`, `rear` or `cabin`. The script writes a packed .blend and a PNG with the same stem. Append `--all-views` after the camera name to render all four PNGs beside the scene. The Blender scene includes the engine and cabin as static meshes. The dashboard dials, display graphics and switch legends are packed into the scene. Shaders and animation controls for the live bench remain in the HTML.
 
 The environment uses [Ahornsteig by Greg Zaal](https://polyhaven.com/a/ahornsteig) and [Asphalt 02 by Rob Tuytel](https://polyhaven.com/a/asphalt_02), both CC0. The raised emblems use the [Hyundai mark](https://cdn.jsdelivr.net/npm/simple-icons@13/icons/hyundai.svg) as a proportions reference. Hyundai retains its trademark rights.
 

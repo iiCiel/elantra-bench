@@ -1,5 +1,5 @@
 """Prepare a packed Blender scene and Cycles still from the bench and generated exterior.
-python blender/studio.py base.blend parts_directory output_stem [width] [samples] [front|rear|side]
+python blender/studio.py base.blend parts_directory output_stem [width] [samples] [front|rear|side|cabin]
 """
 import bpy, sys, json, math, os
 import numpy as np
@@ -41,9 +41,21 @@ def setmat(name,color=None,metal=None,rough=None,coat=None,trans=None,ior=None):
 cache={}
 for part in json.loads((root/'index.json').read_text()):
     data=np.fromfile(root/part['file'],dtype='<f4')
-    pos=[];tri=[];ids=[];materials=[];i=0;offs=0
+    pos=[];tri=[];ids=[];materials=[];i=0;offs=0;uvs=[]
     while i<len(data):
         n,k=map(int,data[i:i+2]); key=tuple(round(float(x),4) for x in data[i+2:i+8]); i+=8
+        display=part.get('displays',{}).get(str(len(pos)))
+        if display:
+            stem=display['stem']
+            key=key+(stem,)
+            uvs.append(np.fromfile(root/(stem+'.uv'),dtype='<f4').reshape(n,2))
+            mat=cache[key]=setmat(stem,key[:3],0,.54)
+            tex=mat.node_tree.nodes.new('ShaderNodeTexImage')
+            tex.image=bpy.data.images.load(str(root/(stem+'.png')))
+            mat.node_tree.links.new(tex.outputs['Color'],shader(mat).inputs['Emission Color'])
+            shader(mat).inputs['Emission Strength'].default_value=display['strength']
+        elif part.get('displays'):
+            uvs.append(np.zeros((n,2),dtype=np.float32))
         if key not in cache:
             cache[key]=setmat('Part %03d'%len(cache),key[:3],key[3],max(.12,key[4]))
         m=cache[key]
@@ -67,6 +79,13 @@ for part in json.loads((root/'index.json').read_text()):
     for m in materials: me.materials.append(m)
     me.polygons.foreach_set('material_index',np.array(ids,dtype=np.int32))
     me.validate();me.update()
+    if part['id'] in ('dash','seats','steeringWheel'):
+        me.shade_smooth()
+    if uvs:
+        uv=me.uv_layers.new(name='Instrument faces')
+        indices=np.empty(len(me.loops),dtype=np.int32)
+        me.loops.foreach_get('vertex_index',indices)
+        uv.data.foreach_set('uv',np.concatenate(uvs)[indices].ravel())
     obj=bpy.data.objects.new(part['name'],me)
     link(obj,cabin if part['id'] in ['doors','seats','dash','body','hood','trunk','steeringWheel','console'] else hardware)
     obj['bench_id']=part['id']
@@ -81,11 +100,18 @@ def glazing(name,tint,ior):
     clear=nt.nodes.new('ShaderNodeBsdfTransparent'); clear.inputs[0].default_value=(*tint,1)
     fres=nt.nodes.new('ShaderNodeFresnel');fres.inputs[0].default_value=ior
     mix=nt.nodes.new('ShaderNodeMixShader')
-    nt.links.new(fres.outputs[0],mix.inputs[0]);nt.links.new(clear.outputs[0],mix.inputs[1])
+    # Glass is a single surface. Both sides are viewed from air, so using
+    # glass-to-air Fresnel on the back face causes false total reflection.
+    geo=nt.nodes.new('ShaderNodeNewGeometry')
+    inside=nt.nodes.new('ShaderNodeMixRGB')
+    nt.links.new(geo.outputs['Backfacing'],inside.inputs[0])
+    nt.links.new(fres.outputs[0],inside.inputs[1])
+    inside.inputs[2].default_value=(.064,.064,.064,1)
+    nt.links.new(inside.outputs[0],mix.inputs[0]);nt.links.new(clear.outputs[0],mix.inputs[1])
     nt.links.new(glossy.outputs[0],mix.inputs[2]);nt.links.new(mix.outputs[0],nt.nodes['Material Output'].inputs[0])
 glazing('glass',(.46,.53,.54),1.46)
 glazing('lens_clear',(.92,.95,.96),1.48)
-paint=setmat('paint',(.010,.061,.231),.62,.30,.94)
+paint=setmat('paint',(.016,.041,.185),.67,.27,.88)
 shader(paint).inputs['Coat Roughness'].default_value=.076
 def texture_grain(m,scale,strength,distance):
     nt=m.node_tree;noise=nt.nodes.new('ShaderNodeTexNoise')
@@ -122,6 +148,9 @@ setmat('tyre_rubber',(.024,.022,.021),.06,.83)
 setmat('low_beam',(.024,.03,.046),.61,.075,1)
 shader(mats['low_beam']).inputs['Emission Color'].default_value=(1,.77,.48,1)
 shader(mats['low_beam']).inputs['Emission Strength'].default_value=26
+setmat('swept_trim',(.84,.89,.91),.48,.17,.4)
+shader(mats['parking_core']).inputs['Emission Strength'].default_value=14
+shader(mats['marker_core']).inputs['Emission Strength'].default_value=10
 setmat('lamp_amber',(.62,.13,.006),.47,.22,.68,.12)
 setmat('lamp_tail',(.30,.004,.007),0,.11,.24,0)
 shader(mats['lamp_tail']).inputs['Emission Strength'].default_value=0
@@ -138,7 +167,7 @@ world=scene.world=bpy.data.worlds.new('Autumn daylight')
 world.use_nodes=True;nt=world.node_tree
 sky=texture(nt,'ahornsteig.hdr','Linear Rec.709','ShaderNodeTexEnvironment')
 coords=nt.nodes.new('ShaderNodeTexCoord'); mapping=nt.nodes.new('ShaderNodeMapping')
-mapping.inputs['Rotation'].default_value[2]=math.radians(42)
+mapping.inputs['Rotation'].default_value[2]=math.radians(267)
 nt.links.new(coords.outputs['Generated'],mapping.inputs[0]);nt.links.new(mapping.outputs[0],sky.inputs[0])
 nt.links.new(sky.outputs[0],nt.nodes['Background'].inputs[0])
 nt.nodes['Background'].inputs[1].default_value=1.08
@@ -165,12 +194,23 @@ bpy.ops.mesh.primitive_plane_add(size=31,location=(0,1.32,0))
 floor=bpy.context.object; floor.name='Pavement';floor.data.materials.append(ground)
 for c in list(floor.users_collection):c.objects.unlink(floor)
 link(floor,studio)
-for name,loc,target,lens in [('front',(5.89,-5.10,1.44),(0,1.09,.69),62),('rear',(5.77,7.98,1.52),(0,1.62,.71),61),('side',(9.6,1.35,1.02),(0,1.35,.7),64)]:
+for name,loc,target,lens in [('front',(5.89,-5.10,1.44),(0,1.09,.69),62),('rear',(5.77,7.98,1.52),(0,1.62,.71),61),('side',(9.6,1.35,1.02),(0,1.35,.7),64),('cabin',(.034,1.757,1.127),(.082,.701,.759),18.55)]:
     d=bpy.data.cameras.new(name);cam=link(bpy.data.objects.new(name,d),studio)
     cam.location=loc;direction=Vector(target)-cam.location
     cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler(); d.lens=lens
-    d.dof.use_dof=True;d.dof.focus_distance=direction.length-.48;d.dof.aperture_fstop=4.5
+    d.dof.use_dof=name!='cabin';d.dof.focus_distance=direction.length-.48;d.dof.aperture_fstop=4.5
     if name==angle:scene.camera=cam
+# Broad ceiling bounce illuminates the footwells through the shaded cabin.
+fill=bpy.data.lights.new('Headliner bounce','AREA')
+fill.energy=4.2
+fill.shape='RECTANGLE'
+fill.size=.93
+fill.size_y=.52
+fill.color=(.87,.93,1)
+bounce=link(bpy.data.objects.new('Headliner bounce',fill),studio)
+bounce.location=(0,1.61,1.32)
+bounce.rotation_euler=Vector((0,-.85,-.67)).to_track_quat('-Z','Y').to_euler()
+bounce.visible_glossy=False
 scene.render.engine='CYCLES'
 scene.render.resolution_x=width; scene.render.resolution_y=int(width*.58);scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
@@ -194,5 +234,9 @@ try:
     for dev in prefs.devices:dev.use=dev.type=='OPTIX'
     if any(dev.use for dev in prefs.devices):scene.cycles.device='GPU'
 except TypeError:pass
-scene.render.filepath=str(out.with_suffix('.png'))
-bpy.ops.render.render(write_still=True)
+# Optionally render the full set in the same process after saving the default camera.
+views=['front','rear','side','cabin'] if '--all-views' in args else [angle]
+for view in views:
+    scene.camera=next(obj for obj in studio.objects if obj.type=='CAMERA' and obj.data.name==view)
+    scene.render.filepath=str(out.with_suffix('.png') if len(views)==1 else out.parent/(view+'.png'))
+    bpy.ops.render.render(write_still=True)

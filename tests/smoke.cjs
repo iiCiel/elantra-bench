@@ -174,6 +174,12 @@ async function sideBrightness(page, png) {
   const pose = () => page.evaluate(() => [...__bench.camera.position.toArray(), __bench.camera.fov]);
   const initial = await pose();
   await page.click('#studioBtn');
+  await page.click('[data-angle=cabin]');
+  ok('studio cabin camera and display textures',await page.evaluate(()=>{
+    const B=__bench, screens=B.parts.dash.mats.filter(m=>m.emissiveMap?.isCanvasTexture);
+    return B.camera.position.z < -15 && B.camera.position.z > -21 && B.camera.fov>=55 && screens.length>=4;
+  }));
+  await page.screenshot({path:path.join(shots,'desktop-cabin.png')});
   await page.click('[data-angle=rear]');
   ok('studio rear view', await page.evaluate(() => __bench.camera.position.z < -40 && __bench.camera.fov === 24));
   await page.click('#studioLights');
@@ -252,6 +258,9 @@ async function sideBrightness(page, png) {
     const bar = document.querySelector('.studioTools').getBoundingClientRect();
     return bar.left >= 0 && bar.right <= innerWidth && bar.bottom <= innerHeight;
   }));
+  await page.click('[data-angle=cabin]');
+  await page.screenshot({path:path.join(shots,'phone-cabin.png')});
+  ok('phone cabin view',await page.evaluate(()=>__bench.camera.fov>60 && __bench.camera.zoom===1));
   await page.click('#exitStudio');
   await page.close();
 

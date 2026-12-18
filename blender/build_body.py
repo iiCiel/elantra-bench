@@ -179,6 +179,9 @@ M = {
     'chrome': mat('chrome', (0.95, 0.95, 0.96), metal=1.0, rough=0.06),
     'lens': mat('lens_clear', (0.9, 0.92, 0.95), rough=0.01, trans=1.0, ior=1.49),
     'optic': mat('glass_projector',(.08,.12,.17),metal=.36,rough=.09,coat=1.0),
+    'markerCore': mat('marker_core',(.94,.20,.002),metal=.15,rough=.14,emit=((1,.18,.002),4)),
+    'parkCore': mat('parking_core',(.93,.43,.035),metal=.45,rough=.2,emit=((1,.29,.009),4)),
+    'opal': mat('swept_trim',(.80,.84,.88),metal=.46,rough=.21,coat=.4),
     'bulb': mat('low_beam',(.68,.57,.4),rough=.15),
     'flute': mat('reflector_flutes',(.62,.65,.66),metal=.94,rough=.19),
     'reverse': mat('reverse_lamp',(.57,.58,.6),metal=.72,rough=.21),
@@ -768,8 +771,8 @@ lipA = lambda x: (x, 0.215); lipB = lambda x: (x, 0.262)
 front.append(patch(lipA, lipB, -0.42, 0.42, proj_front, 0.0025, 'air_dam', 'plastic', N=30, Mc=3, even=False))
 
 # ---- headlamps (per side). t = |x| from the inner tip (by the grille corner) to the outer end on the fender
-HL_UP = [(.446,.63),(.49,.659),(.62,.71),(.74,.746),(.791,.749),(.83,.738),(.86,.711)]
-HL_LO = [(.446,.628),(.48,.592),(.54,.578),(.68,.587),(.76,.604),(.812,.634),(.86,.706)]
+HL_UP = [(.464,.634),(.49,.659),(.62,.71),(.74,.746),(.791,.755),(.83,.749),(.86,.729)]
+HL_LO = [(.464,.632),(.49,.609),(.54,.585),(.68,.593),(.76,.605),(.812,.64),(.86,.727)]
 lights = []
 for sd, lr in ((1, 'L'), (-1, 'R')):
     up=lambda t: (sd*t,lerp_tab(HL_UP,t))
@@ -779,20 +782,26 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     def blade(t0,t1,low,high,off,name,material,n=44):
         lights.append(patch(lambda t:section(t,low),lambda t:section(t,high),t0,t1,proj_front,
                             off,name+lr,material,N=n,Mc=6))
-    blade(.446,.86,0,1,.002,'lamp tub','housing')
-    blade(.447,.859,.018,.982,.023,'polycarbonate','lens')
-    lights.append(tube(outline(up,lo,.446,.86,proj_front,.012,n=84),.004,'gasket'+lr,'trim',closed=True))
+    blade(.464,.86,0,1,.002,'lamp tub','housing')
+    blade(.465,.859,.018,.982,.023,'polycarbonate','lens')
+    lights.append(tube(outline(up,lo,.464,.86,proj_front,.012,n=84),.004,'gasket'+lr,'trim',closed=True))
     blade(.464,.807,.065,.14,.012,'chrome return','chrome')
     blade(.466,.818,.844,.89,.008,'eyebrow','darkChrome')
-    blade(.8,.856,.07,.94,.01,'marker','amber',16)
+    blade(.80,.856,.07,.94,.01,'marker','amber',24)
+    # Raised amber reflector flutes and the two illuminated marker elements.
+    blade(.813,.835,.375,.66,.016,'Marker filament','markerCore',12)
+    blade(.482,.541,.15,.63,.011,'Parking lamp bowl','amber',18)
+    blade(.501,.527,.30,.50,.017,'Parking lamp filament','parkCore',14)
+    for tr in [.488,.495,.502,.511,.52,.531,.539]:
+        lights.append(tube(edge_line(lambda f:section(tr,f),.17,.65,proj_front,.013,9),.00125,'Condenser','flute'))
     for f in [.28,.47,.66,.83]:
         lights.append(tube(edge_line(lambda t:section(t,f),.801,.854,proj_front,.012,32),.00145,'lens ridges','amber'))
     for t in [.805,.811,.817,.823,.829,.835,.841,.847]:
         lights.append(tube(edge_line(lambda f:section(t,f),.18,.84,proj_front,.011,8),.0011,'marker rib','amber'))
     # Separate reflector facets, high-beam bucket and condenser rings. Each follows the slope
     # of the front fender so there is real parallax between the housing and the cover.
-    for i in range(15):
-        start=.49+.011*i
+    for i in range(13):
+        start=.536+.011*i
         lights.append(patch(lambda t:section(t,.21),lambda t:section(t,.73),start,start+.0108,proj_front,
             .004+.002*(i%2),'high beam flute','flute',N=4,Mc=5,even=False,off2=.010-.003*(i%3)))
     def ring_on_body(t,z,rx,rz,ri,ro,o1,o2,material):
@@ -803,8 +812,8 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     # The SEL has one round low beam outboard and a rectangular inboard reflector.
     blade(.531,.596,.345,.515,.011,'high beam shield','darkChrome',12)
     blade(.546,.576,.395,.48,.013,'bulb shield','chrome',10)
-    for t,z,rx,rz in [(.722,.668,.041,.060)]:
-        for ri,ro,oi,oo,m in [(.006,.26,.021,.020,'bulb'),(.26,.59,.020,.015,'optic'),(.59,.63,.015,.013,'chrome'),
+    for t,z,rx,rz in [(.715,.669,.044,.060)]:
+        for ri,ro,oi,oo,m in [(.006,.42,.021,.020,'bulb'),(.42,.59,.020,.015,'optic'),(.59,.63,.015,.013,'chrome'),
                 (.63,.7,.013,.012,'darkChrome'),(.7,.82,.009,.018,'chrome'),
                 (.82,.92,.018,.017,'flute'),(.92,1,.017,.007,'darkChrome')]:
             ring_on_body(t,z,rx,rz,ri,ro,oi,oo,m)
@@ -812,10 +821,12 @@ for sd, lr in ((1, 'L'), (-1, 'R')):
     blade(.493,.668,.72,.761,.012,'reflector cap','chrome',26)
     blade(.485,.670,.168,.213,.011,'reflector sill','flute',22)
     # Swept bright return around the projector.
-    lights.append(patch(lambda f:section(.732+.054*math.sqrt(f),.11+.78*f),
-        lambda f:section(.741+.057*math.sqrt(f),.11+.78*f),0,1,proj_front,.015,'lamp return','satin',N=26,Mc=4))
+    lights.append(patch(lambda f:section(.718+.062*math.sin(f*1.86),.10+.812*f),
+        lambda f:section(.739+.063*math.sin(f*1.82),.10+.837*f),0,1,proj_front,.019,'lamp return','opal',N=26,Mc=4))
+    lights.append(tube(edge_line(lambda t:section(t,.102),.51,.738,proj_front,.015,60),.003,'Inner light guide','opal'))
+    lights.append(tube(edge_line(lambda t:section(t,.970),.478,.851,proj_front,.017,76),.002,'Lens weatherseal','trim'))
     # Upper fender cut continues from the lamp to the bonnet.
-    parts['hood'].append(tube(edge_line(up,.446,.774,proj_front,.004,72),.002,'Upper headlamp shut line','trim'))
+    parts['hood'].append(tube(edge_line(up,.464,.774,proj_front,.004,72),.002,'Upper headlamp shut line','trim'))
     # SEL black corner duct. Slatted upright joins a low uninterrupted boot-shaped opening.
     v1=[(.251,.416),(.263,.423),(.279,.604),(.304,.667),(.33,.672),(.43,.613),(.465,.577),(.48,.571)]
     v2=[(.251,.42),(.262,.628),(.28,.722),(.304,.749),(.33,.745),(.43,.677),(.465,.646),(.48,.60)]
