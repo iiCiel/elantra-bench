@@ -178,6 +178,19 @@ a{color:var(--accent)}
   body.injob .pane{padding-bottom:calc(42svh + 24px)}
 }
 .search{width:100%;box-sizing:border-box;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit}
+.soundBox{background:#122637;color:#eef6fc;padding:12px;border-radius:10px;display:grid;gap:9px;min-width:0}
+.soundBox header,.soundLine{display:flex;align-items:center;gap:10px;font-size:12.5px;line-height:1.4}
+.soundBox header{justify-content:space-between;font:11px var(--mono);color:#a7d8d9;text-transform:uppercase;letter-spacing:.04em}
+.soundLine button{flex:0 0 82px;border:1px solid #52778a;color:#fff;background:#203e54;font:inherit;font-weight:600;border-radius:7px;cursor:pointer;min-height:38px}
+.soundLine button[aria-pressed=true]{background:#70dbc9;color:#102332}
+#soundScope{position:relative;overflow:hidden;background:#0d1e2a;border-radius:5px}
+#soundScope canvas{display:block;width:100%;height:46px}
+#soundScope:after{content:'';position:absolute;inset:0 0 0 var(--elapsed,0%);background:#0e203355;border-left:2px solid #ffc968}
+.soundBox small{font-size:11.5px;color:#c1d3df;line-height:1.4}
+.soundFilters{display:flex;gap:6px;flex-wrap:wrap}
+.soundFilters button{flex:1;min-height:36px}
+.soundRefs{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}
+.soundRefs a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .fchip{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
 .fchip[aria-pressed="true"]{background:var(--fg);color:var(--surface);border-color:transparent}
@@ -385,6 +398,8 @@ const INFO = {
   steering:{what:'Rack-and-pinion steering. The electric power-assist motor (MDPS) sits on the steering column under the dash, so there is no power steering fluid.',signs:'Knock or clunk felt in the wheel when turning (column bearing), heavy steering with a warning light, play in the wheel.',service:'Column and rack noises are often covered by Hyundai bulletins; ask a dealer to check your VIN. Tie rods are a separate part.',diff:'advanced'},
   axles:{what:'CV axles (half shafts) from the transmission to each front wheel. A rubber boot packs grease around each joint.',signs:'Clicking when turning sharply (outer CV joint), grease sprayed inside the wheel (torn boot).',service:'A torn boot means the axle is next. Replacing the axle is often cheaper than the joint.',diff:'moderate'},
   torsionBeam:{what:'Rear torsion-beam axle with coil springs and shocks. The beam twists to act like an anti-roll bar.',signs:'Bouncy rear, clunks from worn bushings or shock mounts.',service:'Shocks in pairs. Beam bushings are a press job.',diff:'moderate'},
+  centerMuffler:{what:'Center muffler beneath the cabin. The collars show where the shell meets the exhaust pipe.',signs:'Pulsing exhaust noise underneath. Suspected exhaust leaks need immediate attention.'},
+  mdps:{what:'Column-mounted electric power steering motor and reduction housing behind the lower dash. The worm shaft is inside the housing.',signs:'Rolling noise while steering. Stop safely if steering feels abnormal.'},
   exhaustPipe:{what:'Rear exhaust: flex section, center pipe, resonator, muffler and tailpipe, hung on rubber hangers.',signs:'Louder exhaust, rattling underneath, broken hanger letting it sag.',service:'Rusty clamps and hangers are cheap fixes. Avoid touching it hot.',diff:'moderate'},
   fuelTank:{what:'Fuel tank ahead of the rear axle, under the rear seat. The fuel pump and level sender sit inside the tank.',signs:'Long crank after sitting (pump check valve), fuel gauge wrong, fuel smell.',service:'Fuel pump access is usually through a cover under the rear seat cushion.',diff:'advanced'},
   fuelLines:{what:'Fuel and vapor lines along the floor from the tank to the engine bay.',signs:'Fuel smell, wet spots under the car, check-engine EVAP codes.',service:'Lines rust in salty climates; inspect when the car is lifted.',diff:'moderate'},
@@ -407,6 +422,28 @@ const DIAG_CATS = {
 const WHEN = { cold: 'Cold start', idle: 'Idling', accel: 'Speeding up', speed: 'At speed', brake: 'Braking', turn: 'Turning', bump: 'Over bumps', ac: 'A/C on', park: 'Parked / off' };
 // safe: ok = fine to keep driving and watch it, soon = get it looked at this week, stop = stop driving / don't drive until checked
 const DIAG = [
+  // These are symptom patterns. Bulletin applicability depends on the vehicle.
+  {id:'singleStart',snd:'solenoid',cat:'run',when:['cold','park'],safe:'soon',t:'One solid click and no crank',sound:'The dash stays bright. One firm click, then silence.',
+   tip:'Have the battery, cables and starter circuit tested before replacing the starter.',
+   causes:[['','Starter or solenoid',['starter']],['','Battery or cable connection',['battery']]],ref:'aaa'},
+  {id:'brakeGrind',snd:'brakeGrind',cat:'brakes',when:['brake','speed'],safe:'stop',t:'Metal grinding when braking',sound:'A coarse scrape or crunch with pedal pressure, sometimes felt through the pedal.',
+   tip:'Pull over safely and arrange a tow for a brake inspection. Do not make extra stops to reproduce the sound.',
+   causes:[['','Worn pad backing against the rotor',['brakesF','brakesR']],['','Damaged rotor or trapped debris',['brakesF','brakesR']]],ref:'brake'},
+  {id:'centerLeak',snd:'puff',cat:'under',when:['idle','cold','accel'],safe:'stop',t:'Rhythmic exhaust puff under the front seats',sound:'A pulsing rasp near the middle of the car that follows engine speed.',
+   tip:'Shut off the engine when safely parked. Move to fresh air and arrange a tow. Carbon monoxide can enter the cabin without a smell.',
+   causes:[['','Possible leak at a center muffler weld',['centerMuffler']],['','Other pipe or flex joint leak',['exhaustPipe']]],
+   note:'Hyundai lists a weld issue on some 2018–19 Elantra AD 2.0L cars. A shop can check the weld and confirm applicability.',ref:'pipe'},
+  {id:'columnRoll',snd:'column',cat:'steer',when:['turn','park'],safe:'soon',t:'Rolling or rubbing behind the steering wheel',sound:'A dry, rolling sound while the wheel moves, even at a standstill. It stops when the wheel stops moving.',
+   tip:'If steering binds, becomes heavy or feels unpredictable, stop safely and arrange a tow. Have the column inspected.',
+   causes:[['','Electric steering assist worm shaft bearing',['mdps']],['','Column or steering linkage',['steering']]],
+   note:'For the 2018 sedan, Hyundai lists KMH and certain 5NP cars. The bulletin for 5NP cars changes with production date. Confirm by VIN.',ref:'mdps'},
+  {id:'tempClick',snd:'servo',cat:'hvac',when:['ac','park'],safe:'soon',t:'Clicks behind the dash when changing temperature',sound:'A short burst of plastic taps when the temperature setting changes. The rhythm stays the same at different fan speeds.',
+   tip:'Note whether the outlet temperature changes. Keep the car parked if you cannot clear the windshield.',
+   causes:[['','Air mix door actuator or linkage inside the dash',['dash']]],ref:'door'},
+  {id:'heaterOutput',cat:'hvac',when:['idle','cold','speed'],safe:'soon',t:'Airflow is strong but the cabin stays cold',sound:'The fan moves air normally, but the vents give little heat even after warm-up.',
+   tip:'If the windshield will not clear, stay parked. Have the cooling system checked and ask about the heater update.',
+   causes:[['','Cooling system or thermostat',['thermostat','reservoir']],['','Heater controls or calibration',['dash']]],
+   note:'Hyundai describes heater performance updates for certain 2017–18 Elantra AD and ADa 2.0L Nu Atkinson cars. Ask a dealer to check your VIN.',ref:'heat'},
   /* ── Noises from the engine bay ── */
   {id:'knock',snd:'knock',cat:'noise',when:['idle','accel'],safe:'stop',t:'Deep knock that gets faster with RPM',sound:'A heavy, hollow "knock-knock" from low in the engine, speeding up and getting louder as you rev. Often worse under load.',
    tip:'Check the oil level right now. If it\'s low or the oil light came on, stop driving it.',
@@ -444,11 +481,10 @@ const DIAG = [
    causes:[['hi','Worn engine/transmission mounts',['mounts']],['hi','Worn rear roll-stopper mount',['rollRod']],['','Worn CV joint',['axles']],['','Low transmission fluid (harsh engagement)',['trans']]]},
 
   /* ── Noises from the wheels, brakes and underbody ── */
-  {id:'brakenoise',snd:'squeal',cat:'brakes',when:['brake'],safe:'soon',t:'Squeal or grinding when braking',sound:'High squeal that stops when you brake harder (wear indicator), or a harsh metal grind (pads gone).',
-   tip:'Look through the wheel spokes at the pad: under ~3 mm of material, replace. Grinding means stop soon: you\'re cutting the rotor.',
-   causes:[['hi','Pads worn to the wear indicator',['brakesF','brakesR']],['hi','Pads worn to metal: rotors damaged',['brakesF','brakesR']],['','Glazed pads or dust: squeal that comes and goes',['brakesF','brakesR']],['','Stone stuck in the dust shield (constant scrape)',['brakesF','brakesR']]],
-   note:'Hyundai TSB 21-BR-002H gives brake service best practice; 20-BR-002H covers fluid seen around the caliper.'},
-  {id:'brakeclick',snd:'click1',cat:'brakes',when:['brake'],safe:'ok',t:'Click or clunk when you first press the brake',sound:'One click from a front wheel when you brake after changing direction (forward then reverse).',
+  {id:'brakenoise',snd:'brakeTone',cat:'brakes',when:['brake'],safe:'soon',t:'High squeal when braking',sound:'A sharp, thin squeak as the pads touch the rotor.',
+   tip:'Arrange a brake inspection promptly. If there is grinding, pulling or reduced braking, stop safely and have the car towed.',
+   causes:[['','Pad wear indicator',['brakesF','brakesR']],['','Pad surface or hardware noise',['brakesF','brakesR']]],ref:'brake'},
+  {id:'brakeclick',snd:'click1',cat:'brakes',when:['brake'],safe:'soon',t:'Click or clunk when you first press the brake',sound:'One click from a front wheel when you brake after changing direction (forward then reverse).',
    tip:'Usually pads shifting in the caliper bracket. Check the anti-rattle clips next time the wheels are off.',
    causes:[['hi','Worn or missing pad clips',['brakesF']],['','Loose caliper bracket bolts',['brakesF']],['','Worn control-arm bushing',['controlArms']]]},
   {id:'shake',cat:'brakes',when:['brake','speed'],safe:'soon',t:'Steering wheel shakes when braking',sound:'Pulsing in the pedal and a shake in the wheel, worst braking from highway speed.',
@@ -503,7 +539,7 @@ const DIAG = [
    tip:'Check the inner CV boots for tears.',
    causes:[['hi','Worn inner CV joint',['axles']],['','Worn engine/trans mounts',['mounts','rollRod']],['','Engine misfire under load',['coils','sparkplugs']],['','Torque converter shudder',['trans']]]},
   {id:'vibeIdle',cat:'vibe',when:['idle'],safe:'soon',t:'Car shakes at idle, smooth when driving',sound:'You feel it in the seat and steering wheel at a red light in Drive. It smooths out in Neutral.',
-   tip:'Note whether a check engine light is on. A flashing light means misfire: drive gently.',
+   tip:'Note whether a check engine light is on. If the light flashes, stop safely, turn off the engine and arrange a tow.',
    causes:[['hi','Worn engine/transmission mounts',['mounts','rollRod']],['hi','Misfire',['coils','sparkplugs']],['','Dirty throttle body',['throttle']],['','Vacuum leak',['intakeManifold','pcv']]],
    note:'Hyundai bulletin 5NP-H7S5M-07 covers rough idle in Drive after stopping with Neutral Control enabled on this model.'},
 
@@ -531,8 +567,8 @@ const DIAG = [
    causes:[['hi','Tires flat-spotting from sitting',['wheelsF','wheelsR']],['','Separated tire belt',['wheelsF','wheelsR']]]},
 
   /* ── Under the car ── */
-  {id:'exloud',snd:'exhaust',cat:'under',when:['accel','cold'],safe:'soon',t:'Exhaust suddenly louder or rattling',sound:'Deeper, louder exhaust, a puffing sound, or a tinny buzz from under the car.',
-   tip:'With the car cold and parked, look under for a rusted-through pipe, a loose heat shield, or a broken rubber hanger.',
+  {id:'exloud',snd:'exhaust',cat:'under',when:['accel','cold'],safe:'stop',t:'Exhaust suddenly louder or rattling',sound:'Deeper, louder exhaust, a puffing sound, or a tinny buzz from under the car.',
+   tip:'If a leak is possible, stop safely, switch off, move to fresh air and arrange a tow. Never run the car indoors to listen.',
    causes:[['hi','Rusted pipe, muffler or flex joint',['exhaustPipe']],['hi','Loose heat shield (tinny buzz at certain RPM)',['heatshield','exhaustPipe']],['','Broken rubber exhaust hanger (clunk over bumps)',['exhaustPipe']],['','Leaking manifold gasket (ticks when cold)',['exManifold']]],
    note:'Hyundai TSB 20-EM-001H(1) covers a possible exhaust weld leak on this model. Exhaust leaks under the cabin can let carbon monoxide in, so fix them promptly.'},
   {id:'shieldBuzz',snd:'buzz',cat:'under',when:['idle','accel'],safe:'ok',t:'Tinny buzz or rattle at one RPM',sound:'Metallic buzz like a loose can, at a certain RPM or at idle in gear.',
@@ -552,14 +588,14 @@ const DIAG = [
    causes:[['hi','Loose fuel tank strap',['fuelTank']],['','Exhaust hitting the tank heat shield',['exhaustPipe']],['','Rear shock mount or torsion beam bushing',['torsionBeam']]]},
 
   /* ── Engine running & starting ── */
-  {id:'misfire',cat:'run',when:['idle','accel'],safe:'soon',t:'Misfire P0300–P0304 / rough idle',sound:'Engine stumbles, shakes at idle, feels weak; check engine light may flash.',
-   tip:'A flashing check engine light means misfire bad enough to damage the catalytic converter. Drive gently to get it scanned.',
+  {id:'misfire',snd:'miss',ref:'flash',cat:'run',when:['idle','accel'],safe:'stop',t:'Misfire P0300–P0304 / rough idle',sound:'Engine stumbles, shakes at idle, feels weak; check engine light may flash.',
+   tip:'With shaking or a flashing check engine light, pull over safely, shut the engine off and arrange a tow. Save codes and freeze-frame data for the shop.',
    causes:[['hi','Ignition coil (swap it to another cylinder and see if the code follows)',['coils']],['hi','Worn spark plugs (due around 100k mi)',['sparkplugs']],['','Injector',['injectors']],['','Vacuum leak',['intakeManifold','pcv']]],
-   note:'Hyundai TSB 20-FL-001H covers misfire codes on the 2017 2.0L.'},
-  {id:'nocrank',cat:'run',when:['park'],safe:'ok',t:'Clicks but won\'t crank',sound:'One click or rapid clicking when you push start, dash lights dim.',
-   tip:'Check the battery terminals for white or green crust and tightness. Try a jump.',
-   causes:[['hi','Weak or dead battery',['battery']],['hi','Corroded or loose battery terminals',['battery']],['','Starter motor or solenoid',['starter']],['','Main fuse or relay',['fusebox']]]},
-  {id:'nostart',cat:'run',when:['park'],safe:'ok',t:'Cranks but won\'t start',sound:'Engine turns over normally but never catches.',
+   note:'Compare the uneven rhythm with the even idle in B. The sound cannot identify a specific cylinder.'},
+  {id:'nocrank',snd:'chatter',cat:'run',when:['park','cold'],safe:'soon',t:'Rapid clicks but no crank',sound:'A burst of clicks when you try to start. Dash lights may dim or flicker and the engine will not turn over.',
+   tip:'Have the battery and terminal connections tested. A single solid click with bright lights suggests a different starting pattern.',
+   causes:[['hi','Low battery charge or poor terminal connection',['battery']],['','Starter circuit',['starter','fusebox']]],ref:'aaa'},
+  {id:'nostart',snd:'crank',cat:'run',when:['park'],safe:'ok',t:'Cranks but won\'t start',sound:'Engine turns over normally but never catches.',
    tip:'Listen for a 2-second hum from the back seat when you first turn the key: that\'s the fuel pump priming.',
    causes:[['hi','Fuel pump or its relay',['fuelTank','fusebox']],['','Crank position sensor (tach doesn\'t move while cranking)',['ckp']],['','Ignition coils / plugs (fouled)',['coils','sparkplugs']],['','Immobilizer not seeing the key',['dash']]]},
   {id:'stall',cat:'run',when:['idle'],safe:'soon',t:'Stalls at idle or when stopping',sound:'Engine dies coming to a stop or at a light.',
@@ -577,7 +613,7 @@ const DIAG = [
   {id:'cold',cat:'hvac',when:['speed'],safe:'ok',t:'Weak heat / temp gauge stays low',sound:'Heater barely warm, gauge stays low on the highway.',
    tip:'Usually a thermostat stuck open. Check the coolant level too.',
    causes:[['hi','Thermostat stuck open (code P0128)',['thermostat']],['','Low coolant',['reservoir']],['','Coolant temp sensor',['ect']]],
-   note:'Hyundai bulletins 5NP-V2N3H-09 and 5NP-D3F4K-09 cover thermostat replacement for P0128 on this model.'},
+   note:'P0128 reports lower coolant temperature than expected. Confirm the cause before replacing parts.'},
 
   /* ── Warning lights & codes ── */
   {id:'cel',cat:'lights',when:['park'],safe:'ok',t:'Check engine light on (steady)',sound:'Amber engine symbol, car drives normally.',
@@ -640,9 +676,9 @@ const DIAG = [
   {id:'smellEgg',cat:'smell',when:['accel'],safe:'soon',t:'Rotten egg smell',sound:'Sulfur smell from the exhaust.',
    tip:'Often the catalytic converter overloaded by a rich mixture or misfire.',
    causes:[['hi','Catalytic converter',['cat']],['','Engine running rich: O2 sensor',['o2up']],['','Misfire',['coils','sparkplugs']]]},
-  {id:'smellExhaust',cat:'smell',when:['idle','speed'],safe:'stop',t:'Exhaust smell in the cabin',sound:'You smell exhaust inside the car.',
-   tip:'Open the windows and get it checked. Exhaust inside means carbon monoxide risk.',
-   causes:[['hi','Exhaust leak under the car',['exhaustPipe','exManifold']],['','Trunk seal letting fumes in',['trunk']]]},
+  {id:'smellExhaust',ref:'co',cat:'smell',when:['idle','speed'],safe:'stop',t:'Exhaust smell in the cabin',sound:'You smell exhaust inside the car.',
+   tip:'Pull over safely, shut off the engine, and get everyone into fresh air. Arrange a tow. Call emergency services if anyone feels unwell or you suspect carbon monoxide poisoning.',
+   causes:[['hi','Exhaust leak under the car',['centerMuffler','exhaustPipe','exManifold']],['','Trunk seal letting fumes in',['trunk']]]},
   {id:'smellMusty',cat:'smell',when:['ac'],safe:'ok',t:'Musty smell from the vents',sound:'Wet-sock smell when the A/C or fan comes on.',
    tip:'Replace the cabin filter behind the glovebox (5 minutes, no tools).',
    causes:[['hi','Dirty cabin air filter',['cabinFilter']],['','Mold on the evaporator / clogged drain',['ac']]]},
@@ -680,7 +716,7 @@ const DIAG = [
   {id:'lightsFlicker',cat:'elec',when:['idle'],safe:'soon',t:'Lights flicker or dim at idle',sound:'Headlights pulse, dash dims when the fan or A/C comes on.',
    tip:'Test charging voltage: about 13.8–14.7 V running is normal.',
    causes:[['hi','Alternator',['alternator']],['','Loose or corroded battery terminal',['battery']],['','Belt slipping',['belt']]]},
-  {id:'blowerNoise',snd:'tick',cat:'hvac',when:['ac'],safe:'ok',t:'Rattle, ticking or whir from the dash when the fan runs',sound:'Ticking or a fluttering rattle behind the glovebox that changes with fan speed.',
+  {id:'blowerNoise',snd:'flutter',cat:'hvac',when:['ac'],safe:'ok',t:'Rattle, ticking or whir from the dash when the fan runs',sound:'Ticking or a fluttering rattle behind the glovebox that changes with fan speed.',
    tip:'Pull the cabin filter (behind the glovebox) and look for leaves or debris.',
    causes:[['hi','Leaves or debris in the blower fan',['blower','cabinFilter']],['','Blower motor bearing wearing out',['blower']]]},
 
@@ -1240,7 +1276,7 @@ const M = {
   plate: std({ color: 0xffffff, map: T.plate, roughness: 0.5, metalness: 0.2 }),
   plateBlank: std({ color: 0xd2d4d8, roughness: 0.4, metalness: 0.2 }), // Blender body's plate blank (no texture UVs), was falling back to paint
   tire: std({ color: 0x202124, roughness: 0.84, normalMap: T.tread, normalScale: v2(.84) }),
-  rim: phys({ color: 0x949696, metalness: 0.70, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
+  rim: phys({ color: 0x828995, metalness: 0.76, roughness: 0.29, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
   rimDark: std({ color: 0x2b2e33, metalness: 0.7, roughness: 0.4 }),
   rotor: std({ color: 0x8e9499, metalness: 1, roughness: 0.42, roughnessMap: T.brushR }),
   rotorHat: std({ color: 0x5d544e, metalness: 0.7, roughness: 0.65, normalMap: T.castN }),
@@ -2500,6 +2536,21 @@ part('steering', 'Steering rack & column', 'chassis', { car: true, ex: [0, -1.0,
 });
   mesh(g, tube([[-2.6, ry, rz], [-3.0, GROUND + 4.0, AXZ - 3.2], [-3.4, GROUND + 6.9, AXZ - 7.0], [-3.7, GROUND + 8.7, AXZ - 10.4]], 0.09, false, 30, 10), M.steel);
 });
+// Schematic column assist module, coaxial with the rising steering shaft.
+part('mdps','Electric steering assist (MDPS)','chassis',{car:true,ex:[-1,-.8,0],m:'castAlu'},(g,m)=>{
+  const hub=new THREE.Group(); g.add(hub);
+  hub.position.set(-3.51,3.96,-8.92); hub.rotation.x=.49;
+  mesh(hub,cylZ(.515,.56,36),m);
+  for(const z of [-.28,.28]){
+    mesh(hub,cylZ(.54,.06,36),m,0,0,z);
+    mesh(hub,cylZ(.215,.29,24),M.steel,0,0,z);
+    for(let i=0;i<6;i++)mesh(hub,cylZ(.054,.11,6),M.steel,.435*Math.cos(i*Math.PI/3),.435*Math.sin(i*Math.PI/3),z);
+  }
+  mesh(hub,cylX(.18,1.15,24),m,.18,-.445,0);
+  mesh(hub,cylX(.345,1.05,32),M.steel,1.205,-.445,0);
+  for(const x of [.7,1.7])mesh(hub,cylX(.365,.1,32),m,x,-.445,0);
+  mesh(hub,rbox(.91,1.59,-.27,.075,-.27,.27,.06),M.blackPlastic);
+});
 part('tieRods', 'Tie rods (inner & outer)', 'chassis', { car: true, ex: [0, -0.8, -1.6], m: 'steel' }, (g, m) => {
   const rz = AXZ - 1.15, ry = GROUND + 2.15;
   [-1, 1].forEach((s) => {
@@ -2541,11 +2592,21 @@ part('torsionBeam', 'Rear torsion beam', 'chassis', { car: true, ex: [0, -1.0, 0
 });
 
 /* Exhaust, fuel */
+part('centerMuffler','Center muffler & welds','exhaust',{car:true,ex:[0,-1.5,0],m:'exhaustRust'},(g,m)=>{
+  mesh(g,cylZ(.42,4.46,48),m,.3,-1.82,-15.9).scale.y=.70;
+  for(const side of [-1,1]){
+    const z=-15.9+side*2.23;
+    mesh(g,cylZ(.42,.12,48),M.steel,.3,-1.82,z).scale.y=.70;
+    mesh(g,new THREE.TorusGeometry(.415,.027,8,48),m,.3,-1.82,z).scale.y=.70;
+    mesh(g,cylZ(.152,.24,32),m,.3,-1.82,z+side*.12);
+    mesh(g,new THREE.TorusGeometry(.154,.025,8,40),M.steel,.3,-1.82,z+side*.082);
+  }
+});
 part('exhaustPipe', 'Exhaust pipe & muffler', 'exhaust', { car: true, ex: [0, -1.5, 0], m: 'exhaustRust' }, (g, m) => {
   const X0 = ENGX;
   mesh(g, tube([[X0, -1.0, -3.4], [X0 - 0.1, -1.4, -4.3]], 0.15, false, 8, 14), M.ribbed);
   mesh(g, tube([[X0 - 0.1, -1.4, -4.3], [X0 - 0.2, -1.75, -5.4], [0.4, -1.82, -9], [0.3, -1.82, -13.6]], 0.13, false, 40, 14), m);
-  const res = mesh(g, cylZ(0.42, 4.6, 32), m, 0.3, -1.82, -15.9); res.scale.set(1, 0.7, 1);
+
   mesh(g, tube([[0.3, -1.82, -18.2], [0.3, -1.75, -23], [0.5, -1.45, -27.5], [1.2, -1.1, -30.3]], 0.12, false, 40, 14), m);
   const muf = mesh(g, cylX(0.8, 5.2, 40), m, -0.2, -1.0, -31.4); muf.scale.set(1, 0.68, 1);
   mesh(g, tube([[-2.8, -1.0, -31.4], [-3.6, -1.15, -33.2], [-3.7, -1.2, -36.2]], 0.12, false, 20, 14), m);
@@ -3079,7 +3140,7 @@ function frame(now) {
   controls.update();
   if (S.view === 'car') blob.material.opacity = (S.bodyMode === 'solid' ? .94 : .33) * (1 - S.explode);
   if (backdrop) {
-    road.visible = backdrop.visible = outdoors && S.view==='car' && camera.position.y>GROUND;
+    road.visible = backdrop.visible = outdoors && S.view==='car' && S.bodyMode==='solid' && camera.position.y>GROUND;
     backdrop.position.copy(camera.position);
     // Portrait framing pulls the camera back. Extend the asphalt to the
     // viewer while keeping the 3 m pattern anchored at the front axle.
@@ -3206,7 +3267,7 @@ Object.entries(TABS).forEach(([k, id]) => { $(id).onclick = () => setTab(k); });
 function markTab(k) { Object.entries(TABS).forEach(([kk, id]) => $(id).setAttribute('aria-selected', kk === k)); }
 function setTab(k) { S.tab = k; markTab(k); if (k !== 'diag') clearDiag(false); if (k !== 'jobs') exitJob(false); render(); }
 
-const SEE_UNDER = new Set(['oilpan', 'drainplug', 'oilfilter', 'ladder', 'trans', 'starter', 'cat', 'ckp', 'flexplate', 'exhaustPipe', 'fuelTank', 'fuelLines', 'subframe', 'controlArms', 'steering', 'axles', 'torsionBeam', 'struts', 'seats', 'dash', 'steeringWheel', 'cabinFilter', 'swayBar', 'tieRods', 'bearings', 'rollRod', 'blower', 'brakesF', 'brakesR', 'o2down', 'knock', 'ops', 'oilpump', 'crank', 'rods', 'pistons']);
+const SEE_UNDER = new Set(['mdps','centerMuffler','oilpan', 'drainplug', 'oilfilter', 'ladder', 'trans', 'starter', 'cat', 'ckp', 'flexplate', 'exhaustPipe', 'fuelTank', 'fuelLines', 'subframe', 'controlArms', 'steering', 'axles', 'torsionBeam', 'struts', 'seats', 'dash', 'steeringWheel', 'cabinFilter', 'swayBar', 'tieRods', 'bearings', 'rollRod', 'blower', 'brakesF', 'brakesR', 'o2down', 'knock', 'ops', 'oilpump', 'crank', 'rods', 'pistons']);
 function ensureVisibleFor(ids) {
   if (ids.some((id) => parts[id].isCar) && S.view !== 'car') setView('car', false);
   if (S.view === 'car' && ids.some((id) => !parts[id].isCar) && S.bodyMode === 'solid' && !S.hood) { if (custom) setBody('ghost'); else setOpen('hood', true); }
@@ -3239,7 +3300,7 @@ pane.addEventListener('click', (e) => {
   const c = e.target.closest('[data-copy]'); if (c) { const v = c.dataset.copy; try { navigator.clipboard.writeText(v).then(() => { c.textContent = 'Copied'; setTimeout(() => (c.textContent = v), 1200); }, () => selectText(c)); } catch { selectText(c); } return; }
   const pl = e.target.closest('[data-part]'); if (pl) { select(pl.dataset.part, true); return; }
   const dj = e.target.closest('[data-job]'); if (dj) { startJob(dj.dataset.job); return; }
-  const gd = e.target.closest('[data-godiag]'); if (gd) { setTab('diag'); const b_ = pane.querySelector(`[data-diag="${gd.dataset.godiag}"]`); if (b_) b_.click(); return; }
+  const gd = e.target.closest('[data-godiag]'); if (gd) { Object.assign(DF,{q:'',cat:'',when:'',mode:''}); setTab('diag'); const b_ = pane.querySelector(`[data-diag="${gd.dataset.godiag}"]`); if (b_) b_.click(); return; }
 });
 function selectText(el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 
@@ -3281,27 +3342,87 @@ function renderPart() {
 
 /* Rough synthesized examples of common car noises (WebAudio), so "knock" vs "tick" vs "hum" is easier to tell apart */
 let AC_ = null, sndStop = null;
-function playSound(kind) {
-  try { AC_ = AC_ || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  if (sndStop) sndStop(); const LOUD = { tick: 5, rattle: 12, squeal: 3, whine: 4, growl: 30, hiss: 2.5, grind: 9, click1: 2, cvclick: 2.5, creak: 15, buzz: 7, exhaust: 12, scrape: 6, hum: 1.4 };
-  const ac = AC_, t0 = ac.currentTime + 0.05, dur = 3.2, out = ac.createGain(), comp = ac.createDynamicsCompressor(); out.gain.value = 0.5 * (LOUD[kind] || 1); out.connect(comp); comp.connect(ac.destination);
-  const nodes = [];
-  const noiseBuf = (() => { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
-  const noise = (t, len, f0, q, gain, type = 'bandpass') => { const n = ac.createBufferSource(); n.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + Math.min(0.004, len / 4)); g.gain.exponentialRampToValueAtTime(0.0008, t + len); n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + len + 0.05); nodes.push(n); return { f, g }; };
-  const tone = (t, len, f0, type, gain, f1) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.linearRampToValueAtTime(f1, t + len); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.setValueAtTime(gain, t + len - 0.05); g.gain.linearRampToValueAtTime(0, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05); nodes.push(o); return { o, g }; };
-  const thud = (t, f, gain, len = 0.12) => { const o = ac.createOscillator(); o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04); const g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); nodes.push(o); noise(t, len * 0.6, f * 3, 1.2, gain * 0.35); };
+const soundCache=new Map();
+const SOUND_SECONDS=3.2;
+async function renderSound(kind){
+  const dur=SOUND_SECONDS, rate=32000, t0=.025;
+  const ac=new OfflineAudioContext(1,rate*dur,rate),out=ac.createGain();
+  out.connect(ac.destination);
+  let seed=37;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const noiseBuf = (() => { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; return b; })();
+  const noise = (t, len, f0, q, gain, type = 'bandpass') => { const n = ac.createBufferSource(); n.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + Math.min(0.004, len / 4)); g.gain.exponentialRampToValueAtTime(0.0008, t + len); n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + len + 0.05); return { f, g }; };
+  const tone = (t, len, f0, type, gain, f1) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.linearRampToValueAtTime(f1, t + len); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.setValueAtTime(gain, t + len - 0.05); g.gain.linearRampToValueAtTime(0, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05); return { o, g }; };
+  const thud = (t, f, gain, len = 0.12) => { const o = ac.createOscillator(); o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04); const g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); noise(t, len * 0.6, f * 3, 1.2, gain * 0.35); };
   const K = {
+    // Four-cylinder four-stroke at 780 rpm. Drop one event per cycle for the comparison.
+    idle:()=>engine(false),
+    miss:()=>engine(true),
+    crank:()=>{
+      tone(t0,2.84,275,'triangle',.045,320);
+      for(let i=0;i<18;i++){
+        const t=t0+.14+i*.151;
+        thud(t,83,.29,.137); tone(t,.148,207,'triangle',.083,312);
+        noise(t,.15,610,1.1,.32);
+      }
+    },
+    chatter:()=>{
+      for(const start of [.12,1.74]) for(let i=0;i<10;i++){
+        const t=t0+start+i*.088+.00044*i*i;
+        thud(t,228,.16,.034); noise(t,.035,2900,2,.47);
+        noise(t+.025,.022,1580,3,.29);
+      }
+    },
+    solenoid:()=>{thud(t0+.24,142,.46,.11); noise(t0+.235,.065,2380,2,.65);thud(t0+.287,320,.19,.04);},
+    brakeTone:()=>{
+      for(const t of [.1,1.68]){
+        tone(t0+t,1.12,3310,'sine',.087,3180);tone(t0+t,.82,3340,'sine',.028,3187);
+        noise(t0+t,1.16,730,1.2,.13);
+      }
+    },
+    brakeGrind:()=>{
+      for(let t=0;t<2.94;t+=.032){
+        const a=.5+.35*Math.cos(35*t-3*t*t);
+        noise(t0+t,.106,560+random()*300,1.4,a);
+        noise(t0+t,.055,2450,2,a*.42);thud(t0+t,114,.12*a,.045);
+      }
+    },
+    puff:()=>{
+      for(let t=0;t<3;t+=1/(23+t*5)){
+        noise(t0+t,.033,640,1.4,.51);noise(t0+t,.025,2810,2,.1);thud(t0+t,117,.19,.042);
+      }
+    },
+    column:()=>{
+      for(const start of [.12,1.61])for(let t=0;t<1.16;t+=.023){
+        const speed=Math.sin(t*2.7);
+        noise(t0+start+t,.09,340+speed*330,3,.21*speed+.009);
+        noise(t0+start+t,.048,1600,4,.08*speed+.009);
+      }
+    },
+    servo:()=>{
+      for(const start of [.2,1.83]) for(let i=0;i<6;i++){
+        const t=t0+start+i*.168;thud(t,430,.125,.04);
+        noise(t,.04,2320,4,.53);noise(t+.033,.026,1460,5,.24);
+      }
+    },
+    flutter:()=>{
+      tone(t0,3,132,'sine',.04,260);
+      for(let t=0;t<3;t+=1/(10+t*6)){
+        noise(t0+t,.092,500+t*170,1,.32);
+        noise(t0+t,.024,2420,2,.25);
+      }
+    },
     knock: () => { for (let t = 0, p = 0.36; t < dur; t += p, p = Math.max(0.12, p * 0.93)) thud(t0 + t, 70, 0.9, 0.09); },
     tick: () => { for (let t = 0; t < dur; t += 0.075) noise(t0 + t, 0.012, 4200, 6, 0.5); },
-    rattle: () => { for (let t = 0; t < 1.8; t += 0.012 + Math.random() * 0.02) noise(t0 + t, 0.01, 2500 + Math.random() * 1500, 4, 0.25 * (1 - t / 1.9)); },
-    squeal: () => { const { o } = tone(t0, 2.2, 2600, 'sine', 0.22, 2750); const l = ac.createOscillator(); l.frequency.value = 7; const lg = ac.createGain(); lg.gain.value = 40; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + 2.3); nodes.push(l); },
+    rattle: () => { for (let t = 0; t < 1.8; t += 0.012 + random() * 0.02) noise(t0 + t, 0.01, 2500 + random() * 1500, 4, 0.25 * (1 - t / 1.9)); },
+    squeal: () => { const { o } = tone(t0, 2.2, 2600, 'sine', 0.22, 2750); const l = ac.createOscillator(); l.frequency.value = 7; const lg = ac.createGain(); lg.gain.value = 40; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + 2.3); },
     whine: () => { tone(t0, dur, 900, 'sine', 0.12, 1700); tone(t0, dur, 1800, 'sine', 0.04, 3400); },
     growl: () => { for (let t = 0; t < dur; t += 0.05) noise(t0 + t, 0.06, 180 + 40 * Math.sin(t * 9), 3, 0.35); },
     hiss: () => { noise(t0, dur, 6000, 0.6, 0.18, 'highpass'); },
-    grind: () => { for (let t = 0; t < 1.6; t += 0.02) noise(t0 + t, 0.03, 900 + Math.random() * 700, 2, 0.4); },
+    grind: () => { for (let t = 0; t < 1.6; t += 0.02) noise(t0 + t, 0.03, 900 + random() * 700, 2, 0.4); },
     clunk: () => { [0.2, 1.4, 2.4].forEach((t) => thud(t0 + t, 55, 1.0, 0.18)); },
     click1: () => { [0.3, 1.6].forEach((t) => { noise(t0 + t, 0.02, 3000, 3, 0.7); thud(t0 + t, 120, 0.3, 0.05); }); },
-    hum: () => { const { g } = tone(t0, dur, 95, 'triangle', 0.35); const l = ac.createOscillator(); l.frequency.value = 2.2; const lg = ac.createGain(); lg.gain.value = 0.2; l.connect(lg); lg.connect(g.gain); l.start(t0); l.stop(t0 + dur); nodes.push(l); noise(t0, dur, 160, 2, 0.15); },
+    hum: () => { const { g } = tone(t0, dur, 95, 'triangle', 0.35); const l = ac.createOscillator(); l.frequency.value = 2.2; const lg = ac.createGain(); lg.gain.value = 0.2; l.connect(lg); lg.connect(g.gain); l.start(t0); l.stop(t0 + dur); noise(t0, dur, 160, 2, 0.15); },
     cvclick: () => { for (let t = 0; t < dur; t += 0.14) { noise(t0 + t, 0.015, 3400, 5, 0.6); thud(t0 + t, 150, 0.25, 0.04); } },
     creak: () => { [0.2, 1.5].forEach((t) => { const { o } = tone(t0 + t, 0.7, 380, 'sawtooth', 0.05, 520); }); },
     buzz: () => { const { o } = tone(t0, dur, 118, 'sawtooth', 0.09); for (let t = 0; t < dur; t += 1 / 30) noise(t0 + t, 0.02, 2200, 3, 0.12); },
@@ -3309,43 +3430,151 @@ function playSound(kind) {
     scrape: () => { noise(t0, 2.5, 1800, 0.8, 0.2); for (let t = 0; t < 2.5; t += 0.09) noise(t0 + t, 0.05, 900, 2, 0.15); },
     thump: () => { for (let t = 0; t < dur; t += 0.42) thud(t0 + t, 45, 0.8, 0.14); },
   };
-  (K[kind] || K.tick)();
-  const stop = () => { nodes.forEach((n) => { try { n.stop(); } catch {} }); comp.disconnect(); if (sndStop === stop) sndStop = null; };
-  sndStop = stop; setTimeout(() => { if (sndStop === stop) sndStop = null; }, (dur + 0.5) * 1000);
+  function engine(miss){
+    for(let i=0;i<80;i++){
+      const t=t0+i/26+random()*.0014;
+      if(miss && i%4===2){noise(t,.034,415,1,.059);continue;}
+      thud(t,84+random()*5,.31,.061);
+      noise(t,.049,285,2,.44);noise(t,.015,1640,3,.078);
+    }
+  }
+  if(!Object.hasOwn(K,kind)) throw Error('Unknown sound '+kind);
+  K[kind]();
+  const buffer=await ac.startRendering(), data=buffer.getChannelData(0);
+  let peak=0, energy=0;
+  for(let i=0;i<data.length;i++){
+    data[i]*=Math.min(1,(data.length-1-i)/(rate*.07));
+    peak=Math.max(peak,Math.abs(data[i])); energy+=data[i]**2;
+  }
+  const scale=Math.min(.55/peak,.077/Math.sqrt(energy/data.length));
+  if(!Number.isFinite(scale))throw Error('Silent sound '+kind);
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return buffer;
 }
+function sampleFor(kind){
+  if(!soundCache.has(kind))soundCache.set(kind,renderSound(kind).catch(e=>{soundCache.delete(kind);throw e;}));
+  return soundCache.get(kind);
+}
+const pairs={
+  nocrank:'singleStart',singleStart:'nocrank',nostart:'nocrank',starterNoise:'nostart',
+  brakeGrind:'brakenoise',brakenoise:'brakeGrind',brakeclick:'brakeGrind',squeal:'brakenoise',
+  centerLeak:'shieldBuzz',shieldBuzz:'centerLeak',exloud:'centerLeak',
+  columnRoll:'steerKnock',steerKnock:'columnRoll',cv:'columnRoll',tempClick:'blowerNoise',blowerNoise:'tempClick',
+  knock:'tick',tick:'knock',rattle:'tick',hum:'flatspot',flatspot:'hum',whine:'grindrpm',grindrpm:'whine'
+};
+function compareWith(d){
+  return DIAG.find(x=>x.id===pairs[d.id]) || {snd:'idle',t:'Even four-cylinder idle'};
+}
+function drawSound(buffer,canvas){
+  const ctx=canvas.getContext('2d'), data=buffer.getChannelData(0), h=canvas.height/2;
+  ctx.clearRect(0,0,canvas.width,2*h);ctx.fillStyle='#70dbc9';
+  for(let x=0;x<canvas.width;x+=4){
+    let peak=0;
+    for(let i=Math.floor(x*data.length/canvas.width);i<(x+4)*data.length/canvas.width;i++)peak=Math.max(peak,Math.abs(data[i]));
+    const y=Math.max(1,h*Math.sqrt(peak/.55));
+    ctx.fillRect(x,h-y,2.5,2*y);
+  }
+}
+async function playSound(kind,button){
+  const toggle=button?.getAttribute('aria-pressed')==='true';
+  sndStop?.(); if(toggle)return;
+  const scope=$('soundScope'),status=$('soundStatus');
+  let src,frame;
+  function stop(){
+    if(sndStop!==stop)return;
+    sndStop=null;cancelAnimationFrame(frame);
+    if(src){src.onended=null;src.stop();src.disconnect();}
+    if(button){button.setAttribute('aria-pressed','false');button.textContent=button.dataset.label;}
+    if(scope)scope.style.setProperty('--elapsed','0%');
+    if(status)status.textContent='Ready';
+    if(scope && button?.id==='diagCompare' && S.diag){
+      const original=DIAG.find(d=>d.id===S.diag);
+      if(original?.snd)sampleFor(original.snd).then(buf=>{
+        if(scope.isConnected&&!sndStop)drawSound(buf,scope.querySelector('canvas'));
+      }).catch(()=>{});
+    }
+  }
+  sndStop=stop;
+  if(button){button.textContent='■ Stop';button.setAttribute('aria-pressed','true');}
+  try{
+    AC_ ||= new (window.AudioContext || window.webkitAudioContext)();
+    const [buffer]=await Promise.all([sampleFor(kind),AC_.resume()]);
+    if(sndStop!==stop)return;
+    if(scope)drawSound(buffer,scope.querySelector('canvas'));
+    src=AC_.createBufferSource();src.buffer=buffer;src.connect(AC_.destination);
+    const start=AC_.currentTime;src.onended=stop;src.start();
+    if(status)status.textContent=button?.id==='diagCompare'?'Playing B':'Playing A';
+    function update(){
+      if(sndStop!==stop || !scope)return;
+      scope.style.setProperty('--elapsed',Math.min(100,(AC_.currentTime-start)*100/buffer.duration)+'%');
+      frame=requestAnimationFrame(update);
+    }
+    update();
+  }catch(e){
+    if(sndStop!==stop)return;
+    stop();if(status)status.textContent='Audio unavailable';
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sndStop?.();});
+window.addEventListener('pagehide',()=>sndStop?.());
+const issueRefs={
+  co:[['CDC • carbon monoxide','https://www.cdc.gov/carbon-monoxide/index.html']],
+  pipe:[['Hyundai 20-EM-001H','https://static.nhtsa.gov/odi/tsbs/2020/MC-10172140-0001.pdf'],['CDC • carbon monoxide','https://www.cdc.gov/carbon-monoxide/index.html']],
+  mdps:[['Hyundai 20-ST-003H','https://static.nhtsa.gov/odi/tsbs/2020/MC-10179246-0001.pdf'],['5NP production dates','https://static.nhtsa.gov/odi/tsbs/2020/MC-10180982-0001.pdf']],
+  heat:[['Hyundai 18-HA-002-1','https://static.nhtsa.gov/odi/tsbs/2018/MC-10152865-9999.pdf']],
+  aaa:[['AAA • starting problems','https://www.aaa.com/autorepair/articles/how-long-do-car-batteries-last/how-to-jump-a-battery-and-get-yourself-back-on-the-road']],
+  flash:[['AAA • warning lights','https://www.aaa.com/autorepair/articles/aaa.com/time-stamped-car-maintenance-checklist']],
+  brake:[['Firestone • brake noise','https://www.firestonecompleteautocare.com/blog/brakes/new-brakes-squeaking/']],
+  door:[['CarParts • temperature actuator','https://www.carparts.com/blog/bad-blend-door-actuator-symptoms-location-replacement-faq/']]
+};
 const SAFE = { ok: ['Keep an eye on it', 'ok'], soon: ['Get it checked soon', 'soon'], stop: ['Stop driving it', 'stop'] };
-const DF = { q: '', cat: '', when: '' };
+const DF = { q: '', cat: '', when: '', mode:'' };
+const commonIds=new Set(['nocrank','singleStart','nostart','misfire','brakenoise','brakeGrind','blowerNoise','tempClick','columnRoll','centerLeak','heaterOutput','hum','squeal','clunk']);
+
 function diagMatches(d) {
+  if(DF.mode==='sounds'&&!d.snd)return false;
+  if(DF.mode==='common'&&!commonIds.has(d.id))return false;
   if (DF.cat && d.cat !== DF.cat) return false;
   if (DF.when && !(d.when || []).includes(DF.when)) return false;
-  if (DF.q) { const q = DF.q.toLowerCase(); const hay = (d.t + ' ' + (d.sound || '') + ' ' + d.causes.map((c) => c[1]).join(' ') + ' ' + (d.tip || '')).toLowerCase(); if (!q.split(/\s+/).every((w) => hay.includes(w))) return false; }
+  if (DF.q) { const q = DF.q.toLowerCase(); const hay = ((issueRefs[d.ref]||[]).map(r=>r[0]).join(' ')+' '+(d.note||'')+' '+d.t + ' ' + (d.sound || '') + ' ' + d.causes.map((c) => c[1]).join(' ') + ' ' + (d.tip || '')).toLowerCase(); if (!q.split(/\s+/).every((w) => hay.includes(w))) return false; }
   return true;
 }
 function renderDiag() {
+  sndStop?.();
   let h = `<div><div class="eyebrow">Symptom finder</div><h2>What is the car doing?</h2></div>`;
   if (S.diag) {
     const d = DIAG.find((x) => x.id === S.diag); const sf = SAFE[d.safe || 'soon'];
     h += `<div class="card"><div class="eyebrow">${esc(DIAG_CATS[d.cat] || '')}</div><h3>${esc(d.t)}</h3>
       <span class="safe ${sf[1]}">${sf[0]}</span>
       ${d.sound ? `<p><b>What you notice:</b> ${esc(d.sound)}</p>` : ''}
-      ${d.snd ? `<button class="btn" id="diagPlay" style="width:fit-content">▶ Play a rough example</button><p class="muted" style="font-size:12px;margin-top:-4px">Synthesized to show the character of the sound (rhythm, pitch). Your car won't sound exactly like it.</p>` : ''}
+      ${d.snd ? `<div class="soundBox">
+        <header><span>Compare sounds</span><span id="soundStatus" role="status">Ready</span></header>
+        <div id="soundScope"><canvas width="600" height="90" aria-hidden="true"></canvas></div>
+        <div class="soundLine"><button type="button" id="diagPlay" data-label="▶ Play A" aria-pressed="false">▶ Play A</button><span>${esc(d.t)}</span></div>
+        <div class="soundLine"><button type="button" id="diagCompare" data-label="▶ Play B" aria-pressed="false">▶ Play B</button><span>${esc(compareWith(d).t)}</span></div>
+        <small>Synthesized examples · 3.2 seconds each. Start at low volume. A sound alone cannot identify a fault.</small>
+      </div>` : ''}
       ${d.when ? `<p class="muted" style="font-size:12.5px">When: ${d.when.map((w) => WHEN[w]).join(' · ')}</p>` : ''}
       <p class="note"><b>Check first:</b> ${esc(d.tip)}</p>
-      ${d.causes.map(([lk, txt, ids]) => `<div class="cause"><span class="lik ${lk ? 'hi' : ''}">${lk ? 'Most likely' : 'Also check'}</span><span>${esc(txt)}<br>${ids.filter((id) => parts[id]).map((id) => `<button class="plink" data-part="${id}" style="margin:3px 4px 0 0">${esc(parts[id].name)}</button>`).join('')}</span></div>`).join('')}
+      ${d.causes.map(([lk, txt, ids]) => `<div class="cause"><span class="lik ${lk ? 'hi' : ''}">${lk ? 'Most likely' : d.causes.some(c=>c[0]) ? 'Also check' : 'Possible'}</span><span>${esc(txt)}<br>${ids.filter((id) => parts[id]).map((id) => `<button class="plink" data-part="${id}" style="margin:3px 4px 0 0">${esc(parts[id].name)}</button>`).join('')}</span></div>`).join('')}
       ${d.test ? `<p><b>Narrow it down:</b> ${esc(d.test)}</p>` : ''}
+      ${d.ref ? `<div class="soundRefs">${issueRefs[d.ref].map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`).join('')}</div>` : ''}
       ${d.note ? `<p class="muted" style="font-size:12.5px">${esc(d.note)}</p>` : ''}
       ${(() => { const jobs = [...new Set(d.causes.slice().sort((a, b) => (b[0] ? 1 : 0) - (a[0] ? 1 : 0)).flatMap((c) => c[2]).filter((id) => parts[id] && parts[id].info.job).map((id) => parts[id].info.job))].map((j) => JOBS.find((x) => x.id === j)).filter(Boolean);
         return jobs.length ? `<div><div class="eyebrow" style="margin-bottom:6px">Fix it: practice in 3D first</div><div class="navrow">${jobs.map((j) => `<button class="btn primary" data-job="${j.id}">Practice: ${esc(j.t)}</button>`).join('')}</div></div>` : ''; })()}
       <div class="navrow"><button class="btn" id="diagClear">Back to the list</button></div></div>`;
   }
   const chip = (k, v, label) => `<button class="fchip" data-f="${k}" data-v="${v}" aria-pressed="${DF[k] === v}">${esc(label)}</button>`;
-  h += `<input id="diagQ" class="search" type="search" placeholder="Describe it: grinding, clunk, smell, light…" value="${esc(DF.q)}" aria-label="Search symptoms">
+  h += `<div class="soundFilters">${chip('mode','','All issues')}${chip('mode','common','Common issues')}${chip('mode','sounds','▶ Sounds')}</div>
+    <input id="diagQ"  class="search" type="search" placeholder="Describe it: grinding, clunk, smell, light…" value="${esc(DF.q)}" aria-label="Search symptoms">
     <div class="fchips">${chip('cat', '', 'All')}${Object.entries(DIAG_CATS).map(([k, v]) => chip('cat', k, v)).join('')}</div>
     <div class="eyebrow" style="margin-top:2px">When does it happen?</div>
     <div class="fchips">${chip('when', '', 'Any time')}${Object.entries(WHEN).map(([k, v]) => chip('when', k, v)).join('')}</div>`;
   const list = DIAG.filter(diagMatches);
+  if(DF.mode==='common')h+='<small class="muted">Frequent concerns and model-specific checks. This list does not rank failure rates.</small>';
   const groups = {}; list.forEach((d) => (groups[d.cat] ??= []).push(d));
-  h += list.length ? Object.keys(DIAG_CATS).filter((k) => groups[k]).map((k) => `<section><div class="eyebrow">${esc(DIAG_CATS[k])}</div><div class="rows">${groups[k].map((d) => `<button class="row-btn" data-diag="${d.id}" aria-current="${S.diag === d.id}"><span><i class="dot ${d.safe || 'soon'}"></i>${esc(d.t)}</span><small>${d.causes.length} causes</small></button>`).join('')}</div></section>`).join('')
+  h += `<div class="muted" style="font-size:12px" role="status">${list.length} matches · ${list.filter(x=>x.snd).length} with audio</div>`;
+  h += list.length ? Object.keys(DIAG_CATS).filter((k) => groups[k]).map((k) => `<section><div class="eyebrow">${esc(DIAG_CATS[k])}</div><div class="rows">${groups[k].map((d) => `<button class="row-btn" data-diag="${d.id}" aria-current="${S.diag === d.id}"><span><i class="dot ${d.safe || 'soon'}"></i>${esc(d.t)}</span><small style="flex:none">${d.snd?'▶ Audio':d.causes.length+' cause'+(d.causes.length===1?'':'s')}</small></button>`).join('')}</div></section>`).join('')
     : `<p class="muted">Nothing matches. Try one word, like "click", "smell" or "shake".</p>`;
   h += `<p class="muted" style="font-size:12.5px"><i class="dot stop"></i>stop driving · <i class="dot soon"></i>get it checked soon · <i class="dot ok"></i>keep an eye on it. Suspect parts glow in 3D. Read codes with a cheap OBD-II scanner first; most parts stores scan free. This is a guide, not a diagnosis: when in doubt, have a mechanic look.</p>`;
   pane.innerHTML = h;
@@ -3356,15 +3585,24 @@ function renderDiag() {
     S.focusSet = new Set(ids); S.focusPulse = true; S.sel = null;
     if (!ids.some((id) => parts[id].isCar) && S.view === 'car') setView('engine', false);
     ensureVisibleFor(ids);
-    if (ids.some((id) => parts[id].isCar)) goTo(viewPos('car'), VIEWS.car.tgt, 600); else focusIds(ids);
+    if (d.id==='centerLeak' || d.id==='columnRoll') {
+      const center=partCenter(ids[0]), dir=d.id==='centerLeak'?V(8,-9,6):V(-6,-3,-7);
+      goTo(center.clone().add(dir.multiplyScalar(1/Math.min(1,camera.aspect))),center);
+    } else if (ids.some((id) => parts[id].isCar)) goTo(viewPos('car'), VIEWS.car.tgt, 600); else focusIds(ids);
     renderDiag(); pane.closest('.panel').scrollTop = 0;
     // phone: the page scrolls, not the panel, so the card opened off screen above the list (round 1, flow2 phone shots)
     if (matchMedia('(max-width:860px)').matches) { const cd = pane.querySelector('.card'); if (cd) cd.scrollIntoView({ block: 'start' }); }
   });
-  const c = $('diagClear'); if (c) c.onclick = () => { if (sndStop) sndStop(); clearDiag(true); };
-  const pl = $('diagPlay'); if (pl) pl.onclick = () => playSound(DIAG.find((x) => x.id === S.diag).snd);
+  const c = $('diagClear'); if (c) c.onclick = () => clearDiag(true);
+  const pl=$('diagPlay'),alt=$('diagCompare');
+  if(pl){
+    const d=DIAG.find(x=>x.id===S.diag),scope=$('soundScope');
+    sampleFor(d.snd).then(buf=>{if(scope.isConnected&&!sndStop)drawSound(buf,scope.querySelector('canvas'));}).catch(()=>{if(scope.isConnected)$('soundStatus').textContent='Audio unavailable';});
+    pl.onclick=()=>playSound(d.snd,pl);
+    alt.onclick=()=>playSound(compareWith(d).snd,alt);
+  }
 }
-function clearDiag(re) { S.diag = null; if (!S.job) { S.focusSet = null; S.focusPulse = false; } if (re) renderDiag(); }
+function clearDiag(re) { sndStop?.(); S.diag = null; if (!S.job) { S.focusSet = null; S.focusPulse = false; } if (re) renderDiag(); }
 
 function renderJobs() {
   if (S.job) return renderStep();
@@ -3375,6 +3613,7 @@ function renderJobs() {
 }
 function jobState(job, k) { const out = new Set(); for (let s = 0; s <= k; s++) { (job.steps[s].out || []).forEach((x) => out.add(x)); (job.steps[s].in || []).forEach((x) => out.delete(x)); } return out; }
 function startJob(id) {
+  sndStop?.();
   S.job = id; S.step = 0; S.sel = null; S.diag = null; if (S.tab !== 'jobs') { S.tab = 'jobs'; markTab('jobs'); }
   const job = JOBS.find((j) => j.id === id); const all = [...new Set(job.steps.flatMap((s) => [...(s.out || []), ...(s.in || []), ...(s.focus || [])]))];
   if (!all.some((x) => parts[x].isCar)) setView('engine', false);
@@ -3856,5 +4095,5 @@ setView('car', false);
 render();
 requestAnimationFrame(frame);
 document.getElementById('loading').hidden = true;
-window.__bench = { bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, playSound, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+window.__bench = { bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, playSound, sampleFor, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>
