@@ -6,3 +6,4 @@ node_modules/
 renders/front34.png
 renders/rear34.png
 renders/side.png
+__pycache__/

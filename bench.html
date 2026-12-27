@@ -219,6 +219,53 @@ body.inStudio{overflow:hidden}
 .stage.studio .studioTools{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));padding:6px;gap:4px;border-radius:12px;box-shadow:0 4px 20px #12223825;background:var(--surface);white-space:nowrap}
 .studioTools button{padding:8px 12px}
 @media(max-width:510px){.stage.studio .studioTools{max-width:97%;width:max-content;flex-wrap:wrap;justify-content:center}.studioTools button{padding:7px 4px;font-size:11px}}
+
+/* Close-up: one real piece, big, over the stage */
+.cu{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px;gap:8px;z-index:4}
+.cu[hidden]{display:none}
+.cu>*{pointer-events:auto}
+.stage.closeup :is(.chips,.hud,.pin,.dock:not(.cuDock)){display:none!important}
+.cuHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.cuHead>*{pointer-events:auto}
+.cuTitle{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:9px 13px;max-width:min(420px,66%)}
+.cuTitle h2{font-size:22px}
+.cuTitle small{color:var(--muted);font-family:var(--mono);font-size:11px;display:block;margin-top:3px}
+.cuTitle .seg{margin-top:7px;flex-wrap:wrap}.cuTitle .seg:empty{display:none}
+.cuHead .btn{box-shadow:0 2px 10px rgb(0 0 0 / .16)}
+.cuFoot{display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.cuFoot>*{pointer-events:auto}
+.cuRow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
+.cuRow>*{pointer-events:auto}
+.cuNote{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-left:4px solid var(--accent-fill);border-radius:9px;padding:9px 12px;max-width:440px;font-size:13px;line-height:1.42}
+.cuNote b{display:block;font-family:var(--display);font-size:17px;line-height:1.15;margin-bottom:2px}
+.cuNote[hidden]{display:none}
+.cuMap{margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;padding:0;background:var(--surface);cursor:pointer;display:block;width:184px;box-shadow:0 2px 12px rgb(0 0 0 / .2);text-align:left}
+.cuMap canvas{display:block;width:100%;height:auto}
+.cuMap span{display:block;font-size:11.5px;font-weight:600;padding:4px 8px}
+.cuDock{position:static!important}
+.cuDock label{flex:1 1 190px}
+.cuDock label.short{flex:0 1 150px}
+.cuDock label[hidden]{display:none}
+.cuPins{position:absolute;inset:0;pointer-events:none!important;overflow:hidden}
+.cuPin{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:1.5px solid var(--fg);background:var(--surface);color:var(--fg);font:600 11px/18px var(--mono);text-align:center;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgb(0 0 0 / .3)}
+.cuPin[aria-current="true"]{background:var(--accent-fill);color:var(--accent-ink);border-color:var(--accent-fill)}
+.cuLoad{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none!important;color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:30px}
+.cuLoad[hidden]{display:none}
+.pieces{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.pieces button{display:grid;grid-template-columns:24px 1fr;gap:9px;align-items:start;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);padding:8px 10px;cursor:pointer;font-size:13px}
+.pieces button:last-child{border-bottom:0}
+.pieces button:hover{background:var(--surface-2)}
+.pieces button[aria-current="true"]{background:color-mix(in srgb,var(--accent-fill) 18%,var(--surface))}
+.pieces i{font:600 11px/20px var(--mono);width:22px;height:22px;border-radius:50%;border:1px solid var(--muted);text-align:center}
+.pieces button[aria-current="true"] i{background:var(--accent-fill);color:var(--accent-ink);border-color:var(--accent-fill)}
+.pieces small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+@media (max-width:860px){
+  .cu{padding:7px;gap:6px}
+  .cuTitle{padding:7px 10px;max-width:68%}.cuTitle h2{font-size:18px}
+  .cuMap{width:104px}.cuMap span{font-size:10px;padding:2px 6px}
+  .cuNote{font-size:12px;padding:7px 9px}.cuNote b{font-size:15px}
+  .cuDock{gap:6px;padding:7px 8px}.cuDock .btn{padding:6px 8px;font-size:12px}.cuDock label{flex:1 1 100%}.cuDock label.short{flex:1 1 100%}
+}
 </style>
 
 <div class="app">
@@ -247,6 +294,28 @@ body.inStudio{overflow:hidden}
         <button class="btn" id="surroundings" aria-pressed="true">Scene</button>
         <button class="btn" id="studioLights">Lights</button>
         <button class="btn" id="exitStudio">Back to bench</button>
+      </div>
+      <div class="cu" id="cu" hidden>
+        <div class="cuPins" id="cuPins"></div>
+        <div class="cuLoad" id="cuLoad">Loading the piece…</div>
+        <div class="cuHead">
+          <div class="cuTitle"><div class="eyebrow" id="cuSys"></div><h2 id="cuName"></h2><small id="cuSize"></small><div class="seg sm" id="cuVars" role="group" aria-label="Which one"></div></div>
+          <button class="btn" id="cuClose">← Back to car</button>
+        </div>
+        <div class="cuFoot">
+          <div class="cuRow">
+            <div class="cuNote" id="cuNote" hidden aria-live="polite"></div>
+            <button class="cuMap" id="cuMap" aria-label="Go back and see it on the car"><canvas width="368" height="230"></canvas><span>Where it is on the car</span></button>
+          </div>
+          <div class="dock cuDock">
+            <label for="cuApart"><span>Take apart</span><input id="cuApart" type="range" min="0" max="100" value="0"></label>
+            <button class="btn" id="cuCut" aria-pressed="false">Cut open</button>
+            <label for="cuCutPos" class="short" id="cuCutL" hidden><span>Cut</span><input id="cuCutPos" type="range" min="-100" max="100" value="0"></label>
+            <button class="btn" id="cuNums" aria-pressed="true">Numbers</button>
+            <button class="btn" id="cuSpin" aria-pressed="true">Spin</button>
+            <button class="btn" id="cuReset">Reset</button>
+          </div>
+        </div>
       </div>
       <div class="loading" id="loading">Loading 3D model…</div>
       <div class="chips" id="chips"></div>
@@ -293,6 +362,7 @@ body.inStudio{overflow:hidden}
 </script>
 <script type="module">
 import {guides,prices,videos} from "./repairs.js";
+import { initCloseup } from "./closeup.js";
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
@@ -3059,7 +3129,7 @@ function updatePositions(dt) {
 }
 
 /* theme → scene */
-let themeDark = null;
+let themeDark = null, themeBg = null, cuOn = false;
 function readTheme() {
   const cs = getComputedStyle(document.documentElement);
   const stageCol = cs.getPropertyValue('--stage').trim() || '#D5DCE2';
@@ -3069,6 +3139,7 @@ function readTheme() {
   if (scene.background && scene.background.dispose) scene.background.dispose();
   scene.background = dark ? gradientTex('#1d252e', '#0b0f13') : gradientTex('#8796a8', '#e3e7eb');
   floor.material.opacity = S.view === "car" ? .18 : .17;
+  themeBg = scene.background; if (cuOn) cuTheme();
   hemi.intensity = dark ? 0.22 : 0.32;
   order.forEach((id) => { const p = parts[id]; if (p.lineMat) p.lineMat.color = new THREE.Color(dark ? '#c8d4de' : '#1b2631'); });
 }
@@ -3109,21 +3180,28 @@ function stageForView() {
 const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.01; const ndc = new THREE.Vector2(); let downXY = null;
 canvas.addEventListener('pointerdown', (e) => { downXY = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => {
-  if (stage.classList.contains('studio')) return;
+  if (stage.classList.contains('studio') || CU.C.open || cuGuard) return;
   if (!downXY) return; const d = Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]); downXY = null; if (d > 6) return;
   const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects([engine, car], true).filter((h) => h.object.userData.partId && !h.object.userData.noPick && !h.object.userData.fx && isShown(h.object));
-  let pick = null, weak = null;
+  let pick = null, weak = null, spot = null;
   for (const h of hits) {
     const p = parts[h.object.userData.partId];
     const isWeak = (p.shell && !p.body && S.xray) || (p.body && S.bodyMode === 'ghost') || p.id === 'glass' || (S.focusSet && S.focusSet.size && !S.focusSet.has(p.id));
-    if (isWeak) { if (!weak) weak = p.id; continue; } pick = p.id; break;
+    if (isWeak) { if (!weak) weak = p.id; continue; } pick = p.id; spot = h.point; break;
   }
+  if (!pick && weak) spot = hits.find((h) => h.object.userData.partId === weak).point;
   pick = pick || weak;
-  if (pick) select(pick, true); else select(null);
+  if (pick) { select(pick, true); if (!S.job) openPiece(pick, variantAt(pick, spot)); } else select(null);
 });
 function isShown(o) { while (o) { if (o.visible === false) return false; o = o.parent; } return true; }
+
+/* close-up of the actual piece */
+const CU = initCloseup({ renderer, stage, canvas, decoder: window.__decoder, onChange: (why) => cuUI(why), pad: () => [$('cu').querySelector('.cuHead').offsetHeight * .6, $('cu').querySelector('.cuDock').offsetHeight + 14] }); let cuGuard = false;
+controls.enabled = true;
+// Some cards cover two different pieces (front and rear). Open the one that was tapped.
+const variantAt = (id, pt) => ['bearings', 'lights', 'doors', 'glass'].includes(id) && pt && pt.z < (id === 'doors' ? AXZ - 15.6 : AXZ - WB / 2) ? 1 : 0;
 
 /* label pin */
 const pinEl = document.getElementById('pin'); const tmpBox = new THREE.Box3();
@@ -3137,12 +3215,13 @@ function updatePin() {
   pinEl.style.left = ((c.x + 1) / 2 * stage.clientWidth) + 'px'; pinEl.style.top = ((1 - c.y) / 2 * stage.clientHeight) + 'px';
 }
 
-function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setPixelRatio(pixelRatio()); renderer.setSize(w, h, false); composer.setPixelRatio(pixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setPixelRatio(pixelRatio()); renderer.setSize(w, h, false); composer.setPixelRatio(pixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (CU.C.open) CU.resize(); }
 new ResizeObserver(resize).observe(stage);
 
 let last = performance.now();
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);
+  if (CU.C.open) { CU.frame(dt); cuPins(); requestAnimationFrame(frame); return; } // the car waits while one piece is on the bench
   let dTheta = 0;
   if (S.playing && S.speed > 0) { dTheta = S.speed / 60 * 2 * Math.PI * dt; S.theta += dTheta; }
   updateMechanics(dTheta, dt);
@@ -3173,6 +3252,50 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+/* ───────────────────────── Close-up UI ───────────────────────── */
+function cuTheme() { CU.theme(themeDark, themeBg); }
+function cuSnapshot(id) { // small see-through picture of the whole car with this part lit up
+  if (camTween) { camera.position.copy(camTween.p1); controls.target.copy(camTween.t1); camTween = null; }
+  const keep = { view: S.view, body: S.bodyMode, sel: S.sel, lights: S.lights, fs: S.focusSet, xray: S.xray, ex: S.explode, car: car.visible, cv: custom && custom.wrap.visible, p: camera.position.clone(), q: camera.quaternion.clone() };
+  Object.assign(S, { view: 'car', bodyMode: 'ghost', sel: id, lights: false, focusSet: null, xray: false, explode: 0 }); car.visible = true; if (custom) custom.wrap.visible = true;
+  updateMechanics(0, 1); updatePositions(1); applyLook(0); lightRig(); if (backdrop) road.visible = backdrop.visible = false;
+  const lit = parts[id].mats.map((m) => [m, m.depthTest]); // the part shows through everything in front of it
+  order.forEach((k) => { if (k !== id) parts[k].mats.forEach((m) => { const f = parts[k].body ? 1.5 : .3; if (!m.transparent) { m.transparent = true; m.needsUpdate = true; } m.opacity = Math.min(1, m.opacity * f); m.depthWrite = false; }); });
+  parts[id].group.visible = true; const ro = []; parts[id].group.traverse((o) => { if (o.isMesh) { ro.push([o, o.renderOrder]); o.renderOrder = 50; } }); lit.forEach(([m]) => { m.depthTest = parts[id].body; if (!m.transparent) { m.transparent = true; m.needsUpdate = true; } if (m.emissive) { m.emissive.copy(accentCol); m.emissiveIntensity = 1; } m.opacity = 1; });
+  const t = partCenter('body').clone(), c = partCenter(id), W = canvas.width, H = canvas.height, el = $('cuMap').querySelector('canvas'), a = el.width / el.height, rear = c.z < t.z - 4;
+  const d = V(.72, .34, rear ? -.62 : .62).normalize(), dist = 30 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * .54 / Math.min(1, camera.aspect / a); t.y -= .8; lampPower.value = 0;
+  camera.position.copy(t).addScaledVector(d, dist); camera.lookAt(t); camera.updateMatrixWorld(); composer.render(0);
+  const g = el.getContext('2d'), w = Math.min(W, H * a), h = w / a; g.drawImage(canvas, (W - w) / 2, (H - h) / 2, w, h, 0, 0, el.width, el.height);
+  const n = c.clone().project(camera), px = ((n.x + 1) / 2 * W - (W - w) / 2) / w * el.width, py = ((1 - n.y) / 2 * H - (H - h) / 2) / h * el.height, big = partSize(id) / 40 * el.width / 2;
+  if (big < 16) { g.lineWidth = 4; g.strokeStyle = '#E9A33A'; g.beginPath(); g.arc(px, py, 17, 0, 7); g.stroke(); } // ring round the tiny ones
+  lit.forEach(([m, dt]) => { m.depthTest = dt; }); ro.forEach(([o, r]) => { o.renderOrder = r; });
+  S.view = keep.view; S.bodyMode = keep.body; S.sel = keep.sel; S.lights = keep.lights; S.focusSet = keep.fs; S.xray = keep.xray; S.explode = keep.ex; car.visible = keep.car; if (custom) custom.wrap.visible = keep.cv; camera.position.copy(keep.p); camera.quaternion.copy(keep.q); updatePositions(1); applyLook(0); lightRig();
+}
+function openPiece(id, v = 0) {
+  if (studioOrbit || !parts[id]) return; if (S.sel !== id && !S.job) select(id); if (!CU.C.open) $('cuMap').dataset.back = '1';
+  CU.C.open = false; lightRig(); cuSnapshot(id); $('cuClose').textContent = S.view === 'car' ? '← Back to car' : '← Back to engine'; controls.enabled = false; stage.classList.add('closeup'); $('cu').hidden = false; cuTheme(); CU.open(id, v);
+  if (matchMedia('(max-width:860px)').matches) stage.scrollIntoView({ block: 'start' });
+}
+function closePiece() { if (!CU.C.open) return; CU.close(); stage.classList.remove('closeup'); $('cu').hidden = true; controls.enabled = true; stageForView(); cuGuard = true; setTimeout(() => (cuGuard = false), 60); if (S.tab === 'part') render(); }
+function cuUI(why) {
+  const C = CU.C; if (!C.open) return; const p = parts[C.id], m = C.meta;
+  $('cuLoad').hidden = C.ready; $('cuLoad').textContent = C.err ? 'This piece could not be loaded. Check the connection and try again.' : 'Loading the piece…';
+  if (why === 'open' || why === 'ready') {
+    $('cuName').textContent = p.name; $('cuSys').innerHTML = `<span class="sysdot" style="background:${SYSTEMS[p.system].color}"></span>${SYSTEMS[p.system].name}`;
+    $('cuApart').value = 0; $('cuCutPos').value = 0; C.cutPos = 0; press('cuCut', false); $('cuCutL').hidden = true; $('cuPins').innerHTML = '';
+    const d = C.ready && m.size[C.v]; $('cuSize').textContent = d ? `about ${d.map((x) => x < 100 ? x.toFixed(0) : Math.round(x / 5) * 5).join(' × ')} mm · ${(Math.max(...d) / 25.4).toFixed(1)} in long` : '';
+    const vs = C.ready ? m.vars : []; if (C.ready || why === 'open') $('cuVars').innerHTML = vs.length > 1 ? vs.map((n, i) => `<button data-v="${i}" aria-pressed="${i === C.v}">${esc(n)}</button>`).join('') : '';
+    if (C.ready) { $('cuPins').innerHTML = C.pieces.map((q) => `<button class="cuPin" data-piece="${q.i}" aria-label="${esc(q.label)}" title="${esc(q.label)}">${q.i + 1}</button>`).join(''); $('cuApart').disabled = C.pieces.length < 2; $('cuCut').disabled = !!(m.view && m.view.nocut); }
+    if (S.tab === 'part') render();
+  }
+  press('cuSpin', C.spin); const s = C.sel >= 0 && C.pieces[C.sel]; $('cuNote').hidden = !s; if (s) $('cuNote').innerHTML = `<b>${C.sel + 1}. ${esc(s.label)}</b>${esc(s.note)}`;
+  document.querySelectorAll('[data-piece]').forEach((b) => b.setAttribute('aria-current', +b.dataset.piece === C.sel));
+}
+function cuPins() { // numbered markers, like a parts diagram, once the pieces are apart
+  const C = CU.C, on = C.ready && $('cuNums').getAttribute('aria-pressed') === 'true' && C.apart > .25 && C.pieces.length > 1; const box = $('cuPins'); box.style.opacity = on ? 1 : 0; box.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+  const ps = CU.pins(); for (let k = 0; k < 3; k++) for (const a of ps) for (const b of ps) if (a.i < b.i) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01; if (d < 24) { const u = (24 - d) / 2, nx = d > 1 ? dx / d : 1, ny = d > 1 ? dy / d : 0; a.x -= nx * u; a.y -= ny * u; b.x += nx * u; b.y += ny * u; } }
+  ps.forEach((q) => { const e = box.children[q.i]; if (e) { e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; e.style.display = q.on ? '' : 'none'; } });
+}
 /* ───────────────────────── UI ───────────────────────── */
 const $ = (id) => document.getElementById(id);
 const pane = $('pane');
@@ -3261,9 +3384,20 @@ $('exitStudio').onclick = () => {
   $('studioBtn').focus({preventScroll:true});
 };
 document.addEventListener('keydown', e => { if (studioOrbit && e.key === 'Escape') $('exitStudio').click(); });
+$('cuClose').onclick = $('cuMap').onclick = closePiece;
+$('cuApart').oninput = (e) => CU.apartTo(+e.target.value / 100);
+$('cuCut').onclick = () => { const on = !CU.C.cut; CU.setCut(on); press('cuCut', on); $('cuCutL').hidden = !on; };
+$('cuCutPos').oninput = (e) => CU.cutTo(+e.target.value / 100);
+$('cuSpin').onclick = () => { CU.C.spin = !CU.C.spin; press('cuSpin', CU.C.spin); };
+$('cuNums').onclick = () => press('cuNums', $('cuNums').getAttribute('aria-pressed') !== 'true');
+$('cuReset').onclick = () => { $('cuApart').value = 0; CU.C.apartTo = 0; if (CU.C.cut) $('cuCut').click(); CU.select(-1); CU.frameUp(); };
+$('cuVars').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b && +b.dataset.v !== CU.C.v) CU.open(CU.C.id, +b.dataset.v); };
+$('cuPins').onclick = (e) => { const b = e.target.closest('[data-piece]'); if (b) CU.select(CU.C.sel === +b.dataset.piece ? -1 : +b.dataset.piece); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CU.C.open) closePiece(); });
 $('resetView').onclick = () => goTo(viewPos(S.view), VIEWS[S.view].tgt);
-$('moreBtn').onclick = () => { const d = document.querySelector('.dock'); const o = d.classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); $('moreBtn').textContent = o ? 'Less' : 'More'; };
+$('moreBtn').onclick = () => { const d = document.querySelector('.dock:not(.cuDock)'); const o = d.classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); $('moreBtn').textContent = o ? 'Less' : 'More'; };
 function setView(v, moveCam = true) {
+  closePiece();
   S.view = v; stage.dataset.view = v; car.visible = v === 'car';
   press('vEngine', v === 'engine'); press('vCar', v === 'car');
   document.querySelectorAll('.carOnly').forEach((el) => { el.hidden = v !== 'car'; });
@@ -3310,7 +3444,9 @@ function select(id, focusCam) {
 function copyBtn(v) { return `<button class="copy" data-copy="${esc(v)}" title="Copy part number">${esc(v)}</button>`; }
 pane.addEventListener('click', (e) => {
   const c = e.target.closest('[data-copy]'); if (c) { const v = c.dataset.copy; try { navigator.clipboard.writeText(v).then(() => { c.textContent = 'Copied'; setTimeout(() => (c.textContent = v), 1200); }, () => selectText(c)); } catch { selectText(c); } return; }
-  const pl = e.target.closest('[data-part]'); if (pl) { select(pl.dataset.part, true); return; }
+  const pc = e.target.closest('[data-piece]'); if (pc) { const i = +pc.dataset.piece; CU.select(CU.C.sel === i ? -1 : i); return; }
+  const sc = e.target.closest('[data-see]'); if (sc) { select(sc.dataset.see, true); openPiece(sc.dataset.see); return; }
+  const pl = e.target.closest('[data-part]'); if (pl) { select(pl.dataset.part, true); openPiece(pl.dataset.part); return; }
   const dj = e.target.closest('[data-job]'); if (dj) { startJob(dj.dataset.job); return; }
   const gd = e.target.closest('[data-godiag]'); if (gd) { Object.assign(DF,{q:'',cat:'',when:'',mode:''}); setTab('diag'); const b_ = pane.querySelector(`[data-diag="${gd.dataset.godiag}"]`); if (b_) b_.click(); return; }
 });
@@ -3333,6 +3469,7 @@ function renderPart() {
     const p = parts[S.sel], i = p.info, s = SYSTEMS[p.system];
     h += `<div><div class="eyebrow"><span class="sysdot" style="background:${s.color}"></span>${s.name}</div><h2>${esc(p.name)}</h2></div>
     <p>${esc(i.what || '')}</p>
+    ${CU.C.open && CU.C.id === S.sel ? (CU.C.ready ? `<div><div class="eyebrow" style="margin-bottom:6px">What it's made of · tap a piece</div><div class="pieces">${CU.C.pieces.map((q) => `<button data-piece="${q.i}" aria-current="${q.i === CU.C.sel}"><i>${q.i + 1}</i><span>${esc(q.label)}<small>${esc(q.note)}</small></span></button>`).join('')}</div><p class="caption" style="margin-top:6px">Modelled from photos and parts diagrams of this car's parts. Small details and sizes can differ from the piece on your car.</p></div>` : '') : `<button class="btn primary" data-see="${S.sel}">See the actual piece in 3D</button>`}
     ${S.sel==='bearings'?'<button class="btn primary" data-godiag="hum">Wheel bearing repair &amp; cost</button>':''}
     <dl class="kv">
       <dt>Failure signs</dt><dd>${esc(i.signs || '—')}</dd>
@@ -3541,7 +3678,7 @@ function renderJobs() {
 }
 function jobState(job, k) { const out = new Set(); for (let s = 0; s <= k; s++) { (job.steps[s].out || []).forEach((x) => out.add(x)); (job.steps[s].in || []).forEach((x) => out.delete(x)); } return out; }
 function startJob(id) {
-
+  closePiece();
   S.job = id; S.step = 0; S.sel = null; S.diag = null; if (S.tab !== 'jobs') { S.tab = 'jobs'; markTab('jobs'); }
   const job = JOBS.find((j) => j.id === id); const all = [...new Set(job.steps.flatMap((s) => [...(s.out || []), ...(s.in || []), ...(s.focus || [])]))];
   if (!all.some((x) => parts[x].isCar)) setView('engine', false);
@@ -4021,6 +4158,7 @@ resize();
 setupAO();
 setView('car', false);
 render();
+cuOn = true; cuTheme();
 requestAnimationFrame(frame);
 document.getElementById('loading').hidden = true;
 // Shared diagnosis URLs open the same card and 3D focus as a search result.
@@ -4033,5 +4171,6 @@ if(requestedGuide){
     button?.click();
   }
 }
-window.__bench = { bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, guides, prices, videos, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+const wantPart = new URLSearchParams(location.search).get('part'); if (wantPart && parts[wantPart]) { select(wantPart, true); openPiece(wantPart, +new URLSearchParams(location.search).get('v') || 0); }
+window.__bench = { CU, openPiece, closePiece, bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, guides, prices, videos, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>

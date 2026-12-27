@@ -10,7 +10,8 @@ An interactive 3D model of Soliman's 2018 Hyundai Elantra SEL and its 2.0 L engi
 ## What it does
 
 - **Whole car / Engine views.** The body can be solid, see-through, or off. The hood, trunk and doors open. The engine runs in slow motion: the pistons, crank, cams, valves and timing chain move in sync with the real 1-3-4-2 firing order, and a readout shows each cylinder's stroke.
-- **Parts tab.** 93 parts can be tapped in 3D or picked from a list. Each card has what the part does, its failure signs, service notes, difficulty, and part numbers where they were verified. A photo of his own engine bay has tappable dots that jump to each part.
+- **Close-ups.** Click any part, in 3D or in a list, and the actual piece opens big on its own: turn it, slide **Take apart** to spread it into numbered pieces, press **Cut open** to look inside, and tap a piece to read what it does. All 95 parts have one, 765 pieces in total. `?part=bearings` (plus `&v=1` for the second version, such as the rear hub) links straight to one.
+- **Parts tab.** 95 parts can be tapped in 3D or picked from a list. Each card has what the part does, its failure signs, service notes, difficulty, and part numbers where they were verified. A photo of his own engine bay has tappable dots that jump to each part.
 - **Diagnose tab.** Search by part name, symptom or code. A direct link like [the wheel bearing guide](https://iiciel.github.io/elantra-bench/?issue=wheel-bearing) opens the issue and highlights the relevant parts. Other guides accept `?issue=` followed by the diagnosis ID. All 86 guides explain possible causes, confirmation, repair and estimated US costs. Each amount names the specific test or service and links to its source where applicable. Inspection prices exclude repairs. The wheel bearing guide includes front and rear service outlines, hub camera shortcuts and a comparison with tire cupping. These outlines do not replace vehicle-specific service instructions.
 - **Vehicle videos.** 33 guides link to examples published by other drivers or technicians. On the hosted site, selecting a video loads the YouTube player on demand. The standalone file opens the video online. The guides and 3D views work offline. Some videos include commentary or show another make. No synthesized audio is used. Run `node tests/sounds.cjs` for the search, cost, camera and player regression checks.
 - **Model-specific checks.** Search for [20-EM-001H](https://static.nhtsa.gov/odi/tsbs/2020/MC-10172140-0001.pdf) to see the center muffler welds, [20-ST-003H](https://static.nhtsa.gov/odi/tsbs/2020/MC-10179246-0001.pdf) to see the electric steering assist assembly, or [18-HA-002-1](https://static.nhtsa.gov/odi/tsbs/2018/MC-10152865-9999.pdf) for weak cabin heat. The new assemblies are schematic. Confirm bulletin applicability with the VIN and build date. Run `node tests/sounds.cjs` after the build to test the offline audio and phone controls.
@@ -30,6 +31,9 @@ An interactive 3D model of Soliman's 2018 Hyundai Elantra SEL and its 2.0 L engi
 | `blender/build_body.py` | Blender 4.5 script that builds the car body (subdivision cage: roofline, hex grille, swept headlights, character line, arches, 16" 5-twin-spoke alloys, glass, mirrors, panel seams, tail lights; clearcoat paint, chrome, rubber), exports `assets/elantra_body.glb` (Draco) and renders the Cycles comparisons. Run: `D:\Tools\blender\blender-4.5.16-windows-x64\blender.exe -b -P blender/build_body.py` (add `-- norender` or `-- noexport`; `EB_SAMPLES` sets Cycles samples). Layout: metres, nose toward -Y, front axle at y=0, rear axle at y=2.7 (2700 mm wheelbase). |
 | `assets/elantra_body.glb` | The Blender body. `bench.html` (`loadBodyGLB`) puts it in place of the procedural shell, glass, lamps, doors, hood, trunk lid and wheels; the engine bay, floor, brakes and hinges stay, so jobs and the open/close animations still work. If it fails to load, the procedural body stays. `__bench.bodyGLB()` reports the status. |
 | `renders/` | Cycles renders (front 3/4, side, rear 3/4) and `compare_*.png`: each render next to a real 2017-18 Elantra photo (Wikimedia Commons, and Soliman's own side photo). |
+| `closeup.js` | The close-up viewer: materials, studio light, take apart, cut, markers. Bundled into `index.html` by the build. |
+| `parts/*.js` | One detailed model per part (Draco, about 50 MB in total, each loaded only when opened). Generated: don't edit. Keep the folder next to `index.html`. |
+| `blender/parts/` | The scripts that model every part. `kit.py` is the modelling kit, `p_*.py` hold the parts, `build.py` builds them. |
 | `tests/smoke.cjs` | Headless Chromium test: no page errors, part card, diagnose, a job, engine view, phone width, plus two screenshot checks: the car's side paint brightness in the default desktop view (mean luma 45-110; it was about 62 on 2026-10-29, and the old near-black lighting read about 33) and the whole car fitting inside the phone stage between the chip row and the buttons. Saves screenshots to `.shots/` (git-ignored); `side-mask.png` marks the pixels the brightness check measured. |
 | `package.json` | Pins Playwright to 1.63.0 for the smoke test, plus `npm test` and `npm run test:setup`. |
 | `photos/` | Soliman's photos of the car and engine bay (2026-10-28). They are the reference for the bay layout. `06-bay-top.jpg` is the one embedded in the page. |
@@ -52,6 +56,18 @@ The Studio front, rear and side cameras use the focal lengths and positions from
 The detailed body is generated in Blender and loaded by `loadBodyGLB`. The viewer adds wipers, door cards, cargo trim, lighting controls and moving hinges. The body, interior and optics are visual reconstructions. The plate uses fictional display text.
 
 In Studio, choose **Cabin** for a view between the front seats. The driver’s side photo guides the gray upholstery, seat shape and door trim. The wheel, switch panels and instrument cluster use the [2018 Elantra US brochure](https://www.auto-brochures.com/makes/Hyundai/Elantra/Hyundai_US%20Elantra_2018.pdf) as a secondary reference. Displays are illustrative. The paint is a visual match under outdoor light, with no measured color sample.
+
+### Rebuild the close-up models
+
+```
+pip install bpy numpy numba scipy scikit-image shapely manifold3d mapbox_earcut fast-simplification embreex
+node tools/unpack_body.mjs                 # only for the body, doors, hood, trunk, glass and lamps
+python blender/parts/build.py alternator   # no name = all parts
+node tools/pack_parts.mjs alternator       # writes parts/alternator.js
+node tools/part_sheet.cjs sheet.jpg alternator   # contact sheet to look at
+```
+
+Each part is a function in `blender/parts/p_*.py` that adds named pieces with a note, a material and a take-apart direction. Sizes are millimeters; the engine's timing end is at -x and the front of the car at +z. The shapes were modelled from photos, parts diagrams and the known sizes (bore, stroke, tire and rotor size). They are not Hyundai's factory CAD, so hidden details and exact dimensions can differ.
 
 ### Rebuild the packed Cycles scene
 

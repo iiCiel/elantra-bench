@@ -82,7 +82,7 @@ function carFrame(page, ids = EXTERIOR) {
     }
     const st = document.getElementById('stage').getBoundingClientRect();
     const chips = document.getElementById('chips').getBoundingClientRect();
-    const dock = document.querySelector('#stage .dock').getBoundingClientRect();
+    const dock = document.querySelector('#stage .dock:not(.cuDock)').getBoundingClientRect();
     const free = { x0: Math.max(st.left, cr.left), x1: Math.min(st.right, cr.right), y0: Math.max(cr.top, chips.bottom), y1: Math.min(cr.bottom, dock.top) };
     return { rect: r, free, verts };
   }, ids);
@@ -236,6 +236,29 @@ async function sideBrightness(page, png) {
   await wait(2000);
   ok('engine view', await page.evaluate(() => window.__bench.S.view === 'engine'));
   await page.screenshot({ path: path.join(shots, 'desktop-engine-exploded.png') });
+  // Close-ups: every part opens its own detailed model, and the way back works
+  await page.evaluate(() => { __bench.S.explode = 0; __bench.setView('car'); }); await wait(2500);
+  const warns = []; const onWarn = (m) => { if (/close-up/.test(m.text())) warns.push(m.text()); }; page.on('console', onWarn);
+  await page.evaluate(() => __bench.openPiece('bearings')); await page.waitForFunction(() => __bench.CU.C.ready, null, { timeout: 60000 });
+  ok('close-up opens the wheel bearing', await page.evaluate(() => !document.getElementById('cu').hidden && document.getElementById('cuName').textContent.includes('bearings') && __bench.CU.C.pieces.length >= 8));
+  await wait(1500); await page.screenshot({ path: path.join(shots, 'desktop-closeup.png') });
+  await page.evaluate(() => { const r = document.getElementById('cuApart'); r.value = 100; r.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(2500);
+  ok('take apart spreads the pieces and numbers them', await page.evaluate(() => __bench.CU.C.apart > .9 && document.querySelectorAll('#cuPins .cuPin').length === __bench.CU.C.pieces.length));
+  await page.screenshot({ path: path.join(shots, 'desktop-closeup-apart.png') });
+  await page.click('#cuReset'); await page.click('#cuCut'); await wait(1500);
+  ok('cut open', await page.evaluate(() => __bench.CU.C.cut)); await page.screenshot({ path: path.join(shots, 'desktop-closeup-cut.png') });
+  await page.click('#cuVars [data-v="1"]'); await page.waitForFunction(() => __bench.CU.C.ready && __bench.CU.C.v === 1, null, { timeout: 60000 });
+  ok('rear hub is its own model', await page.evaluate(() => document.querySelector('#cuVars [data-v="1"]').getAttribute('aria-pressed') === 'true'));
+  await page.keyboard.press('Escape');
+  ok('Escape goes back to the car', await page.evaluate(() => !__bench.CU.C.open && document.getElementById('cu').hidden));
+  await wait(800); const at = await page.evaluate(() => { const B = __bench; B.setTab('part'); B.select(null); B.scene.updateMatrixWorld(true); const g = B.parts.wheelsF.group, b = new B.THREE.Box3(); let best = null; g.traverse((o) => { if (o.isMesh) { const c = new B.THREE.Box3().setFromObject(o).getCenter(new B.THREE.Vector3()); if (!best || c.x > best.x) best = c; } }); const p = best.project(B.camera), r = document.getElementById('c').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; });
+  await page.mouse.click(...at); await wait(500);
+  ok('clicking a part on the car opens its close-up', await page.evaluate(() => __bench.CU.C.open && ['wheelsF', 'brakesF', 'bearings'].includes(__bench.CU.C.id)));
+  await page.keyboard.press('Escape');
+  const every = await page.evaluate(async () => { const B = __bench, bad = []; let pieces = 0; for (const id of Object.keys(B.parts)) { B.openPiece(id); const t0 = performance.now(); while (!B.CU.C.ready && !B.CU.C.err && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 30)); if (!B.CU.C.ready || !B.CU.C.pieces.length || B.CU.C.id !== id) bad.push(id); else pieces += B.CU.C.pieces.length; } B.closePiece(); return { bad, n: Object.keys(B.parts).length, pieces }; });
+  ok(`all ${every.n} parts have a close-up (${every.pieces} pieces)`, every.bad.length === 0); if (every.bad.length) console.log('  missing:', every.bad.join(', '));
+  ok('close-ups use only known materials', warns.length === 0); if (warns.length) console.log([...new Set(warns)].join('\n')); page.off('console', onWarn);
+
   ok('no sideways scroll (desktop)', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.close();
 
@@ -251,6 +274,9 @@ async function sideBrightness(page, png) {
   const r4 = (o) => [o.x0, o.y0, o.x1, o.y1].map((v) => Math.round(v)).join(',');
   console.log(`phone car box ${r4(fr.rect)} inside clear stage ${r4(fr.free)} (${fr.verts} vertices)`);
   ok('whole car inside the phone frame', fr.verts > 1000 && inside);
+  await page.evaluate(() => __bench.openPiece('alternator')); await page.waitForFunction(() => __bench.CU.C.ready, null, { timeout: 60000 }); await wait(1500);
+  ok('phone close-up fits', await page.evaluate(() => { const s = document.getElementById('stage').getBoundingClientRect(); return [...document.querySelectorAll('#cu .cuTitle, #cuClose, #cu .cuDock, #cuMap')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= s.left && r.right <= s.right && r.bottom <= s.bottom; }) && document.documentElement.scrollWidth <= innerWidth; }));
+  await page.screenshot({ path: path.join(shots, 'phone-closeup.png') }); await page.click('#cuClose'); await wait(300);
   await page.click('#studioBtn');
   await page.click('[data-angle=side]');
   await page.screenshot({ path: path.join(shots, 'phone-studio.png') });
