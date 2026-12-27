@@ -148,6 +148,7 @@ async function sideBrightness(page, png) {
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__bench, null, { timeout: 30000 });
     await page.waitForFunction(() => window.__bench.bodyGLB(), null, { timeout: 30000 }); // Blender body loaded (or failed and kept the procedural one)
+    await page.waitForFunction(() => window.__bench.scenery(), null, { timeout: 60000 }); // the background comes after the car
     await wait(4000);
     await glSettled(page);
     return page;

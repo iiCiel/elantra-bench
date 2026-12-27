@@ -96,7 +96,7 @@ export function initCloseup(ctx) {
   const loader = () => loaderP ||= (async () => { const dl = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'); if (decoder) dl._loadLibrary = async (n, t) => t === 'arraybuffer' ? Uint8Array.from(atob(decoder[n]), (c) => c.charCodeAt(0)).buffer : decoder[n]; return new GLTFLoader().setDRACOLoader(dl); })();
   function load(id) {
     if (cache.has(id)) return cache.get(id);
-    const p = new Promise((ok, no) => { waiting.set(id, { ok }); const s = document.createElement('script'); s.src = base + id + '.js?v=' + (ctx.version || 1); s.onerror = () => { s.remove(); no(new Error('missing')); }; s.onload = () => s.remove(); document.head.appendChild(s); })
+    const p = Promise.resolve(ctx.ready).then(() => new Promise((ok, no) => { waiting.set(id, { ok }); const s = document.createElement('script'); s.src = ctx.url ? ctx.url(base + id + '.js') : base + id + '.js'; s.onerror = () => { s.remove(); no(new Error('missing')); }; s.onload = () => s.remove(); document.head.appendChild(s); }))
       .then(async (buf) => { waiting.delete(id); return (await loader()).parseAsync(buf, ''); });
     cache.set(id, p); p.catch(() => cache.delete(id));
     if (cache.size > 12) { const k = cache.keys().next().value; if (k !== id) cache.delete(k); } return p;

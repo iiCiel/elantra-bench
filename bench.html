@@ -70,6 +70,9 @@ button,input{font:inherit;color:inherit}
   padding:4px 9px;border-radius:6px;white-space:nowrap}
 .pin::after{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom:0;border-top-color:var(--fg)}
 
+.netPill{position:absolute;top:48px;right:10px;z-index:5;display:flex;align-items:center;gap:8px;max-width:min(330px,calc(100% - 20px));background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:7px 8px 7px 12px;font-size:12.5px;line-height:1.35}
+.netPill[hidden]{display:none}.netPill .btn{flex:none}
+.netLine{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:9px 10px 9px 13px;font-size:13px}.netLine[hidden]{display:none}.netLine .btn{flex:none}
 .dock{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
   background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .dock label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);flex:1 1 140px;min-width:0}
@@ -215,7 +218,7 @@ a{color:var(--accent)}
 .studioTools{display:none}
 body.inStudio{overflow:hidden}
 .stage.studio{position:fixed;inset:0;z-index:50;height:100dvh;min-height:0;border:0;border-radius:0}
-.stage.studio :is(.chips,.dock,.pin){display:none}
+.stage.studio :is(.chips,.dock,.pin,.netPill){display:none}
 .stage.studio .studioTools{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));padding:6px;gap:4px;border-radius:12px;box-shadow:0 4px 20px #12223825;background:var(--surface);white-space:nowrap}
 .studioTools button{padding:8px 12px}
 @media(max-width:510px){.stage.studio .studioTools{max-width:97%;width:max-content;flex-wrap:wrap;justify-content:center}.studioTools button{padding:7px 4px;font-size:11px}}
@@ -224,7 +227,7 @@ body.inStudio{overflow:hidden}
 .cu{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px;gap:8px;z-index:4}
 .cu[hidden]{display:none}
 .cu>*{pointer-events:auto}
-.stage.closeup :is(.chips,.hud,.pin,.dock:not(.cuDock)){display:none!important}
+.stage.closeup :is(.chips,.hud,.pin,.netPill,.dock:not(.cuDock)){display:none!important}
 .cuHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
 .cuHead>*{pointer-events:auto}
 .cuTitle{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:9px 13px;max-width:min(420px,66%)}
@@ -335,6 +338,7 @@ body.inStudio{overflow:hidden}
       <div class="chips" id="chips"></div>
       <div class="hud" id="hud" aria-hidden="true"></div>
       <div class="pin" id="pin" hidden></div>
+      <div class="netPill" id="netPill" role="status" hidden></div>
       <div class="dock">
         <button class="btn" id="play" aria-pressed="true">Pause</button>
         <label for="explode"><span>Explode</span><input id="explode" type="range" min="0" max="100" value="0"></label>
@@ -382,6 +386,7 @@ import { WHERE, find, indexParts } from "./find.js";
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
+import * as NET from './offline.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1056,7 +1061,7 @@ function setupStreet() {
       }`
   }));
   backdrop.userData.noAO = true; backdrop.userData.noPick = true;
-  backdrop.renderOrder = -50;
+  backdrop.renderOrder = -50; delete window.__sky;
   scene.add(backdrop);
   // A 3 m scan at its real-world scale. Fade the far edge into the panorama.
   const maps = window.__street.map(src=>{
@@ -1064,6 +1069,7 @@ function setupStreet() {
     t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(8,8); t.anisotropy=8;
     return t;
   });
+  delete window.__street;
   maps[0].colorSpace = THREE.SRGBColorSpace;
   const mask=document.createElement('canvas'); mask.width=mask.height=256;
   const g=mask.getContext('2d'), fade=g.createRadialGradient(128,128,67,128,128,127);
@@ -3159,7 +3165,13 @@ function readTheme() {
   hemi.intensity = dark ? 0.22 : 0.32;
   order.forEach((id) => { const p = parts[id]; if (p.lineMat) p.lineMat.color = new THREE.Color(dark ? '#c8d4de' : '#1b2631'); });
 }
-setupStreet();
+// Straight away when it is on the device or the page runs from disk; otherwise the car comes first and the background follows.
+const sceneryKept = !NET.canKeep || await NET.has(NET.SCENERY); if (sceneryKept) await NET.loadScenery();
+let sceneryIn = false; setupStreet();
+function applyScenery() { // the background arrived after the car: light and coat the car with it
+  sceneryIn = false; setupStreet(); if (themeDark !== null) setEnv(themeDark); stageForView();
+  scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.userData?.finish) m.needsUpdate = true; });
+}
 readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readTheme);
 new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -3214,7 +3226,7 @@ canvas.addEventListener('pointerup', (e) => {
 function isShown(o) { while (o) { if (o.visible === false) return false; o = o.parent; } return true; }
 
 /* close-up of the actual piece */
-const CU = initCloseup({ renderer, stage, canvas, decoder: window.__decoder, onChange: (why) => cuUI(why), pad: () => [$('cu').querySelector('.cuHead').offsetHeight * .6, $('cu').querySelector('.cuDock').offsetHeight + 14] }); let cuGuard = false;
+const CU = initCloseup({ ready: NET.ready, url: NET.url, renderer, stage, canvas, decoder: window.__decoder, onChange: (why) => cuUI(why), pad: () => [$('cu').querySelector('.cuHead').offsetHeight * .6, $('cu').querySelector('.cuDock').offsetHeight + 14] }); let cuGuard = false;
 controls.enabled = true;
 // Some cards cover two different pieces (front and rear). Open the one that was tapped.
 const variantAt = (id, pt) => ['bearings', 'lights', 'doors', 'glass'].includes(id) && pt && pt.z < (id === 'doors' ? AXZ - 15.6 : AXZ - WB / 2) ? 1 : 0;
@@ -3236,6 +3248,7 @@ new ResizeObserver(resize).observe(stage);
 
 let last = performance.now();
 function frame(now) {
+  if (sceneryIn && !CU.C.open && !CU.C.paused) applyScenery();
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);
   if (CU.C.open) { CU.frame(dt); cuPins(); requestAnimationFrame(frame); return; } // the car waits while one piece is on the bench
   let dTheta = 0;
@@ -3460,6 +3473,7 @@ $('studioBtn').onclick = () => {
 };
 document.querySelectorAll('[data-angle]').forEach(btn=>btn.onclick=()=>studioAngle(btn.dataset.angle));
 $('surroundings').onclick = () => {
+  if (!panorama) { getScenery(); return; }
   outdoors = !outdoors; press('surroundings',outdoors);
 };
 $('studioLights').onclick = () => { setOpen('lights',!S.lights); press('studioLights',S.lights); };
@@ -3559,6 +3573,20 @@ function partList() {
 function bay(ids, one) {
   return `<div class="bay"><img src="${PHOTO}" alt="Your engine bay from the front, hood open" width="960" height="540">${ids.map((id) => `<button class="spot${one ? ' one' : ''}" style="left:${SPOTS[id][0]}%;top:${SPOTS[id][1]}%" data-part="${id}" aria-label="${esc(parts[id].name)}" title="${esc(parts[id].name)}"></button>`).join('')}</div>`;
 }
+/* what is kept on this device (offline.js) */
+const netFiles = () => [NET.SCENERY, 'parts/_tools.js', ...Object.keys(parts).map((id) => 'parts/' + id + '.js')];
+let netFail = false, netStop = false, netSaving = null; // number done while saving everything
+function netPill(text, label, act) { const p = $('netPill'); p.hidden = !text; p.innerHTML = text ? `<span>${esc(text)}</span>` + (label ? `<button class="btn">${esc(label)}</button>` : '') : ''; const b = p.querySelector('button'); if (b) b.onclick = act; }
+async function getScenery() { if (panorama) return; netPill('Loading the background…'); if (await NET.loadScenery()) { sceneryIn = true; netPill(''); netLine(); } else netPill('The background could not be loaded.', 'Try again', getScenery); }
+async function netLine() {
+  const el = $('netLine'); if (!el || !NET.canKeep) return; const all = netFiles(), n = all.length;
+  const show = (t, b, act) => { const e = $('netLine'); if (!e) return; e.hidden = false; e.innerHTML = `<span>${t}</span>` + (b ? `<button class="btn">${b}</button>` : ''); const q = e.querySelector('button'); if (q) q.onclick = act; };
+  if (netSaving !== null) return show(`Saving ${netSaving} of ${n}…`, 'Stop', () => { netStop = true; NET.stopSaving(); });
+  const kept = new Set(await NET.kept(all)), left = all.filter((p) => !kept.has(p)); if (netSaving !== null) return netLine();
+  if (!left.length) return show('<b>Everything is saved on this device.</b> It opens without using data.');
+  const size = left.reduce((s, p) => s + NET.bytes(p), 0), some = [...kept].filter((p) => p.startsWith('parts/') && p !== 'parts/_tools.js').length;
+  show(`<b>${some} of ${n - 2} parts saved on this device.</b> A part is downloaded once, the first time you open it.${netFail ? ' Some could not be saved. Check the connection and try again.' : NET.metered() ? ' You are on mobile data now.' : ''}`, `Save all (${NET.mb(size)})`, async () => { netFail = netStop = false; netSaving = kept.size; netLine(); const ok = await NET.saveAll(all, (k) => { netSaving = k; netLine(); }); netSaving = null; netFail = !ok && !netStop; if (ok && !panorama) getScenery(); netLine(); });
+}
 function renderPart() {
   if (FX) return renderFix(); let h = findBox();
   if (S.sel) {
@@ -3582,10 +3610,11 @@ function renderPart() {
   } else {
     h += `<div><div class="eyebrow">Your car</div><h2>2018 Elantra SEL · Nu 2.0 G4NH</h2></div>
     <p class="muted">Tap any part in 3D or pick one below. Drag to orbit, pinch or scroll to zoom. Open the hood, doors or trunk, switch the body to see-through or off to look underneath, and use Explode to pull everything apart.</p>
+    <div class="netLine" id="netLine" hidden></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Your engine bay</div>${bay(Object.keys(SPOTS).filter((k) => k !== 'hood'), false)}<p class="caption" style="margin-top:6px">Tap a dot to find that part in 3D. Photo taken facing the car, so the passenger side is on the left.</p></div>`;
   }
   h += partList();
-  pane.innerHTML = h; drawHits(); markFault();
+  pane.innerHTML = h; drawHits(); markFault(); netLine();
 }
 
 const issueRefs={
@@ -3920,7 +3949,7 @@ function finishExterior(mat,key) {
   if (mat.userData.finish || !['tyre_rubber','lamp_tail','paint','glass','lens_clear'].includes(key)) return;
   mat.needsUpdate=true;
   mat.userData.finish=key;
-  mat.customProgramCacheKey=()=> 'finish-'+key;
+  mat.customProgramCacheKey=()=> 'finish-'+key+(panorama?'-street':'');
   mat.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 panelPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n panelPoint = position;');
@@ -4260,6 +4289,8 @@ render();
 cuOn = true; cuTheme();
 requestAnimationFrame(frame);
 document.getElementById('loading').hidden = true;
+NET.whenNew(() => netPill('A new version is ready.', 'Reload', () => location.reload()));
+if (!panorama && NET.canKeep) { if (NET.metered()) netPill('You are on mobile data, so the background is left out.', `Load it (${NET.mb(NET.bytes(NET.SCENERY))})`, getScenery); else getScenery(); }
 // Shared diagnosis URLs open the same card and 3D focus as a search result.
 const requestedGuide=new URLSearchParams(location.search).get('issue');
 if(requestedGuide){
@@ -4272,5 +4303,5 @@ if(requestedGuide){
 }
 indexParts(parts);
 const wantPart = new URLSearchParams(location.search).get('part'); if (wantPart && parts[wantPart]) { const q = new URLSearchParams(location.search), num = (k) => q.has(k) ? Math.max(0, +q.get(k) - 1 || 0) : -1; openAt(wantPart, { v: +q.get('v') || 0, fault: num('broken'), fix: num('fix'), piece: num('piece') }); }
-window.__bench = { FAULTS, SOUNDS, COMMON, WHERE, find, stepsOf, startFix, fixGo, endFix, showFault, openAt, fx: () => FX, CU, openPiece, closePiece, bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, guides, prices, videos, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+window.__bench = { NET, scenery: () => !!panorama, netFiles, FAULTS, SOUNDS, COMMON, WHERE, find, stepsOf, startFix, fixGo, endFix, showFault, openAt, fx: () => FX, CU, openPiece, closePiece, bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, guides, prices, videos, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>

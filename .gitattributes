@@ -1,0 +1,5 @@
+# sw.js checks these files byte for byte, so Git must not change their line endings.
+index.html text eol=lf
+sw.js text eol=lf
+assets/*.js text eol=lf
+parts/*.js text eol=lf
