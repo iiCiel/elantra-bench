@@ -233,17 +233,11 @@ def wheel(P, front):
     s.rev([(216, 82), (219, 78), (217, 72), (206, 70), (204, 50), (188, 34), (184, 0), (190, -34), (204, -50), (206, -70), (217, -74), (218, -81), (212, -82), (201, -72), (198, -52), (184, -36), (178, 0), (181, 34), (196, 56), (200, 72)], rnd=.6, k=2)
     face = lambda r: np.interp(r, [0, 40, 80, 130, 175, 205], [44, 44, 52, 62, 68, 70])
     s.rev([(0, 10), (76, 10), (84, 20), (80, 46), (56, 48), (40, 44), (0, 44)], rnd=2, k=4)
-    for a in range(5):
-        c = 90 + a * 72
-        for q in (-1, 1):
-            rs = np.linspace(56, 196, 16); sp = [((r * cos(c + q * np.interp(r, [56, 196], [13, 12.5]))), (r * sin(c + q * np.interp(r, [56, 196], [13, 12.5]))), face(r) - 15) for r in rs]
-            for r, p in zip(rs[:-1], sp[:-1]): pass
-            e = c + q * 12.8; u = poly([(50, -13), (200, -15.5), (200, 15.5), (50, 13)]); s.ext(uni(mov(u, a=e)), 16, 60, 5, 'z', k=8)
-    top = [(r, face(r) + 1) for r in (0, 40, 80, 130, 175, 205)]; s.cut('rev', [(r, z) for r, z in top[1:]] + [(205, 100), (36, 100)], rnd=0, k=3)
+    pol = lambda r, a: (r * cos(a), r * sin(a)); lug = uni(*[circ(20, *pol(57.15, 54 + a * 72)) for a in range(5)])
+    web = uni(circ(47), lug, *[poly([pol(r, 90 + a * 72 + q * t) for r, t in ((30, 6), (46, 4), (85, 4.4), (140, 5.4), (204, 5.9), (204, 15.4), (150, 16.6), (100, 19.5), (70, 25), (46, 36))]) for a in range(5) for q in (-1, 1)])  # flat wedges, narrow slot inside a pair, wide window between pairs: traced from the photos
+    s.ext(soft(web, 2.5, .6), 18, 100, 1.2, 'z', k=2)
+    top = [(r, face(r) + 1) for r in (0, 40, 80, 130, 175, 205)]; s.cut('rev', top + [(205, 104), (0, 104)], rnd=0, k=1.2)
     s.cut('rev', [(86, -90), (178, -90), (178, 20), (150, 34), (110, 24), (86, 10)], rnd=4, k=5).cut('rev', [(0, -90), (72, -90), (72, -4), (60, 6), (0, 6)], rnd=2, k=3)
-    for a in range(5):
-        c = 90 + a * 72
-        for q in (-1, 1): e = c + q * 12.8; s.cut('cap', [(98 * cos(e), 98 * sin(e), face(98) + 3), (190 * cos(e + q * .8), 190 * sin(e + q * .8), face(190) + 3)], [3, 5], k=3)
     for a in range(5): c = 54 + a * 72; x, y = 57.15 * cos(c), 57.15 * sin(c); s.cut('cyl', (x, y, 26), (x, y, 90), 14.5, 16, rnd=1, k=2).cut('cyl', (x, y, -20), (x, y, 60), 7.2, rnd=.1)
     s.cut('cyl', (0, 0, -90), (0, 0, 90), 29, rnd=.2).cut('cyl', (186 * cos(18) * 1.02, 186 * sin(18) * 1.02, 40), (215 * cos(18), 215 * sin(18), 66), 5.6, rnd=.1)
     P.add('Alloy rim', s.mesh(150000), 'rim', note='16 x 6.5 inch, five pairs of spokes. A bent lip loses air slowly and shakes at speed.')

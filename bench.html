@@ -1340,7 +1340,7 @@ const M = {
   bayInner: std({ color: 0x15171a, metalness: 0.1, roughness: 0.9, side: THREE.BackSide }),
   hoodInner: std({ color: 0x4a4d52, roughness: 0.9, normalMap: T.fabricN, side: THREE.BackSide }),
   headliner: std({ color: 0x8f949a, roughness: 0.95, normalMap: T.fabricN, side: THREE.BackSide }),
-  seamBack: std({ color: 0x050506, roughness: 0.9 }),
+  seamBack: std({ color: 0x050506, roughness: 0.95, envMapIntensity: .15 }),
   doorCard: std({ color: 0x2b2e33, roughness: 0.75, normalMap: T.grainN, side: THREE.BackSide }),
   carpet: std({ color: 0x151619, roughness: 1, normalMap: T.fabricN, side: THREE.BackSide }),
   under: std({ color: 0x1b1d20, roughness: 0.9, normalMap: T.grainN }),
@@ -1355,32 +1355,35 @@ const M = {
   dashTrim: std({ color: 0x5d6268, metalness: 0.5, roughness: 0.5 }), // round 2: dash wing/rings, dimmer than satinChrome so they don't streak through the windshield
   chrome: std({ color: 0xffffff, metalness: 1, roughness: 0.06 }),
   satinChrome: std({ color: 0xc1c6cd, metalness: .94, roughness: 0.164 }),
-  glassInside: std({color:0x0a1118,transparent:true,opacity:.68,depthWrite:false,side:THREE.BackSide,envMapIntensity:.12}),
-  glass: phys({ color: 0x0a1217, roughness: 0.053, transparent: true, opacity: 0.74, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .24 }),
+  glassInside: std({color:0x0d1514,transparent:true,opacity:.36,depthWrite:false,side:THREE.BackSide,envMapIntensity:.12}),
+  glass: phys({ color: 0x121b1a, roughness: 0.053, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .24 }),
   lens: phys({ color: 0xffffff, metalness: 0, roughness: 0.01, transparent: true, opacity: 0.16, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.8 }),
-  redLens: phys({ color: 0x7f0009, metalness: 0, roughness: 0.05, transparent: true, opacity: .51, clearcoat: .78, depthWrite:false, emissive: 0x6b0008, emissiveIntensity: .19 }),
+  redLens: phys({ color: 0x5a0007, metalness: 0, roughness: 0.05, transparent: true, opacity: .62, clearcoat: .78, depthWrite:false, emissive: 0x6b0008, emissiveIntensity: .10 }),
   housing: std({ color: 0x0d0e10, roughness: 0.5, side: THREE.DoubleSide }),
   // Blender headlamp: a faint lens (the shared 'lens' washed the whole lamp out to a flat gray blob) over a chrome reflector bowl
   markerCore: phys({color:0xb13f01,roughness:.19,emissive:0xff4201,emissiveIntensity:.46}),
-  parkingCore: phys({color:0xc27615,roughness:.14,emissive:0xff6604,emissiveIntensity:14}),
+  parkingCore: phys({color:0xd8d4cc,roughness:.14,emissive:0xffc890,emissiveIntensity:.25}),
+  drlStrip: phys({color:0xe9eef2,metalness:.12,roughness:.24,clearcoat:.8,emissive:0xe8f0ff,emissiveIntensity:.62}),
   opal: phys({color:0xd0dce1,metalness:.53,roughness:.14,clearcoat:.8}),
   lampLens: phys({ color: 0x303844, metalness: 0, roughness: 0.07, transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.55 }),
   graphite: std({color:0x393d42,metalness:.62,roughness:.33,side:THREE.DoubleSide}),
+  lampFacet: std({color:0x7d8288,metalness:.92,roughness:.24,envMapIntensity:.7,side:THREE.DoubleSide}),
   highReflector: std({color:0xe3e5e7,metalness:.94,roughness:.145,side:THREE.DoubleSide}),
   reverseLamp: phys({color:0xc4c6c4,metalness:.68,roughness:.22,clearcoat:1,side:THREE.DoubleSide}),
   optic: phys({color:0x20262e,metalness:.4,roughness:.095,clearcoat:1,side:THREE.DoubleSide}),
   beam: phys({color:0x29313c,metalness:.52,roughness:.11,clearcoat:1,emissive:0xffdd92,emissiveIntensity:16,side:THREE.DoubleSide}),
   lampInner: std({ color: 0x262934, metalness: 0.48, roughness: 0.37, side: THREE.DoubleSide }),
-  tailHouse: std({ color: 0x62040a, metalness: 0.36, roughness: 0.4, side: THREE.DoubleSide }),
+  tailHouse: std({ color: 0x2c0306, metalness: 0.36, roughness: 0.4, side: THREE.DoubleSide }),
   reflector: std({ color: 0xffffff, metalness: 1, roughness: 0.08 }),
   drl: std({ color: 0xf5f8ff, emissive: 0xeaf2ff, emissiveIntensity: 3.2, roughness: 0.3 }),
-  tailLed: std({ color: 0x610407, emissive: 0xa70001, emissiveIntensity: .24, roughness: .215, metalness:.38 }),
+  tailPad: std({ color: 0x7a0a10, emissive: 0x5a0004, emissiveIntensity: .35, roughness: .3, metalness: .3, side: THREE.DoubleSide }),
+  tailLed: std({ color: 0x8c0a0c, emissive: 0xe01008, emissiveIntensity: .8, roughness: .215, metalness:.38 }),
   amber: std({ color: 0xa84002, emissive: 0xff4502, emissiveIntensity: 0.30, roughness: 0.3 }),
   honey: std({ color: 0xffffff, map: T.honeyMap, normalMap: T.honeyN, normalScale: v2(1.2), roughness: 0.32, metalness: 0.1 }),
   plate: std({ color: 0xffffff, map: T.plate, roughness: 0.5, metalness: 0.2 }),
   plateBlank: std({ color: 0xd2d4d8, roughness: 0.4, metalness: 0.2 }), // Blender body's plate blank (no texture UVs), was falling back to paint
   tire: std({ color: 0x202124, roughness: 0.84, normalMap: T.tread, normalScale: v2(.84) }),
-  rim: phys({ color: 0x828995, metalness: 0.76, roughness: 0.29, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
+  rim: phys({ color: 0x6b6c6f, metalness: 0.72, roughness: 0.36, clearcoat: 0.25, clearcoatRoughness: 0.3 }), // round 3: gunmetal satin like r07 (was bright silver)
   rimDark: std({ color: 0x2b2e33, metalness: 0.7, roughness: 0.4 }),
   rotor: std({ color: 0x8e9499, metalness: 1, roughness: 0.42, roughnessMap: T.brushR }),
   rotorHat: std({ color: 0x5d544e, metalness: 0.7, roughness: 0.65, normalMap: T.castN }),
@@ -1434,7 +1437,7 @@ const M = {
   seam: std({ color: 0x050607, roughness: 0.6 }),
   wiper: std({ color: 0x0e0f10, roughness: 0.5, metalness: 0.3 }),
 };
-M.markerCore.userData.glow = M.parkingCore.userData.glow = M.beam.userData.glow = true; M.amber.userData.glow = true; M.drl.userData.glow = true; M.tailLed.userData.glow = true; M.redLens.userData.glow = true; M.screen.userData.glow = true;
+M.drlStrip.userData.glow = M.markerCore.userData.glow = M.parkingCore.userData.glow = M.beam.userData.glow = true; M.amber.userData.glow = true; M.drl.userData.glow = true; M.tailLed.userData.glow = true; M.redLens.userData.glow = true; M.screen.userData.glow = true;
 
 /* ───────────────────────── Geometry helpers ───────────────────────── */
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -2376,6 +2379,10 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
   mesh(g, BODY.paint, m); mesh(g, BODY.paint, M.innerDark);
   mesh(g, BODY.paintBay, m); mesh(g, BODY.paintBay, M.bayInner);
   mesh(g, BODY.roof, m); mesh(g, BODY.roof, M.headliner);
+  { // the pan stays inside the bumpers and sills
+    const a = BODY.under.attributes.position, clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    for (let i = 0; i < a.count; i++) { const y = -(a.getZ(i) - AXZ), end = Math.max(0, y - 30, -5 - y); a.setX(i, clamp(a.getX(i), -7.6 + end * .5, 7.6 - end * .5)); a.setZ(i, AXZ - clamp(y, -6.6, 34)); if (y > 30) a.setY(i, Math.max(a.getY(i), GROUND + 2.7 + (Math.min(y, 34) - 30) * .2)); if (y < -5) a.setY(i, Math.max(a.getY(i), GROUND + 2.45)); }
+  }
   mesh(g, BODY.under, M.under); mesh(g, BODY.under, M.carpet);
   mesh(g, BODY.trim, M.trim); mesh(g, BODY.trim, M.innerDark);
   if (BODY.sail) { mesh(g, BODY.sail, M.sail); mesh(g, BODY.sail, M.innerDark); }
@@ -2417,7 +2424,7 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
   [-2.9, 3.2].forEach((x) => mesh(g, cylY(0.12, 0.12, 16), M.wiper, x, GROUND + TOP(ZB.COWL_B + 0.25) + 0.02, AXZ + ZB.COWL_B + 0.25));
   // wheelhouses: painted on the engine-bay side, black liner on the wheel side
   [[0, 1], [0, -1], [-WB, 1], [-WB, -1]].forEach(([za, sd]) => {
-    const front = za === 0, x0 = front ? 6.15 : 5.9, x1 = HW(za) - 0.3, L = x1 - x0;
+    const front = za === 0, x0 = front ? 6.15 : 5.9, x1 = 8.05, L = x1 - x0;
     const tub = new THREE.CylinderGeometry(ARCH_R + 0.25, ARCH_R + 0.25, L, 48, 1, true, Math.PI * 172 / 180, Math.PI * 196 / 180); tub.rotateZ(-Math.PI / 2);
     mesh(g, tub, M.under, sd * (x0 + L / 2), WY, AXZ + za); mesh(g, tub, M.wellIn, sd * (x0 + L / 2), WY, AXZ + za);
     const disc = new THREE.CircleGeometry(ARCH_R + 0.25, 48, -Math.PI * 8 / 180, Math.PI * 196 / 180); disc.rotateY(Math.PI / 2);
@@ -2431,20 +2438,20 @@ const bodyP = part('body', 'Body shell', 'body', { car: true, body: true, ex: [0
     // apron wall from the radiator support to the firewall, with its top flange
     const apron = extrX(poly([[-5.6, 3.4], [-5.6, 6.6], [2.7, 6.6], [2.7, 3.4]]), 0.08, 0); mesh(g, apron, M.bayPaintD, sd * 6.15, GROUND, AXZ);
     // upper apron leans out to the upper member, so from above you see mostly parts, not sheet metal
-    const up = new THREE.PlaneGeometry(8.3, 2.25, 1, 1); up.rotateY(Math.PI / 2); up.rotateZ(-sd * 0.62);
+    const up = new THREE.PlaneGeometry(8.3, 2.25, 1, 1); up.rotateY(Math.PI / 2); { const a = up.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) > 0) a.setY(i, a.getY(i) - (a.getZ(i) > 0 ? 1.15 : .15)); } up.rotateZ(-sd * 0.62); // follows the fender line down to the front
     mesh(g, up, M.bayPaintD, sd * 6.75, GROUND + 7.55, AXZ - 1.45);
-    mesh(g, tube([bayW(sd * 7.08, 6.67, 4.85), bayW(sd * 7.08, 7.37, 3.1), bayW(sd * 7.35, 8.62, -1.0), bayW(sd * 7.35, 8.66, -2.6)], 0.07, false, 24, 6), M.bayPaint);
+    mesh(g, tube([bayW(sd * 7.08, 6.67, 4.85), bayW(sd * 7.08, 7.37, 3.1), bayW(sd * 7.1, 8.45, -1.0), bayW(sd * 7.1, 8.5, -2.6)], 0.07, false, 24, 6), M.bayPaint);
     // upper member the fender bolts to: a narrow flange just inside the fender top
-    mesh(g, extrX(poly([[-4.5, 6.48], [-4.5, 6.76], [-1.5, 8.2], [2.7, 9.1], [2.7, 8.8], [-1.5, 7.9]]), 0.5, 0.02), M.bayPaint, sd * 7.29, GROUND, AXZ);
-    for (let k = 0; k < 4; k++) { const z = 4.4 - k * 2.2; bolts(g, [[sd * 7.29, GROUND + 6.55 + (4.4 - z) * 0.31, AXZ + z]]); }
+    mesh(g, extrX(poly([[-4.5, 6.48], [-4.5, 6.76], [-1.5, 8.2], [2.7, 9.1], [2.7, 8.8], [-1.5, 7.9]]), 0.5, 0.02), M.bayPaint, sd * 7.05, GROUND - .16, AXZ);
+    for (let k = 0; k < 4; k++) { const z = 4.4 - k * 2.2; bolts(g, [[sd * 7.05, GROUND + 6.39 + (4.4 - z) * 0.31, AXZ + z]]); }
     // strut tower: a pressed cone rising out of the wheelhouse, with the strut mount on top
-    const tw = new THREE.CylinderGeometry(0.9, 1.15, 1.75, 40, 1, true); mesh(g, tw, M.bayPaintD, sd * 6.75, GROUND + 7.72, AXZ - 0.15);
-    const cap = new THREE.RingGeometry(0.5, 0.9, 40); cap.rotateX(-Math.PI / 2); mesh(g, cap, M.bayPaintD, sd * 6.75, GROUND + 8.6, AXZ - 0.15);
-    mesh(g, cylY(0.55, 0.12, 32), M.rubber, sd * 6.75, GROUND + 8.62, AXZ - 0.15);
-    bolts(g, [0, 1, 2].map((k) => { const a = k * 2.094 + 0.5; return [sd * 6.75 + 0.75 * Math.cos(a), GROUND + 8.62, AXZ - 0.15 + 0.75 * Math.sin(a)]; }));
+    const tw = new THREE.CylinderGeometry(0.72, 1.0, 1.55, 40, 1, true); mesh(g, tw, M.bayPaintD, sd * 6.62, GROUND + 7.62, AXZ - 0.15);
+    const cap = new THREE.RingGeometry(0.4, 0.72, 40); cap.rotateX(-Math.PI / 2); mesh(g, cap, M.bayPaintD, sd * 6.62, GROUND + 8.4, AXZ - 0.15);
+    mesh(g, cylY(0.45, 0.12, 32), M.rubber, sd * 6.62, GROUND + 8.42, AXZ - 0.15);
+    bolts(g, [0, 1, 2].map((k) => { const a = k * 2.094 + 0.5; return [sd * 6.62 + 0.58 * Math.cos(a), GROUND + 8.42, AXZ - 0.15 + 0.58 * Math.sin(a)]; }));
     // black air guides / headlight brackets covering the front corners of the bay
     // Close the gap between the wheel tub and the lamp without covering the washer neck.
-    mesh(g,rbox(-1.03,1.03,2.02,2.53,-.8,.8,.18),M.blackPlastic,sd*7.13,0,3.16);
+    mesh(g,rbox(-.82,.82,1.92,2.43,-.8,.8,.18),M.blackPlastic,sd*6.72,0,3.16);
     mesh(g,rbox(-.77,.77,2.22,3.09,-.6,.65,.19),M.blackPlastic,sd*6.09,0,4.72);
     // headlight housing backs at the front corners
     mesh(g, cylZ(0.42, 0.25, 28), M.blackPlastic, sd * 5.4, GROUND + 6.55, AXZ + 5.4);
@@ -2713,8 +2720,7 @@ part('exhaustPipe', 'Exhaust pipe & muffler', 'exhaust', { car: true, ex: [0, -1
 
   mesh(g, tube([[0.3, -1.82, -18.2], [0.3, -1.75, -23], [0.5, -1.45, -27.5], [1.2, -1.1, -30.3]], 0.12, false, 40, 14), m);
   const muf = mesh(g, cylX(0.8, 5.2, 40), m, -0.2, -1.0, -31.4); muf.scale.set(1, 0.68, 1);
-  mesh(g, tube([[-2.8, -1.0, -31.4], [-3.6, -1.15, -33.2], [-3.7, -1.2, -36.2]], 0.12, false, 20, 14), m);
-  mesh(g, cylZ(0.17, 0.5, 24), M.satinChrome, -3.7, -1.2, -36.35);
+  mesh(g, tube([[-2.8, -1.0, -31.4], [-3.4, -1.0, -32.2], [-3.6, -1.02, -32.9], [-3.65, -1.25, -33.4]], 0.12, false, 20, 14), m);
   mesh(g, rbox(-0.9, 1.4, -1.55, -1.5, -16.0, -4.5, 0.05), M.heatShield);
   [[0.3, -1.45, -13.6], [0.3, -1.45, -18.2], [-2.2, -0.45, -31.4], [2.0, -0.45, -31.4]].forEach(([x, y, z]) => mesh(g, cylY(0.08, 0.6, 10), M.rubber, x, y, z));
 });
@@ -3920,9 +3926,9 @@ const CAR_LEN = 45.7, CAR_MID_Z = -14.45; // real 4.57 m sedan, centred over our
    Replaces the procedural shell, glass, lamps, doors, hood, trunk lid and wheels once it loads. The engine bay,
    wheelhouses, floor, brakes and every hinge stay as they are, so jobs and the hood/door animations keep working.
    The GLB is in metres, glTF y-up, front axle at the origin: page = (x*10, GROUND + y*10, AXZ + z*10). */
-const GLB_MAT = { marker_core:'markerCore',parking_core:'parkingCore',swept_trim:'opal', cut_metal:'satinChrome', graphite:'graphite', reflector_flutes:'highReflector', reverse_lamp:'reverseLamp',
+const GLB_MAT = { gap_black:'seamBack', paint_jamb:null, door_inner:'sail', marker_core:'markerCore',parking_core:'parkingCore',swept_trim:'drlStrip', cut_metal:'satinChrome', graphite:'graphite', reflector_flutes:'lampFacet', reverse_lamp:'reverseLamp',
   glass_projector:'optic', low_beam:'beam', paint: null, glass: 'glass', trim_black: 'trim', plastic_black: 'satinBlack', grille_black: 'honey', chrome: 'chrome', chrome_satin: 'satinChrome', chrome_frame: 'satinChrome', cowl_black: 'cowlBlack', plate: 'plateBlank',
-  lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_drl: 'drl',
+  lens_clear: 'lampLens', lamp_housing: 'lampInner', lamp_amber: 'amber', lamp_projector: 'reflector', lamp_tail: 'redLens', lamp_tail_inner: 'tailHouse', lamp_tail_led: 'tailLed', lamp_tail_pad: 'tailPad', lamp_drl: 'drl',
   reflector_red: 'redLens', wheelwell_liner: 'well', tyre_rubber: 'tire', rim_alloy: null, rim_inner: 'rimDark', mirror_glass: 'mirror' };
 const GLB_BACK = { body: 'innerDark', hood: 'hoodInner', trunk: 'innerDark', doors: 'doorCard' }; // inside faces, like the procedural panels
 const glbHide = { // procedural meshes the Blender body replaces (by source material); hinge arms, bay metal, floor and plates' brackets stay
@@ -3962,34 +3968,31 @@ function finishExterior(mat,key) {
       vec3 directionWS=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       vec2 skyUv=equirectUv(directionWS);
       float fresnel=.042+.958*pow(1.-cosine,5.);
-      vec3 gloss=textureLod(streetSky,skyUv,${key==='glass'?'.62':'1.04'}).rgb*fresnel;
+      vec3 gloss=textureLod(streetSky,skyUv,${key==='glass'?'2.2':'1.6'}).rgb*fresnel;
     ` : '';
     if (key==='lens_clear'||key==='paint') shader.uniforms.lampPower=lampPower;
     const finish = {
       // Warm light scatters in the cover over each projector and parking lamp.
       lens_clear: `vec2 lamp=vec2(abs(panelPoint.x),panelPoint.y);
-          vec2 offset=lamp-vec2(7.15,3.29);
+          vec2 offset=lamp-vec2(7.61,3.48);
           float r2=dot(offset,offset*vec2(1.8,1.));
-          vec2 amberOffset=(lamp-vec2(5.16,2.93))*vec2(1.1,1.7);
+          vec2 amberOffset=(lamp-vec2(5.86,3.22))*vec2(1.1,1.7);
           outgoingLight+=lampPower*step(0.,panelPoint.z)*(
-              vec3(1.,.645,.31)*(90.*exp(-18.*r2)+6.*exp(-3.6*r2))
-              +vec3(1.,.153,.004)*31.*exp(-4.*dot(amberOffset,amberOffset))
-              +vec3(1.,.123,.001)*49.*exp(-57.*dot(lamp-vec2(8.24,3.56),lamp-vec2(8.24,3.56))));`,
-      paint: coat ? `float top=smoothstep(.22,.93,inverseTransformDirection(normal,viewMatrix).y);
-            outgoingLight=outgoingLight*(1.-.54*fresnel)*mix(.74,.50,top)
-               +gloss*mix(vec3(.91,.96,1.),vec3(.29,.39,.65),top)
-               +diffuseColor.rgb*(.19+.26*pow(1.-cosine,3.));
-            // Ground-facing fascia reflects less sky. Fade the lamp spill into the surrounding paint.
-            float fascia=(1.-top)*smoothstep(2.,5.,panelPoint.z)*(1.-smoothstep(2.1,4.,panelPoint.y));
-            float flank=smoothstep(.65,.99,abs(inverseTransformDirection(normal,viewMatrix).x));
-            outgoingLight*=mix(vec3(1.),vec3(.73,.62,.49),flank*(1.-fascia));
-            outgoingLight*=mix(vec3(1.),vec3(.66,.38,.29),fascia);
+              vec3(1.,.80,.55)*(16.*exp(-22.*r2)+.8*exp(-5.*r2))
+              +vec3(1.,.72,.42)*.6*exp(-5.*dot(amberOffset,amberOffset))
+              +vec3(1.,.20,.01)*5.*exp(-40.*dot(lamp-vec2(8.28,3.64),lamp-vec2(8.28,3.64))));`,
+      // Metallic base plus a clear coat that mirrors the surroundings, with the grey of the road kept off the lower panels.
+      paint: coat ? `float up=inverseTransformDirection(normal,viewMatrix).y;
+            gloss=textureLod(streetSky,skyUv,2.8).rgb*fresnel;
+            float road=smoothstep(.02,-.22,directionWS.y);
+            outgoingLight=outgoingLight*(1.-fresnel)*mix(.92,.74,smoothstep(.3,.95,up))+gloss*mix(vec3(.86),vec3(.46,.49,.56),max(road,.55*smoothstep(.3,.95,up)))
+               +diffuseColor.rgb*(.10+.16*pow(1.-cosine,3.));
             vec2 xy=vec2(abs(panelPoint.x),panelPoint.y);
-            vec2 beam=xy-vec2(7.15,3.29), marker=xy-vec2(8.24,3.56), park=xy-vec2(5.16,2.93);
+            vec2 beam=xy-vec2(7.61,3.48), marker=xy-vec2(8.28,3.64), park=xy-vec2(5.86,3.22);
             outgoingLight+=lampPower*smoothstep(2.,4.,panelPoint.z)*(
-                vec3(1.,.49,.19)*.096*exp(-3.*dot(beam,beam))
-               +vec3(1.,.245,.02)*.092*exp(-7.*dot(marker,marker))
-               +vec3(1.,.193,.012)*.145*exp(-5.*dot(park,park)));` : '',
+                vec3(1.,.72,.45)*.05*exp(-3.*dot(beam,beam))
+               +vec3(1.,.245,.02)*.05*exp(-7.*dot(marker,marker))
+               +vec3(1.,.7,.4)*.02*exp(-5.*dot(park,park)));` : '',
       glass: coat ? `float a=diffuseColor.a;
           diffuseColor.a=min(.985,a+(1.-a)*fresnel);
           outgoingLight=outgoingLight*.53+gloss*.94/max(.1,diffuseColor.a);` : '',
@@ -4040,7 +4043,7 @@ async function loadBodyGLB() {
 
     parent.updateMatrix(); const off = parent === p.group ? new THREE.Vector3() : parent.position.clone(); geo.translate(-off.x, -off.y, -off.z);
     const key = (o.material && o.material.name || '').replace(/\.\d+$/, ''); const mk = GLB_MAT[key];
-    const src = mk === null || mk === undefined ? (key === 'paint' || key === 'rim_alloy' ? p.mat : (M[mk] || p.mat)) : M[mk];
+    const src = mk === null || mk === undefined ? (key === 'paint' || key === 'paint_jamb' || key === 'rim_alloy' ? p.mat : (M[mk] || p.mat)) : M[mk];
     const mat = glbAdopt(p, key === 'trim_black' && (/^door/.test(nm) || nm==='body') ? M.sail : src);
     if (key === 'grille_black') { mat.normalScale.setScalar(.22); mat.roughness = .55; }
     finishExterior(mat, key);
@@ -4073,26 +4076,6 @@ async function loadBodyGLB() {
       add(mat).renderOrder=2;
     } else add(mat);
     if (back && (key === 'paint' || key === 'trim_black')) { const bm = glbAdopt(p, M[back]); bm.polygonOffset = true; bm.polygonOffsetFactor = -2; bm.polygonOffsetUnits = -2; add(bm); } // round 3: the inside skin wins its z-fight with the tail lamp housing, which showed as red dashes in the rear glass
-    if (key === 'paint' && (/^door/.test(nm) || nm === 'hood' || nm === 'trunk')) { // dark skin 6 mm inside, so a shut line reads as a dark seam, not the light cabin showing through
-      const g2 = geo.clone(); const pa = g2.attributes.position, na = g2.attributes.normal;
-      for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) - na.getX(i) * 0.06, pa.getY(i) - na.getY(i) * 0.06, pa.getZ(i) - na.getZ(i) * 0.06);
-      const sm = add(glbAdopt(p, M.seamBack)); sm.geometry = g2; sm.castShadow = false;
-      if (/^door/.test(nm)) { // round 3: from inside the cabin the shut lines showed the sky as white streaks; a dark inner skin 2% larger than the door, pushed behind the door card, closes them
-        const g3 = geo.clone(); g3.computeBoundingBox(); const cc = g3.boundingBox.getCenter(new THREE.Vector3());
-        g3.translate(-cc.x, -cc.y, -cc.z); g3.scale(1, 1.035, 1.022); g3.translate(cc.x, cc.y, cc.z);
-        // Above the character line the belt curves inward. Follow it instead of
-        // letting the expanded jamb cut through the shoulder below the glass.
-        const jp = g3.attributes.position;
-        const side = Math.sign(cc.x + off.x);
-        for (let i=0; i<jp.count; i++) {
-          const shoulder = smooth(3.6,5.3,jp.getY(i)+off.y);
-          jp.setX(i,jp.getX(i)-side*(.085+.29*shoulder));
-          jp.setY(i,jp.getY(i)-.17*shoulder);
-        }
-        const jm = glbAdopt(p, M.seamBack); jm.polygonOffset = true; jm.polygonOffsetFactor = 2; jm.polygonOffsetUnits = 2;
-        const jb = add(jm); jb.geometry = g3; jb.castShadow = false; jb.name = 'glb:' + nm + ':jamb';
-      }
-    }
     p.cast = null;
   }
   if (!placed.length) { bodyGLB = { status: 'empty' }; return; }
@@ -4114,18 +4097,6 @@ async function loadBodyGLB() {
     m.userData.partId = p.id; m.name = name; m.receiveShadow = true; p.cast = null;
     return m;
   }
-  // Each perimeter follows its moving glass. Welded boundary edges avoid trim across triangles.
-  for (const pane of placed.filter(o=>o.material.side!==THREE.BackSide && /^glb:door.*:glass$/.test(o.name))) {
-    const border = new THREE.EdgesGeometry(pane.geometry,179);
-    const a = border.attributes.position, curves = [];
-    for(let i=0; i<a.count; i+=2) {
-      const start = V().fromBufferAttribute(a,i), end = V().fromBufferAttribute(a,i+1);
-      if (start.distanceToSquared(end)<1e-6) continue;
-      curves.push(new THREE.TubeGeometry(new THREE.LineCurve3(start,end),1,.065,8));
-    }
-    if (curves.length) detail(parts.doors,pane.parent,mergeGeometries(curves),M.sail,'Window seal');
-    border.dispose(); curves.forEach(g=>g.dispose());
-  }
   // Door furniture rides on the same pivot as its outer skin.
   for (const pivot of parts.doors.hinges) {
     const sd = Math.sign(pivot.position.x), front = pivot.position.z > -12;
@@ -4138,8 +4109,8 @@ async function loadBodyGLB() {
     // Taper the rear insert around the wheel well and sweep the top edge up into the belt line.
     const contour = [[-width,-2.49],[width-.52,-2.49],[width,-1.82],[width,2.54],
       [width-.68,2.78],[-width+.38,3.09],[-width,2.47]];
-    if (!front) contour.splice(2,1,[width-.9,-1.46],[width,.4]);
-    panel(extrX(poly(contour),.46,.11),8.13,1.91,mid,M.sail,'Door insert');
+    if (!front) contour.splice(1,2,[width-3.7,-2.44],[width-2.2,-1.46],[width-.55,.4]);
+    panel(extrX(poly(contour),.40,.11),7.98,1.91,mid,M.sail,'Door insert');
     const inset = poly([[-3.28,-.56],[-.68,-.56],[.93,-.11],[3.25,-.11],[3.25,.68],[2.45,.89],[-2.96,.84]]);
     panel(extrX(inset,.13,.09),7.95,3.16,mid,M.greyPlastic,'Door upholstery');
     panel(tube([[0,0,-2.6],[0,.04,-.8],[0,.68,.32],[0,.76,1.9]],.083),7.72,2.32,mid,M.sail,'Door pull');
@@ -4163,10 +4134,10 @@ async function loadBodyGLB() {
   fascia(rbox(-6.14,6.14,1.24,1.55,-36.66,-25.44,.13),lining,'Cargo floor');
   fascia(rbox(-5.82,5.82,1.38,3.43,-36.74,-36.35,.17),M.sail,'Cargo sill');
   for (const sd of [-1,1]) {
-    const wall = extrX(poly([[26,1],[36.55,1],[36.55,5.08],[31,5.95],[26,5.35]]),.29,.095);
-    fascia(wall.translate(sd*5.86,0,0),lining,'Cargo side lining');
+    const wall = extrX(poly([[26,1],[35.7,1],[35.7,3.5],[33.4,5.0],[30,5.3],[26,5.2]]),.29,.095);
+    fascia(wall.translate(sd*5.7,0,0),lining,'Cargo side lining');
     fascia(rbox(-.61,.61,1.38,3.87,-31.73,-25.85,.55).translate(sd*5.58,0,0),lining,'Wheel tub cover');
-    const seal = [[sd*5.8,3.48,-36.58],[sd*4.2,3.48,-36.58],[sd*1.7,3.48,-36.58],[0,3.48,-36.58]];
+    const seal = [[sd*5.5,3.48,-36.58],[sd*4.2,3.48,-36.58],[sd*1.7,3.48,-36.58],[0,3.48,-36.58]];
     fascia(tube(seal,.085,false,24,8),M.rubber,'Sill seal');
   }
   fascia(rbox(-1.6,1.6,-.27,1.32,7.53,7.83,.08), M.satinBlack, 'Front plate carrier');
