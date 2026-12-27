@@ -137,7 +137,9 @@ def channel(name, w=.022, d=.0125):  # the same behind the doors, as one clean s
     for _ in range(12): n[1:-1] = unit(.25 * n[:-2] + .5 * n[1:-1] + .25 * n[2:])
     for _ in range(3): P[1:-1] = .25 * P[:-2] + .5 * P[1:-1] + .25 * P[2:]
     s = unit(np.cross(n, unit(np.gradient(P, axis=0)))); m = grid(np.stack([P - s * w - n * (d + .006), P - s * w * .6 - n * d, P + s * w * .6 - n * d, P + s * w - n * (d + .006)], 1))
-    return m if (m.n.reshape(-1, 3) * n.mean(0)).sum() > 0 else m.flip()
+    v = m.v.copy()
+    for _ in range(4): k = TREE.query(v)[1]; v -= VN[k] * np.maximum(0, ((v - X[k]) * VN[k]).sum(1) + d * .8)[:, None]  # stays behind the skin where the panel folds over
+    m = Mesh(v, m.f, None, 60); return m if (m.n.reshape(-1, 3) * n.mean(0)).sum() > 0 else m.flip()
 
 # ── painted panels ──
 sheet('hood', 'hood', target=6000); sheet('body', 'bumperF', target=6500); sheet('body', 'side', target=11000); sheet('body', 'roof', target=2500, depth=.008); sheet('body', 'bumperR', target=7000)

@@ -208,6 +208,17 @@ async function sideBrightness(page, png) {
   ok('job removes wheels', await page.evaluate(() => window.__bench.parts.wheelsF.removeTo === 1));
   await page.screenshot({ path: path.join(shots, 'desktop-job.png') });
 
+  // Routine checks: every finding points at a real broken part, diagnosis and job, and a round can be walked and saved
+  const ck = await page.evaluate(() => { const B = __bench, bad = []; let n = 0; for (const c of B.CHECKS) { if (!c.ids.every((x) => B.parts[x])) bad.push(c.id + ' parts'); if (!c.how.length || !c.good.length || !c.bad.length) bad.push(c.id + ' empty'); for (const x of c.bad) { n++; if (!['ok', 'soon', 'stop'].includes(x.l) || !x.d.length) bad.push(c.id + ' level'); if (x.f && !B.FAULTS[x.f[0]]?.x.filter((q) => (q.v || 0) === x.f[1])[x.f[2]]) bad.push(c.id + ' fault ' + x.f); if (x.g && !B.DIAG.some((d) => d.id === x.g)) bad.push(c.id + ' diagnosis ' + x.g); if (x.j && !B.JOBS.some((j) => j.id === x.j)) bad.push(c.id + ' job ' + x.j); } } return { bad, n, c: B.CHECKS.length }; });
+  ok(`routine checks point at real parts, faults and jobs (${ck.c} checks, ${ck.n} findings)`, !ck.bad.length); if (ck.bad.length) console.log('  ' + ck.bad.join('\n  '));
+  await page.evaluate(() => localStorage.removeItem('checks')); await page.click('#tCheck'); await page.click('[data-run="fuel"]'); await wait(1500);
+  ok('a check opens the hood and lights up the part', await page.evaluate(() => __bench.S.hood && __bench.S.focusSet.has('dipstick')));
+  await page.click('[data-found="0"]'); await page.screenshot({ path: path.join(shots, 'desktop-check.png') });
+  ok('a finding shows what to do', (await page.textContent('.find.on')).includes('Do this')); await page.click('#ckNext');
+  for (let i = 0; i < 4; i++) { await page.click('#ckOk'); await wait(200); }
+  ok('the round ends with a summary', (await page.textContent('#pane h2')).includes('4 fine, 1 to sort out')); await page.click('#ckSave'); await wait(300);
+  ok('what you found stays on the list until fixed', await page.evaluate(() => { const v = () => JSON.parse(localStorage.getItem('checks')); const a = v().todo.length === 1 && !!v().last.fuel; document.querySelector('[data-fixed]').click(); return a && v().todo.length === 0; }));
+
   // Service log: logging an oil change moves the oil due mileage to that service + 7,500
   await page.evaluate(() => { localStorage.removeItem('svclog'); localStorage.setItem('miles', '40000'); window.__bench.setTab('spec'); });
   await page.fill('#logMiles', '38000'); await page.selectOption('#logWhat', 'oil'); await page.fill('#logNote', 'smoke test entry');
@@ -252,7 +263,8 @@ async function sideBrightness(page, png) {
   ok('rear hub is its own model', await page.evaluate(() => document.querySelector('#cuVars [data-v="1"]').getAttribute('aria-pressed') === 'true'));
   await page.keyboard.press('Escape');
   ok('Escape goes back to the car', await page.evaluate(() => !__bench.CU.C.open && document.getElementById('cu').hidden));
-  await wait(800); const at = await page.evaluate(() => { const B = __bench; B.setTab('part'); B.select(null); B.scene.updateMatrixWorld(true); const g = B.parts.wheelsF.group, b = new B.THREE.Box3(); let best = null; g.traverse((o) => { if (o.isMesh) { const c = new B.THREE.Box3().setFromObject(o).getCenter(new B.THREE.Vector3()); if (!best || c.x > best.x) best = c; } }); const p = best.project(B.camera), r = document.getElementById('c').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; });
+  for (let i = 0, last = ''; i < 40; i++) { const now = await page.evaluate(() => JSON.stringify([__bench.camera.position, __bench.S.explode].map((v) => v.x === undefined ? v : [v.x, v.y, v.z].map((n) => n.toFixed(2))))); if (now === last) break; last = now; await wait(700); } // a click only lands once the camera has settled
+  const at = await page.evaluate(() => { const B = __bench; B.setTab('part'); B.select(null); B.scene.updateMatrixWorld(true); const g = B.parts.wheelsF.group, b = new B.THREE.Box3(); let best = null; g.traverse((o) => { if (o.isMesh) { const c = new B.THREE.Box3().setFromObject(o).getCenter(new B.THREE.Vector3()); if (!best || c.x > best.x) best = c; } }); const p = best.project(B.camera), r = document.getElementById('c').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; });
   await page.mouse.click(...at); await wait(500);
   ok('clicking a part on the car opens its close-up', await page.evaluate(() => __bench.CU.C.open && ['wheelsF', 'brakesF', 'bearings'].includes(__bench.CU.C.id)));
   await page.keyboard.press('Escape');
