@@ -296,7 +296,7 @@ def fuelLines(P):
     P.view = dict(az=-28, el=26, nocut=True)
     # front of the car at -x
     base = lambda dz, dy=0: bend([(-1100, 160 + dy, 40 + dz), (-1000, 60 + dy, 30 + dz), (-880, 0 + dy, dz), (-300, 0 + dy, dz), (-100, 0 + dy, 60 + dz), (500, 0 + dy, 60 + dz), (700, 30 + dy, 110 + dz), (900, 60 + dy, 120 + dz)], 50)
-    for dz, r, mt, nm, nt, e in ((-26, 5, 'zinc', 'Fuel supply line', 'Steel pipe, about 50 psi. Rust under the plastic clips is where it fails in salt states. A wet spot or a smell: stop driving.', -40), (0, 4.4, 'galv', 'Vapour (EVAP) line', 'Takes fuel vapour from the charcoal canister to the purge valve. A leak sets codes P0442 or P0455.', 0), (24, 3, 'zincYellow', 'Rear brake lines', 'Run beside the fuel lines to the back wheels. Same rust, bigger danger: check them together.', 40)):
+    for dz, r, mt, nm, nt, e in ((-26, 5, 'zinc', 'Fuel supply line', 'Steel pipe, about 50 psi. Rust under the plastic clips is where it fails in salt states. A wet spot or a smell: stop driving.', -40), (0, 4.4, 'galv', 'Vapor (EVAP) line', 'Takes fuel vapour from the charcoal canister to the purge valve. A leak sets codes P0442 or P0455.', 0), (24, 3, 'zincYellow', 'Rear brake lines', 'Run beside the fuel lines to the back wheels. Same rust, bigger danger: check them together.', 40)):
         P.add(nm, join(sweep(base(dz), r, 16), *( [sweep(base(dz + 13), r, 16)] if r == 3 else [])), mt, ex=(0, e / 2, e * 1.6), note=nt)
     cl = SDF(1.2, 3).box((0, 2, 0), (26, 20, 96), 5)
     for dz, r in ((-26, 5.2), (0, 4.6), (24, 3.2), (37, 3.2)): cl.cut('cyl', (-30, 0, dz), (30, 0, dz), r, rnd=.1).cut('box', (0, -8, dz), (60, 14, r * 1.5), .5)

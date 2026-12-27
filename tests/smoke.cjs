@@ -257,6 +257,27 @@ async function sideBrightness(page, png) {
   await page.keyboard.press('Escape');
   const every = await page.evaluate(async () => { const B = __bench, bad = []; let pieces = 0; for (const id of Object.keys(B.parts)) { B.openPiece(id); const t0 = performance.now(); while (!B.CU.C.ready && !B.CU.C.err && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 30)); if (!B.CU.C.ready || !B.CU.C.pieces.length || B.CU.C.id !== id) bad.push(id); else pieces += B.CU.C.pieces.length; } B.closePiece(); return { bad, n: Object.keys(B.parts).length, pieces }; });
   ok(`all ${every.n} parts have a close-up (${every.pieces} pieces)`, every.bad.length === 0); if (every.bad.length) console.log('  missing:', every.bad.join(', '));
+  // Broken looks and fixes: every part has one, every step points at real pieces and parts, and all of them play through
+  const big = page.viewportSize(); await page.setViewportSize({ width: 700, height: 420 }); // small frames: software WebGL is slow
+  const data = await page.evaluate(async () => { const B = __bench, bad = [], T = await B.CU.load('_tools'), tools = T.scene.children.map((n) => n.userData.label); let faults = 0, steps = 0, heard = 0; const vids = new Set();
+    for (const id of Object.keys(B.parts)) { const F = B.FAULTS[id]; if (!F || !F.x.length) { bad.push(id + ' has no fault'); continue; } if (!B.WHERE[id]) bad.push(id + ' has no place'); const seen = {};
+      for (const x of F.x) { const i = seen[x.v] = (seen[x.v] ?? -1) + 1, tag = id + ':' + x.v + ':' + i; faults++; if (B.CU.C.id !== id || B.CU.C.v !== x.v) { B.openPiece(id, x.v); while (!B.CU.C.ready && !B.CU.C.err) await new Promise((r) => setTimeout(r, 30)); } const n = B.CU.C.pieces.length;
+        for (const k of ['t', 'look', 'hear', 'check', 'lv', 'tm', 'tools', 'd']) if (!x[k]) bad.push(tag + ' misses ' + k); for (const v of x.vids) if (!B.SOUNDS[v] && !B.videos[v]) bad.push(tag + ' sound ' + v); if (x.vids.length) heard++;
+        try { for (const s of B.stepsOf(x)) { steps++; for (const [, ids] of s.car) for (const c of ids) if (!B.parts[c]) bad.push(tag + ' step part ' + c); for (const [op, l, name] of s.a) { if (l !== 'all') for (const q of l) if (!(q >= 0 && q < n)) bad.push(tag + ' step piece ' + (q + 1)); if (op === '!' && !tools.includes(name)) bad.push(tag + ' tool ' + name); } }
+          B.showFault(i); if (!B.CU.C.pieces.some((p) => p.dmg || (p.mv || []).length || p.hidden)) bad.push(tag + ' shows no damage'); B.CU.frame(.016); B.startFix(i); const m = B.fx().steps.length; for (let k = 0; k < m; k++) { B.fixGo(k); if (B.CU.C.open && k === m - 1) B.CU.frame(.016); } if (B.CU.C.pieces.some((p) => p.offTo)) bad.push(tag + ' ends with pieces off'); if (B.fx().gone.size) bad.push(tag + ' ends with parts off the car: ' + [...B.fx().gone]); if (!B.CU.C.pieces.some((p) => p.isNew)) bad.push(tag + ' fixes nothing'); B.endFix(true); } catch (e) { bad.push(tag + ' ' + e.message); B.endFix(false); } } }
+    B.closePiece(); return { bad, faults, steps, heard }; });
+  await page.setViewportSize(big); await wait(500);
+  ok(`every part can break and be fixed (${data.faults} faults, ${data.steps} steps, ${data.heard} with recordings)`, !data.bad.length); if (data.bad.length) console.log('  ' + data.bad.join('\n  '));
+  ok('fix leaves the car whole', await page.evaluate(() => Object.values(__bench.parts).every((p) => p.removeTo === 0) && !__bench.S.focusSet && !document.body.classList.contains('injob')));
+  await page.emulateMedia({ colorScheme: 'light' }); await page.evaluate(() => { __bench.setTab('part'); __bench.openPiece('bearings', 0); }); await page.waitForFunction(() => __bench.CU.C.ready); await wait(300);
+  ok('sound titles are readable', await page.evaluate(() => { const b = document.querySelector('.fault [data-recording]'), lum = (c) => c.match(/[\d.]+/g).slice(0, 3).reduce((x, y) => x + +y, 0) / 3; return Math.abs(lum(getComputedStyle(b).color) - lum(getComputedStyle(b.closest('.fault')).backgroundColor)) > 100; }));
+  await page.keyboard.press('Escape'); await wait(300);
+  // Search
+  await page.evaluate(() => { __bench.setTab('part'); __bench.select(null); }); await page.fill('#findQ', 'weel bearing'); await wait(300);
+  ok('search finds the wheel bearing, typo and all', (await page.textContent('#hits')).includes('In the center of every wheel'));
+  ok('search knows everyday names', await page.evaluate(() => [['cv joint', 'axles'], ['rotor', 'brakesF'], ['motor mount', 'mounts'], ['clock spring', 'steeringWheel'], ['gas cap', 'fuelTank'], ['sparkplug', 'sparkplugs'], ['shock', 'struts'], ['serpentine belt', 'belt']].every(([q, id]) => __bench.find(q)[0]?.id === id)));
+  await page.click('#hits [data-go]'); await page.waitForFunction(() => __bench.CU.C.ready && __bench.CU.C.id === 'bearings', null, { timeout: 60000 }); ok('search result opens the part', true); await page.keyboard.press('Escape');
+
   ok('close-ups use only known materials', warns.length === 0); if (warns.length) console.log([...new Set(warns)].join('\n')); page.off('console', onWarn);
 
   ok('no sideways scroll (desktop)', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

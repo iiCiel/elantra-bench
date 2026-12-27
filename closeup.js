@@ -8,9 +8,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { initBroken } from './broken.js';
 
 /* name: [color, metalness, roughness, grain size mm, grain depth, extras] */
 const MAT = {
+  woodHandle: ['#b88a54', 0, .55, 1.2, .1], blueCloth: ['#3f6fae', 0, .98, 1.4, .6], lcd: ['#a9b89f', 0, .3, 0, 0],
   pane: ['#8fa9a5', 0, .04, 0, 0, { opacity: .13, env: .3 }], ghostPlastic: ['#8b9299', 0, .4, 0, 0, { opacity: .3, env: .5 }],
   whitePaint: ['#e8eaec', 0, .5, 0, 0], yellowFoam: ['#d9c27a', 0, .97, 1.6, .5], print: ['#23262a', 0, .7, 0, 0],
   machined: ['#d3d6d9', 1, .28, .5, .05], bearingSteel: ['#aeb5bb', 1, .18, 0, 0], chrome: ['#e8ecef', 1, .07, 0, 0], steel: ['#b4babf', 1, .34, .5, .06], stainless: ['#b4b5b3', 1, .3, .8, .05],
@@ -60,7 +62,7 @@ function makeMat(name) {
   if (x.emissive) { m.emissive.set(x.emissive); m.emissiveIntensity = x.ei; }
   if (x.env) m.envMapIntensity = x.env;
   if (gs) grain(m, gs, gd);
-  m.userData = { op: m.opacity, tr: m.transparent, em: m.emissive.clone(), ei: m.emissiveIntensity, name };
+  m.userData = { grain: !!gs, op: m.opacity, tr: m.transparent, em: m.emissive.clone(), ei: m.emissiveIntensity, name };
   return m;
 }
 
@@ -86,7 +88,7 @@ export function initCloseup(ctx) {
   const C = { open: false, id: null, meta: null, pieces: [], v: 0, sel: -1, apart: 0, apartTo: 0, cut: false, cutPos: 0, spin: true, ready: false, err: null };
   const plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0); const cache = new Map(), waiting = new Map(); let env = null, envDark = null, saved = null, unit = 1;
 
-  const vw = () => ({ ...(C.meta?.view || {}), ...(C.meta?.view?.v?.[C.v] || {}) }); // camera and cut settings, some per variant
+  const vw = () => ({ ...(C.meta?.view || {}), ...(C.meta?.view?.v?.[C.v] || {}), ...(C.vo || {}) }); // camera and cut settings, some per variant
 
   /* ── loading ── */
   window.__piece = (id, b64) => { const w = waiting.get(id); if (w) w.ok(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer); };
@@ -101,7 +103,7 @@ export function initCloseup(ctx) {
   }
 
   /* ── building the scene for one part ── */
-  function clear() { root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); root.clear(); C.pieces = []; }
+  function clear() { BK?.clear(); root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); root.clear(); C.pieces = []; }
   function build(gltf) {
     clear(); C.meta = gltf.scene.userData; const V = C.v; const box = new THREE.Box3(); const list = [];
     gltf.scene.children.forEach((n) => { if ((n.userData.v || 0) === V || !(C.meta.vars || []).length) list.push(n); });
@@ -113,7 +115,7 @@ export function initCloseup(ctx) {
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()); C.dim = size; unit = 10 / size.length(); C.center = c; root.scale.setScalar(unit); root.position.copy(c).multiplyScalar(-unit);
     // how far the pieces travel when taken apart
     const b2 = new THREE.Box3(), t = new THREE.Vector3(); C.pieces.forEach((p) => { b2.union(p.box.clone().translate(p.ex)); }); C.bigC = b2.getCenter(new THREE.Vector3()); C.bigDim = b2.getSize(new THREE.Vector3()); C.big = C.bigDim.length() / size.length(); C.bigMin = (b2.min.y - c.y) * unit; C.min = (box.min.y - c.y) * unit;
-    resize(); buildCaps(); setCut(false); C.apart = C.apartTo = 0; select(-1); frameUp(true);
+    BK.fixEnd(); C.faulty = null; C.vo = null; resize(); buildCaps(); setCut(false); C.apart = C.apartTo = 0; select(-1); frameUp(true);
   }
 
   /* Cut open: slice the piece with a plane and fill the cut faces, using the stencil buffer. */
@@ -136,7 +138,7 @@ export function initCloseup(ctx) {
     C.cut = on; const ax = vw().cut || 'x', n = new THREE.Vector3(...AX[ax]);
     if (ax.length === 1 && ax === 'x' && Math.sin(THREE.MathUtils.degToRad(vw().az ?? 35)) < 0) n.negate(); // open the side that faces you
     if (ax === 'z' && Math.cos(THREE.MathUtils.degToRad(vw().az ?? 35)) < 0) n.negate(); plane.normal.copy(n).negate(); C.cutN = n; cutTo(C.cutPos);
-    C.pieces.forEach((p) => p.meshes.forEach((m) => { m.material.clippingPlanes = on ? [plane] : null; m.material.clipShadows = on; if (!m.material.userData.tr) m.material.side = p.open || (on && !C.caps.length) ? THREE.DoubleSide : THREE.FrontSide; m.material.needsUpdate = true; }));
+    C.pieces.forEach((p) => p.meshes.forEach((m) => { m.material.clippingPlanes = on ? [plane] : null; m.material.clipShadows = on; if (!m.material.userData.tr) m.material.side = p.open || p.dmg || (on && !C.caps.length) ? THREE.DoubleSide : THREE.FrontSide; m.material.needsUpdate = true; }));
     (C.caps || []).forEach((k) => { k.a.visible = k.b.visible = k.cap.visible = on; });
   }
   function cutTo(v) { // -1..1 across the piece
@@ -156,9 +158,22 @@ export function initCloseup(ctx) {
     const w = vw(), az = THREE.MathUtils.degToRad(w.az ?? 35), el = THREE.MathUtils.degToRad(w.el ?? 24); const d = fit(C.dim, el); const pos = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d);
     if (now) { camera.position.copy(pos).multiplyScalar(1.12); controls.target.set(0, 0, 0); } tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: new THREE.Vector3(), t: 0 };
   }
+  function look(v = C.apartTo) { // go to this part's (or this fault's) best side, taken apart by v
+    const w = vw(), az = THREE.MathUtils.degToRad(w.az ?? 35), el = THREE.MathUtils.degToRad(w.el ?? 24); C.apartTo = v; const t = C.bigC.clone().sub(C.center).multiplyScalar(unit * v), dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: t.clone().addScaledVector(dir, fit(C.dim.clone().lerp(C.bigDim, v), el)), t1: t, t: 0, orbit: true };
+  }
   function apartTo(v) {
     C.apartTo = v; const t = C.bigC.clone().sub(C.center).multiplyScalar(unit * v); const dir = camera.position.clone().sub(controls.target).normalize();
     tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: t.clone().addScaledVector(dir, fit(C.dim.clone().lerp(C.bigDim, v), Math.asin(dir.y))), t1: t, t: 0 };
+  }
+
+  const BK = initBroken({ scene, root, C, makeMat, load, unitOf: () => unit, floorY: () => floor.position.y });
+  C.faulty = null;
+  function showFault(spec, vo) { C.vo = vo || null; C.faulty = spec || null; BK.fixEnd(); BK.apply(spec); setCut(C.cut); select(-1); ctx.onChange?.('fault'); }
+
+  // During a fix: keep whatever is off and on in view.
+  function fixFrame() {
+    const b = new THREE.Box3(); C.pieces.forEach((p) => { const d = p.ex.lengthSq() > 1 ? p.ex.clone().multiplyScalar(1.12) : new THREE.Vector3(0, C.dim.y * .8, 0); b.union(p.box.clone().translate(d.multiplyScalar(p.offTo || 0))); });
+    const c = b.getCenter(new THREE.Vector3()).sub(C.center).multiplyScalar(unit), dim = b.getSize(new THREE.Vector3()), dir = camera.position.clone().sub(controls.target).normalize(); C.fixDim = dim; tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: c.clone().addScaledVector(dir, fit(dim, Math.asin(dir.y)) * 1.08), t1: c, t: 0 };
   }
 
   /* ── selection ── */
@@ -181,13 +196,16 @@ export function initCloseup(ctx) {
     try { const g = await load(id); if (!C.open || C.id !== id || C.v !== v) return; build(g); C.ready = true; } catch (e) { if (C.id !== id) return; console.warn('close-up', id, e); C.err = e.message; }
     ctx.onChange?.('ready');
   }
-  function close() { if (!C.open) return; C.open = false; C.id = null; C.sel = -1; controls.enabled = false; dropCaps(); clear(); renderer.toneMapping = saved.tone; renderer.toneMappingExposure = saved.exp; renderer.localClippingEnabled = saved.clip; ctx.onChange?.('close'); }
+  function close() { if (!C.open && !C.paused) return; C.paused = false; BK.fixEnd(); C.open = false; C.id = null; C.sel = -1; controls.enabled = false; dropCaps(); clear(); renderer.toneMapping = saved.tone; renderer.toneMappingExposure = saved.exp; renderer.localClippingEnabled = saved.clip; ctx.onChange?.('close'); }
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; const [pt, pb] = pad(); camera.setViewOffset(w, h, 0, (pb - pt) / 2, w, h); camera.updateProjectionMatrix(); if (C.ready && !tween) { const d = camera.position.clone().sub(controls.target), need = fit(C.dim.clone().lerp(C.bigDim, C.apart), Math.asin(d.y / d.length())); if (d.length() < need) camera.position.copy(controls.target).addScaledVector(d.normalize(), need); } }
   let night = null;
   function theme(dark, bg) { // black parts need a lighter backdrop than the page's own dark one
     if (dark && !night) { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, '#39434e'); l.addColorStop(.55, '#5d6975'); l.addColorStop(1, '#333c46'); g.fillStyle = l; g.fillRect(0, 0, 4, 256); night = new THREE.CanvasTexture(c); night.colorSpace = THREE.SRGBColorSpace; }
     scene.background = dark ? night : bg; if (envDark === dark) return; envDark = dark; const pm = new THREE.PMREMGenerator(renderer), s = studioScene(dark); env?.dispose(); env = pm.fromScene(s, .018); scene.environment = env.texture; pm.dispose(); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); floor.material.opacity = dark ? .45 : .24;
   }
+  // Leave the piece as it is and hand the stage back to the car for a step, then come back to it.
+  function pause() { if (!C.open) return; C.open = false; C.paused = true; controls.enabled = false; renderer.toneMapping = saved.tone; renderer.toneMappingExposure = saved.exp; renderer.localClippingEnabled = saved.clip; }
+  function resume() { if (!C.paused) return; saved = { tone: renderer.toneMapping, exp: renderer.toneMappingExposure, clip: renderer.localClippingEnabled }; C.open = true; C.paused = false; controls.enabled = true; resize(); }
   const mid = new THREE.Vector3();
   function pins() { // screen spot of every piece, for the numbered markers
     return C.pieces.map((p) => { p.box.getCenter(mid).applyMatrix4(p.group.matrixWorld).project(camera); return { i: p.i, x: (mid.x + 1) / 2 * stage.clientWidth, y: (1 - mid.y) / 2 * stage.clientHeight, on: mid.z < 1 }; });
@@ -195,12 +213,12 @@ export function initCloseup(ctx) {
   function frame(dt) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; renderer.localClippingEnabled = true;
     C.apart += (C.apartTo - C.apart) * Math.min(1, dt * 7); if (Math.abs(C.apart - C.apartTo) < .001) C.apart = C.apartTo;
-    C.pieces.forEach((p) => p.group.position.copy(p.ex).multiplyScalar(C.apart));
-    if (tween) { tween.t = Math.min(1, tween.t + dt / .7); const e = 1 - Math.pow(1 - tween.t, 3); camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); if (tween.t >= 1) tween = null; }
+    if (!BK.F.on) C.pieces.forEach((p) => p.group.position.copy(p.ex).multiplyScalar(C.apart)); BK.tick(dt);
+    if (tween) { tween.t = Math.min(1, tween.t + dt / .7); const e = 1 - Math.pow(1 - tween.t, 3); controls.target.lerpVectors(tween.t0, tween.t1, e); if (tween.orbit) { const a = new THREE.Spherical().setFromVector3(tween.p0.clone().sub(tween.t0)), b = new THREE.Spherical().setFromVector3(tween.p1.clone().sub(tween.t1)); let d = b.theta - a.theta; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; camera.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * e, a.phi + (b.phi - a.phi) * e, a.theta + d * e)).add(controls.target); } else camera.position.lerpVectors(tween.p0, tween.p1, e); if (tween.t >= 1) tween = null; }
     controls.autoRotate = C.spin && !tween && C.sel < 0; controls.update(dt);
     floor.position.y = (C.min + (C.bigMin - C.min) * C.apart || -4) - .02; floor.visible = camera.position.y > floor.position.y && !vw().nofloor;
     const s = 5.4 * (1 + (Math.max(1, C.big || 1) - 1) * C.apart), sc = key.shadow.camera; key.target.position.copy(controls.target); key.position.set(-7, 15, 9).normalize().multiplyScalar(s * 3).add(controls.target); if (Math.abs(sc.right - s) > .05) { Object.assign(sc, { left: -s, right: s, top: s, bottom: -s, near: .1, far: s * 7 }); sc.updateProjectionMatrix(); }
     composer.render(dt);
   }
-  return { C, open, close, frame, resize, theme, select, setCut, cutTo, apartTo, frameUp, pins, camera, controls, scene, load, MAT };
+  return { C, open, close, frame, resize, theme, select, setCut, cutTo, apartTo, look, frameUp, pins, camera, controls, scene, load, MAT, BK, showFault, fixFrame, pause, resume };
 }

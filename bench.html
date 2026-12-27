@@ -120,7 +120,7 @@ p{margin:0}
 .cause{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:baseline}
 .cause .lik{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
 .cause .lik.hi{color:var(--accent)}
-ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+ol.steps li>.lnk{display:inline;vertical-align:top}ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .stepper{display:flex;flex-direction:column;gap:12px}
 .stepnum{font-family:var(--display);font-size:44px;font-weight:700;line-height:.9}
 .stepnum span{font-size:20px;color:var(--muted)}
@@ -194,7 +194,7 @@ a{color:var(--accent)}
 .examples .eyebrow,.examples small{color:#bde8e2}
 .recording{display:flex;align-items:center;gap:10px;border-top:1px solid #446171;margin-top:9px;padding-top:6px}
 .recording button{color:white;background:none;border:0;font:inherit;text-align:left;cursor:pointer;flex:1;min-height:44px;padding:3px}
-.recording button[aria-pressed=true],.recording a{color:#8aebd9}
+.recording button[aria-pressed=true],.recording a{color:#8aebd9}.fault .recording button,.fault .recording button[aria-pressed=true]{color:var(--fg)}.fault .recording button[aria-pressed=true]{font-weight:600}.fault .recording{border-color:var(--line)}.fault .recording a{color:var(--fg);text-decoration:underline}
 .recording a{font-size:12px;padding:9px 0}
 #player{font-size:12px}
 #player iframe{width:100%;aspect-ratio:16/10;min-height:200px;border:0}
@@ -231,6 +231,20 @@ body.inStudio{overflow:hidden}
 .cuTitle h2{font-size:22px}
 .cuTitle small{color:var(--muted);font-family:var(--mono);font-size:11px;display:block;margin-top:3px}
 .cuTitle .seg{margin-top:7px;flex-wrap:wrap}.cuTitle .seg:empty{display:none}
+.cuTitle .seg button[data-fault]:not([data-fault="-1"])[aria-pressed="true"]{background:var(--bad,#c8402f);color:#fff}
+.cuNote .navrow{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}.cuNote .btn{padding:6px 10px;font-size:12.5px}
+.stage.fixing .cuFoot,.stage.fixing #cuState,.stage.fixing #cuVars{display:none}
+.fault{border:1px solid var(--line);border-radius:11px;padding:12px 13px;display:flex;flex-direction:column;gap:9px;background:var(--surface)}
+.fault h3{margin:0;font-size:19px}.fault p{margin:0;font-size:13.5px}.fault .lbl{font:600 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+.fault.on{border-color:var(--bad,#c8402f);box-shadow:0 0 0 1px var(--bad,#c8402f)}
+.fault details summary{cursor:pointer;font-weight:600;font-size:13.5px}.fault ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;display:grid;gap:5px}
+.fault .navrow{display:flex;gap:7px;flex-wrap:wrap}
+.hits{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hits button{display:block;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.hits button:last-child{border-bottom:0}.hits button:hover,.hits button:focus-visible{background:var(--surface-2)}
+.hits b{display:block;font-size:14.5px}.hits b i{font-style:normal;font-weight:400;color:var(--muted);font-size:12.5px}.hits span{display:block;font-size:12.8px;line-height:1.42;margin-top:2px}.hits .w{color:var(--muted)}
+.lnk{display:inline;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.lnk:hover{text-decoration:underline}
+.where{border-left:4px solid var(--accent-fill);padding:2px 0 2px 11px;font-size:13.5px}
 .cuHead .btn{box-shadow:0 2px 10px rgb(0 0 0 / .16)}
 .cuFoot{display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .cuFoot>*{pointer-events:auto}
@@ -299,7 +313,7 @@ body.inStudio{overflow:hidden}
         <div class="cuPins" id="cuPins"></div>
         <div class="cuLoad" id="cuLoad">Loading the piece…</div>
         <div class="cuHead">
-          <div class="cuTitle"><div class="eyebrow" id="cuSys"></div><h2 id="cuName"></h2><small id="cuSize"></small><div class="seg sm" id="cuVars" role="group" aria-label="Which one"></div></div>
+          <div class="cuTitle"><div class="eyebrow" id="cuSys"></div><h2 id="cuName"></h2><small id="cuSize"></small><div class="seg sm" id="cuVars" role="group" aria-label="Which one"></div><div class="seg sm" id="cuState" role="group" aria-label="Good or broken"></div></div>
           <button class="btn" id="cuClose">← Back to car</button>
         </div>
         <div class="cuFoot">
@@ -363,6 +377,8 @@ body.inStudio{overflow:hidden}
 <script type="module">
 import {guides,prices,videos} from "./repairs.js";
 import { initCloseup } from "./closeup.js";
+import { FAULTS, SOUNDS, COMMON, MANUAL } from "./faults.js";
+import { WHERE, find, indexParts } from "./find.js";
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
@@ -3107,7 +3123,7 @@ function applyLook(t) {
       if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
       m.opacity = op; m.depthWrite = f > 0.99 ? u.dw0 : (!p.shell && !p.body && f > 0.5);
       if (!m.emissive) return;
-      if (hl) { m.emissive.copy(accentCol); m.emissiveIntensity = S.sel === id ? 0.5 : 0.35 * pulse; }
+      if (hl) { m.emissive.copy(accentCol); m.emissiveIntensity = S.sel === id ? 0.5 : (FX ? .4 + .35 * pulse : 0.35 * pulse); }
       else { m.emissive.copy(u.em0.c); m.emissiveIntensity = u.em0.glow ? (S.lights ? u.em0.i : 0) : u.em0.i; }
     });
     if (p.lineMat) p.lineMat.opacity = S.xray ? 0.35 * (1 - p.removeT) : 0.1 * (1 - p.removeT);
@@ -3180,7 +3196,7 @@ function stageForView() {
 const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.01; const ndc = new THREE.Vector2(); let downXY = null;
 canvas.addEventListener('pointerdown', (e) => { downXY = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => {
-  if (stage.classList.contains('studio') || CU.C.open || cuGuard) return;
+  if (stage.classList.contains('studio') || CU.C.open || cuGuard || FX) return;
   if (!downXY) return; const d = Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]); downXY = null; if (d > 6) return;
   const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -3276,7 +3292,7 @@ function openPiece(id, v = 0) {
   CU.C.open = false; lightRig(); cuSnapshot(id); $('cuClose').textContent = S.view === 'car' ? '← Back to car' : '← Back to engine'; controls.enabled = false; stage.classList.add('closeup'); $('cu').hidden = false; cuTheme(); CU.open(id, v);
   if (matchMedia('(max-width:860px)').matches) stage.scrollIntoView({ block: 'start' });
 }
-function closePiece() { if (!CU.C.open) return; CU.close(); stage.classList.remove('closeup'); $('cu').hidden = true; controls.enabled = true; stageForView(); cuGuard = true; setTimeout(() => (cuGuard = false), 60); if (S.tab === 'part') render(); }
+function closePiece() { if (FX) { if (CU.C.paused && !fxClosing) return; dropFix(); } if (!CU.C.open && !CU.C.paused) return; cuFault = -1; CU.close(); stage.classList.remove('closeup'); $('cu').hidden = true; controls.enabled = true; stageForView(); cuGuard = true; setTimeout(() => (cuGuard = false), 60); if (S.tab === 'part') render(); }
 function cuUI(why) {
   const C = CU.C; if (!C.open) return; const p = parts[C.id], m = C.meta;
   $('cuLoad').hidden = C.ready; $('cuLoad').textContent = C.err ? 'This piece could not be loaded. Check the connection and try again.' : 'Loading the piece…';
@@ -3286,10 +3302,83 @@ function cuUI(why) {
     const d = C.ready && m.size[C.v]; $('cuSize').textContent = d ? `about ${d.map((x) => x < 100 ? x.toFixed(0) : Math.round(x / 5) * 5).join(' × ')} mm · ${(Math.max(...d) / 25.4).toFixed(1)} in long` : '';
     const vs = C.ready ? m.vars : []; if (C.ready || why === 'open') $('cuVars').innerHTML = vs.length > 1 ? vs.map((n, i) => `<button data-v="${i}" aria-pressed="${i === C.v}">${esc(n)}</button>`).join('') : '';
     if (C.ready) { $('cuPins').innerHTML = C.pieces.map((q) => `<button class="cuPin" data-piece="${q.i}" aria-label="${esc(q.label)}" title="${esc(q.label)}">${q.i + 1}</button>`).join(''); $('cuApart').disabled = C.pieces.length < 2; $('cuCut').disabled = !!(m.view && m.view.nocut); }
-    if (S.tab === 'part') render();
+    drawState(); if (S.tab === 'part' && !FX) render();
+    if (C.ready) cuAfter();
   }
-  press('cuSpin', C.spin); const s = C.sel >= 0 && C.pieces[C.sel]; $('cuNote').hidden = !s; if (s) $('cuNote').innerHTML = `<b>${C.sel + 1}. ${esc(s.label)}</b>${esc(s.note)}`;
+  if (why === 'fault') drawState();
+  press('cuSpin', C.spin); const s = C.sel >= 0 && C.pieces[C.sel]; const bf = cuFault >= 0 && faultsOf(C.id, C.v)[cuFault]; $('cuNote').hidden = !s && !bf; if (s) $('cuNote').innerHTML = `<b>${C.sel + 1}. ${esc(s.label)}</b>${esc(s.note)}`; else if (bf) $('cuNote').innerHTML = `<b>${esc(bf.t)}</b>${esc(bf.look)}<div class="navrow"><button class="btn primary" data-fix="${cuFault}">Fix it in 3D</button>${soundIds(bf).length ? '<button class="btn" data-hear="' + cuFault + '">Hear it</button>' : ''}</div>`;
   document.querySelectorAll('[data-piece]').forEach((b) => b.setAttribute('aria-current', +b.dataset.piece === C.sel));
+}
+/* ── broken and fixed ── */
+let cuFault = -1, FX = null, cuWant = null, fxClosing = false; // fault on show, fix being played, what to do once the piece has loaded
+const faultsOf = (id, v = 0) => (FAULTS[id]?.x || []).filter((x) => x.v === v);
+const soundIds = (x) => [...new Map(x.vids.flatMap((k) => SOUNDS[k] ? [SOUNDS[k]] : (videos[k] || [])).map((r) => [r[0], r])).values()].slice(0, 4);
+function drawState() { const C = CU.C, fs = C.ready ? faultsOf(C.id, C.v) : []; $('cuState').innerHTML = fs.length ? `<button data-fault="-1" aria-pressed="${cuFault < 0}">Good</button>` + fs.map((x, i) => `<button data-fault="${i}" aria-pressed="${cuFault === i}" title="${esc(x.t)}">${fs.length > 1 ? 'Broken ' + (i + 1) : 'Broken'}</button>`).join('') : ''; }
+function showFault(i) { // -1 is the good part
+  const C = CU.C; if (!C.ready) return; const x = faultsOf(C.id, C.v)[i]; cuFault = x ? i : -1; CU.showFault(x ? x.d : '', x?.look3d); const a = x?.apart || 0; $('cuApart').value = a * 100; CU.look(a); cuUI(); if (S.tab === 'part' && !FX) markFault();
+}
+function markFault() { pane.querySelectorAll('.fault').forEach((e) => { const on = +e.dataset.f === cuFault && +e.dataset.v === CU.C.v; e.classList.toggle('on', on); const b = e.querySelector('[data-fault]'); if (b) b.textContent = on ? 'Show the good one' : 'Show it broken'; }); }
+function cuAfter() { cuFault = -1; const w = cuWant; cuWant = null; if (!w || w.id !== CU.C.id) return; if (w.fault >= 0) showFault(w.fault); if (w.piece >= 0) { if (CU.C.pieces.length > 1) { $('cuApart').value = 55; CU.apartTo(.55); } CU.select(w.piece); } if (w.fix >= 0) startFix(w.fix); }
+const parseStep = (s) => { const [t, act = ''] = s.split('|').map((x) => x.trim()), o = { t, car: [], a: [] }; act.split(/\s+/).filter(Boolean).forEach((k) => { let m; if ((m = /^C([-+?])(.+)$/.exec(k))) o.car.push([m[1], m[2].split(',')]); else if ((m = /^!([a-z]+)@(\d+)$/.exec(k))) o.a.push(['!', [+m[2] - 1], m[1]]); else if ((m = /^([-+?*])(.*)$/.exec(k))) o.a.push([m[1], m[2] ? m[2].split(',').map((n) => +n - 1) : 'all']); else throw new Error('bad step ' + s); }); return o; };
+const stepsOf = (x) => x.steps.flatMap((s) => s[0] === '$' ? COMMON[s.slice(1)] : [s]).map(parseStep);
+const TOOL = { ratchet: 'Ratchet and socket', torque: 'Torque wrench', wrench: 'Wrench', driver: 'Screwdriver', torx: 'Torx driver', pliers: 'Pliers', pry: 'Pry bar', trim: 'Plastic trim tool', mallet: 'Soft hammer', brush: 'Wire brush', rag: 'Clean rag', spray: 'Spray', meter: 'Multimeter', compressor: 'Spring compressor', syringe: 'Syringe', jack: 'Jack', scraper: 'Scraper', funnel: 'Funnel', scan: 'Scan tool', vacuum: 'Vacuum' };
+function startFix(i) {
+  const C = CU.C, x = faultsOf(C.id, C.v)[i]; if (!x) return; if (C.cut) $('cuCut').click(); $('cuApart').value = 0; CU.apartTo(0); C.spin = false; cuFault = i;
+  FX = { id: C.id, v: C.v, i, x, steps: stepsOf(x), k: 0, keep: { view: S.view, body: S.bodyMode, hood: S.hood, trunk: S.trunk, doors: S.doors, explode: S.explode, xray: S.xray, tab: S.tab, p: camera.position.clone(), t: controls.target.clone() } };
+  S.explode = 0; S.xray = false; stage.classList.add('fixing'); document.body.classList.add('injob'); if (S.tab !== 'part') { S.tab = 'part'; markTab('part'); } CU.showFault(x.d, x.look3d); CU.look(0); CU.BK.fixStart(FX.steps, x.d); fixGo(0); for (let e = pane; e && e !== document.body; e = e.parentElement) e.scrollTop = 0;
+  if (matchMedia('(max-width:860px)').matches) stage.scrollIntoView({ block: 'start' });
+}
+function fixGo(k) {
+  if (!FX) return; FX.k = k; const st = FX.steps[k], onCar = st.car.length && !st.a.length, gone = new Set(); FX.steps.slice(0, k + 1).forEach((s) => s.car.forEach(([o, ids]) => ids.forEach((id) => (o === '-' ? gone.add(id) : o === '+' ? gone.delete(id) : 0))));
+  CU.BK.fixTo(k); order.forEach((id) => (parts[id].removeTo = gone.has(id) ? 1 : 0)); FX.gone = gone;
+  if (onCar) { // this step happens on the car
+    if (!CU.C.paused) { CU.pause(); stage.classList.remove('closeup'); $('cu').hidden = true; controls.enabled = true; stageForView(); }
+    const ids = [...new Set(st.car.flatMap((c) => c[1]))].filter((id) => parts[id]); const all = [...new Set([...ids, FX.id])]; ensureVisibleFor(all); if (S.view === 'car' && S.bodyMode === 'solid' && !ids.some((id) => ['hood', 'trunk', 'doors', 'body', 'glass', 'lights'].includes(id))) setBody('ghost');
+    S.focusSet = new Set(all); S.focusPulse = true; S.sel = null; focusIds(ids.length ? ids : [FX.id], 650);
+  } else {
+    S.focusSet = null; S.focusPulse = false; if (CU.C.paused) { lightRig(); CU.resume(); controls.enabled = false; stage.classList.add('closeup'); $('cu').hidden = false; cuTheme(); } CU.fixFrame();
+  }
+  S.sel = FX.id; if (onCar) S.sel = null; renderFix();
+}
+function renderFix() {
+  const { steps, k, x, id } = FX, n = steps.length, st = steps[k], onCar = st.car.length && !st.a.length, last = k === n - 1; const names = (op) => st.a.filter((a) => a[0] === op).flatMap((a) => a[1] === 'all' ? [] : a[1]).map((i) => CU.C.pieces[i]?.label).filter(Boolean); const carN = (op) => st.car.filter((c) => c[0] === op).flatMap((c) => c[1]).map((i) => parts[i].name); const tool = st.a.find((a) => a[0] === '!'); const short = (l) => l.length > 3 ? l.slice(0, 2).join(', ') + ` and ${l.length - 2} more` : l.join(', ');
+  const tag = (cls, w, l) => l.length ? `<span class="tag ${cls}">${w}: ${esc(short(l))}</span>` : '';
+  pane.innerHTML = `<div><div class="eyebrow">Fix · ${esc(parts[id].name)} · <span class="badge d-${LV[x.lv][1]}" style="font-size:10px">${LV[x.lv][0]}</span></div><h2 style="margin-top:4px">${esc(x.t)}</h2></div>
+  <div class="stepper"><div class="stepnum">${k + 1}<span> / ${n}</span></div><div class="progress"><i style="width:${(k + 1) / n * 100}%"></i></div>
+    <p style="font-size:15px" aria-live="polite">${esc(st.t)}</p>
+    <div class="tags">${tag('out', 'Off', [...names('-'), ...carN('-')])}${tag('in', 'New', names('*'))}${tag('in', 'On', [...names('+').filter((l) => !names('*').includes(l)), ...carN('+')])}${tool ? `<span class="tag">Tool: ${TOOL[tool[2]]}</span>` : ''}<span class="tag">${onCar ? 'On the car' : 'On the part'}</span></div>
+    <div class="navrow"><button class="btn" id="fxPrev" ${k ? '' : 'disabled'}>Back</button><button class="btn primary" id="fxNext">${last ? 'Done' : 'Next step'}</button><button class="btn" id="fxExit">Exit</button></div></div>
+  <dl class="kv"><dt>Time</dt><dd>${esc(x.tm)}</dd><dt>Tools</dt><dd>${esc(x.tools)}</dd></dl>
+  <div><h3 style="margin-bottom:6px">All steps</h3><ol class="steps">${steps.map((s, i) => `<li style="${i === k ? 'font-weight:600' : 'color:var(--muted)'}"><button class="lnk" data-step="${i}">${esc(s.t)}</button></li>`).join('')}</ol></div>
+  <p class="caption">No torque numbers here on purpose. ${manLink(id, 'Open the service procedure for them')} and check it against your VIN.</p>`;
+  $('fxPrev').onclick = () => fixGo(FX.k - 1); $('fxNext').onclick = () => { if (FX.k < n - 1) fixGo(FX.k + 1); else endFix(true); }; $('fxExit').onclick = () => endFix(false); pane.querySelectorAll('[data-step]').forEach((b) => (b.onclick = () => fixGo(+b.dataset.step)));
+}
+const LV = { easy: ['Easy', 'easy'], moderate: ['Moderate', 'moderate'], advanced: ['Advanced', 'advanced'], shop: ['Shop job', 'advanced'] };
+const manLink = (id, t) => `<a href="${MANUAL + FAULTS[id].m}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
+function dropFix() { // put the car back as it was
+  if (!FX) return; const K = FX.keep; FX = null; order.forEach((id) => (parts[id].removeTo = 0)); S.focusSet = null; S.focusPulse = false; stage.classList.remove('fixing'); document.body.classList.remove('injob'); S.explode = K.explode; S.xray = K.xray; S.hood = K.hood; S.trunk = K.trunk; S.doors = K.doors; press('hoodBtn', K.hood); if (S.bodyMode !== K.body) setBody(K.body); return K;
+}
+function endFix(done) {
+  const f = FX, K = dropFix(); if (!f) return; if (CU.C.paused) { lightRig(); CU.resume(); controls.enabled = false; stage.classList.add('closeup'); $('cu').hidden = false; cuTheme(); } if (S.view !== K.view) { S.view = K.view; stage.dataset.view = K.view; car.visible = K.view === 'car'; press('vEngine', K.view === 'engine'); press('vCar', K.view === 'car'); document.querySelectorAll('.carOnly').forEach((el) => { el.hidden = K.view !== 'car'; }); Object.entries(SYSTEMS).forEach(([q, s]) => { chipEls[q].hidden = !!s.car && K.view !== 'car'; }); }
+  camera.position.copy(K.p); controls.target.copy(K.t); camTween = null; S.sel = f.id; CU.BK.fixEnd(); render(); showFault(done ? -1 : f.i); CU.frameUp(); CU.C.spin = true; cuUI();
+}
+function faultCards(id) {
+  const C = CU.C, L = FAULTS[id]?.x || []; const vars = CU.C.ready && C.id === id ? C.meta.vars : []; const show = L.filter((x) => !(C.open && C.id === id) || x.v === C.v); if (!show.length) return '';
+  return `<div><div class="eyebrow" style="margin-bottom:6px">When it breaks${vars[C.v] && vars.length > 1 ? ' · ' + esc(vars[C.v]) : ''}</div><div style="display:grid;gap:10px">${show.map((x) => { const i = faultsOf(id, x.v).indexOf(x), vs = soundIds(x); return `<div class="fault" data-f="${i}" data-v="${x.v}"><h3>${esc(x.t)}</h3>
+    <p><span class="lbl">How it looks</span>${esc(x.look)}</p><p><span class="lbl">What you hear</span>${esc(x.hear)}</p>
+    ${vs.map(([k, l]) => `<div class="recording"><button type="button" data-recording="${k}">▶ &nbsp;${esc(l)}</button><a href="https://www.youtube.com/watch?v=${k}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(l)} on YouTube">Open ↗</a></div>`).join('')}
+    <p><span class="lbl">How to check</span>${esc(x.check)}</p>
+    <p><span class="badge d-${LV[x.lv][1]}">${LV[x.lv][0]}</span> &nbsp;${esc(x.tm)} · ${esc(x.tools)}</p>
+    <div class="navrow"><button class="btn primary" data-fix="${i}" data-fv="${x.v}">Fix it in 3D, step by step</button><button class="btn" data-fault="${i}" data-fv="${x.v}">Show it broken</button></div>
+    <details><summary>Read the ${stepsOf(x).length} steps</summary><ol>${stepsOf(x).map((s) => `<li>${esc(s.t)}</li>`).join('')}</ol><p style="margin-top:8px">${manLink(id, 'Service procedure')}</p></details></div>`; }).join('')}</div><div id="player" hidden></div>${show.some((x) => soundIds(x).length) ? '<p class="caption" style="margin-top:6px">Recordings are from other cars. Compare the rhythm and when it happens.</p>' : ''}</div>`;
+}
+function openAt(id, o = {}) { if (!parts[id]) return; if (FX) endFix(false); cuWant = { id, fault: -1, fix: -1, piece: -1, ...o }; if (CU.C.open && CU.C.id === id && CU.C.ready && CU.C.v === (o.v || 0)) return cuAfter(); select(id, true); openPiece(id, o.v || 0); }
+/* ── find any part ── */
+let findQ = '';
+const findBox = () => `<div class="finder"><input id="findQ" class="search" type="search" placeholder="Find a part: wheel bearing, rotor, PCV…" value="${esc(findQ)}" aria-label="Find a part by name" autocomplete="off" spellcheck="false"><div id="hits" style="margin-top:8px"></div></div>`;
+function drawHits() {
+  const box = $('hits'); if (!box) return; if (!findQ.trim()) { box.innerHTML = ''; return; } const r = find(findQ); const cut = (s) => { const t = (s || '').split(/(?<=[.!?])\s/)[0]; return t.length > 150 ? t.slice(0, 147) + '…' : t; };
+  box.innerHTML = r.length ? `<div class="hits">${r.map((e) => `<button data-go="${e.id}" data-gv="${e.v}" data-gi="${e.i}"><b>${esc(e.name)}${e.of ? ` <i>· a piece of: ${esc(e.of)}${e.ver ? ' (' + esc(e.ver.toLowerCase()) + ')' : ''}</i>` : ''}</b>${e.what ? `<span>${esc(cut(e.what))}</span>` : ''}<span class="w">Where: ${esc(WHERE[e.id])}</span></button>`).join('')}</div>` : `<p class="muted" style="font-size:13px">Nothing called that. Try another word for it, or what it does: “cools the engine”.</p>`;
 }
 function cuPins() { // numbered markers, like a parts diagram, once the pieces are apart
   const C = CU.C, on = C.ready && $('cuNums').getAttribute('aria-pressed') === 'true' && C.apart > .25 && C.pieces.length > 1; const box = $('cuPins'); box.style.opacity = on ? 1 : 0; box.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
@@ -3384,16 +3473,16 @@ $('exitStudio').onclick = () => {
   $('studioBtn').focus({preventScroll:true});
 };
 document.addEventListener('keydown', e => { if (studioOrbit && e.key === 'Escape') $('exitStudio').click(); });
-$('cuClose').onclick = $('cuMap').onclick = closePiece;
+$('cuClose').onclick = $('cuMap').onclick = () => (FX ? endFix(false) : closePiece());
 $('cuApart').oninput = (e) => CU.apartTo(+e.target.value / 100);
 $('cuCut').onclick = () => { const on = !CU.C.cut; CU.setCut(on); press('cuCut', on); $('cuCutL').hidden = !on; };
 $('cuCutPos').oninput = (e) => CU.cutTo(+e.target.value / 100);
 $('cuSpin').onclick = () => { CU.C.spin = !CU.C.spin; press('cuSpin', CU.C.spin); };
 $('cuNums').onclick = () => press('cuNums', $('cuNums').getAttribute('aria-pressed') !== 'true');
-$('cuReset').onclick = () => { $('cuApart').value = 0; CU.C.apartTo = 0; if (CU.C.cut) $('cuCut').click(); CU.select(-1); CU.frameUp(); };
+$('cuReset').onclick = () => { showFault(-1); $('cuApart').value = 0; CU.C.apartTo = 0; if (CU.C.cut) $('cuCut').click(); CU.select(-1); CU.frameUp(); };
 $('cuVars').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b && +b.dataset.v !== CU.C.v) CU.open(CU.C.id, +b.dataset.v); };
 $('cuPins').onclick = (e) => { const b = e.target.closest('[data-piece]'); if (b) CU.select(CU.C.sel === +b.dataset.piece ? -1 : +b.dataset.piece); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CU.C.open) closePiece(); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (FX) endFix(false); else if (CU.C.open) closePiece(); });
 $('resetView').onclick = () => goTo(viewPos(S.view), VIEWS[S.view].tgt);
 $('moreBtn').onclick = () => { const d = document.querySelector('.dock:not(.cuDock)'); const o = d.classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); $('moreBtn').textContent = o ? 'Less' : 'More'; };
 function setView(v, moveCam = true) {
@@ -3404,14 +3493,14 @@ function setView(v, moveCam = true) {
   Object.entries(SYSTEMS).forEach(([k, s]) => { chipEls[k].hidden = !!s.car && v !== 'car'; });
   stageForView();
   if (moveCam) $('resetView').onclick();
-  if (S.tab === 'part') render();
+  if (S.tab === 'part' && !FX) render();
 }
 $('vEngine').onclick = () => setView('engine'); $('vCar').onclick = () => setView('car');
 
 const TABS = { part: 'tPart', diag: 'tDiag', jobs: 'tJobs', spec: 'tSpec' };
 Object.entries(TABS).forEach(([k, id]) => { $(id).onclick = () => setTab(k); });
 function markTab(k) { Object.entries(TABS).forEach(([kk, id]) => $(id).setAttribute('aria-selected', kk === k)); }
-function setTab(k) { S.tab = k; markTab(k); if (k !== 'diag') clearDiag(false); if (k !== 'jobs') exitJob(false); render(); }
+function setTab(k) { if (FX) { endFix(false); } S.tab = k; markTab(k); if (k !== 'diag') clearDiag(false); if (k !== 'jobs') exitJob(false); render(); }
 
 const SEE_UNDER = new Set(['mdps','centerMuffler','oilpan', 'drainplug', 'oilfilter', 'ladder', 'trans', 'starter', 'cat', 'ckp', 'flexplate', 'exhaustPipe', 'fuelTank', 'fuelLines', 'subframe', 'controlArms', 'steering', 'axles', 'torsionBeam', 'struts', 'seats', 'dash', 'steeringWheel', 'cabinFilter', 'swayBar', 'tieRods', 'bearings', 'rollRod', 'blower', 'brakesF', 'brakesR', 'o2down', 'knock', 'ops', 'oilpump', 'crank', 'rods', 'pistons']);
 function ensureVisibleFor(ids) {
@@ -3442,10 +3531,17 @@ function select(id, focusCam) {
 }
 
 function copyBtn(v) { return `<button class="copy" data-copy="${esc(v)}" title="Copy part number">${esc(v)}</button>`; }
+pane.addEventListener('input', (e) => { if (e.target.id === 'findQ') { findQ = e.target.value; drawHits(); } });
+pane.addEventListener('keydown', (e) => { if (e.target.id === 'findQ' && e.key === 'Enter') { const b = pane.querySelector('[data-go]'); if (b) b.click(); } });
+stage.addEventListener('click', (e) => { const f = e.target.closest('#cu [data-fault]'); if (f) return showFault(+f.dataset.fault); const x = e.target.closest('#cu [data-fix]'); if (x) return startFix(+x.dataset.fix); const s = e.target.closest('#cu [data-hear]'); if (s) { const card = pane.querySelector(`.fault[data-f="${s.dataset.hear}"][data-v="${CU.C.v}"]`), b = card?.querySelector('[data-recording]'); if (b) { showRecording(b); $('player').scrollIntoView({ block: 'center', behavior: 'smooth' }); } } });
 pane.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go) { openAt(go.dataset.go, { v: +go.dataset.gv, piece: +go.dataset.gi }); pane.scrollTop = 0; return; }
+  const fb = e.target.closest('.fault [data-fault]'), fi = e.target.closest('.fault [data-fix]'); if (fb || fi) { const b = fb || fi, v = +b.dataset.fv, on = fb && b.closest('.fault').classList.contains('on'); if (on) showFault(-1); else openAt(S.sel, { v, ...(fb ? { fault: +fb.dataset.fault } : { fix: +fi.dataset.fix }) }); if (matchMedia('(max-width:860px)').matches) stage.scrollIntoView({ block: 'start' }); return; }
+  const rec = e.target.closest('.fault [data-recording]'); if (rec) { showRecording(rec); return; }
   const c = e.target.closest('[data-copy]'); if (c) { const v = c.dataset.copy; try { navigator.clipboard.writeText(v).then(() => { c.textContent = 'Copied'; setTimeout(() => (c.textContent = v), 1200); }, () => selectText(c)); } catch { selectText(c); } return; }
   const pc = e.target.closest('[data-piece]'); if (pc) { const i = +pc.dataset.piece; CU.select(CU.C.sel === i ? -1 : i); return; }
   const sc = e.target.closest('[data-see]'); if (sc) { select(sc.dataset.see, true); openPiece(sc.dataset.see); return; }
+  if (e.target.closest('[data-oncar]')) { closePiece(); if (matchMedia('(max-width:860px)').matches) stage.scrollIntoView({ block: 'start' }); return; }
   const pl = e.target.closest('[data-part]'); if (pl) { select(pl.dataset.part, true); openPiece(pl.dataset.part); return; }
   const dj = e.target.closest('[data-job]'); if (dj) { startJob(dj.dataset.job); return; }
   const gd = e.target.closest('[data-godiag]'); if (gd) { Object.assign(DF,{q:'',cat:'',when:'',mode:''}); setTab('diag'); const b_ = pane.querySelector(`[data-diag="${gd.dataset.godiag}"]`); if (b_) b_.click(); return; }
@@ -3464,11 +3560,13 @@ function bay(ids, one) {
   return `<div class="bay"><img src="${PHOTO}" alt="Your engine bay from the front, hood open" width="960" height="540">${ids.map((id) => `<button class="spot${one ? ' one' : ''}" style="left:${SPOTS[id][0]}%;top:${SPOTS[id][1]}%" data-part="${id}" aria-label="${esc(parts[id].name)}" title="${esc(parts[id].name)}"></button>`).join('')}</div>`;
 }
 function renderPart() {
-  let h = '';
+  if (FX) return renderFix(); let h = findBox();
   if (S.sel) {
     const p = parts[S.sel], i = p.info, s = SYSTEMS[p.system];
     h += `<div><div class="eyebrow"><span class="sysdot" style="background:${s.color}"></span>${s.name}</div><h2>${esc(p.name)}</h2></div>
     <p>${esc(i.what || '')}</p>
+    <div class="where"><b>Where it is:</b> ${esc(WHERE[S.sel] || '')}${CU.C.open ? ' <button class="plink" data-oncar="1" style="margin-left:4px">Show me on the car</button>' : ''}</div>
+    ${faultCards(S.sel)}
     ${CU.C.open && CU.C.id === S.sel ? (CU.C.ready ? `<div><div class="eyebrow" style="margin-bottom:6px">What it's made of · tap a piece</div><div class="pieces">${CU.C.pieces.map((q) => `<button data-piece="${q.i}" aria-current="${q.i === CU.C.sel}"><i>${q.i + 1}</i><span>${esc(q.label)}<small>${esc(q.note)}</small></span></button>`).join('')}</div><p class="caption" style="margin-top:6px">Modelled from photos and parts diagrams of this car's parts. Small details and sizes can differ from the piece on your car.</p></div>` : '') : `<button class="btn primary" data-see="${S.sel}">See the actual piece in 3D</button>`}
     ${S.sel==='bearings'?'<button class="btn primary" data-godiag="hum">Wheel bearing repair &amp; cost</button>':''}
     <dl class="kv">
@@ -3487,7 +3585,7 @@ function renderPart() {
     <div><div class="eyebrow" style="margin-bottom:6px">Your engine bay</div>${bay(Object.keys(SPOTS).filter((k) => k !== 'hood'), false)}<p class="caption" style="margin-top:6px">Tap a dot to find that part in 3D. Photo taken facing the car, so the passenger side is on the left.</p></div>`;
   }
   h += partList();
-  pane.innerHTML = h;
+  pane.innerHTML = h; drawHits(); markFault();
 }
 
 const issueRefs={
@@ -3578,6 +3676,7 @@ function recordingPanel(d){
 function showRecording(b){
   const host=$('player'), active=b.getAttribute('aria-pressed')==='true';
   host.replaceChildren();host.hidden=active;
+  if(!active&&b.closest('.fault'))b.closest('.recording').after(host); // before the iframe goes in: moving one reloads it
   pane.querySelectorAll('[data-recording]').forEach(x=>x.setAttribute('aria-pressed','false'));
   if(active)return;
   b.setAttribute('aria-pressed','true');
@@ -3678,7 +3777,7 @@ function renderJobs() {
 }
 function jobState(job, k) { const out = new Set(); for (let s = 0; s <= k; s++) { (job.steps[s].out || []).forEach((x) => out.add(x)); (job.steps[s].in || []).forEach((x) => out.delete(x)); } return out; }
 function startJob(id) {
-  closePiece();
+  if (FX) endFix(false); closePiece();
   S.job = id; S.step = 0; S.sel = null; S.diag = null; if (S.tab !== 'jobs') { S.tab = 'jobs'; markTab('jobs'); }
   const job = JOBS.find((j) => j.id === id); const all = [...new Set(job.steps.flatMap((s) => [...(s.out || []), ...(s.in || []), ...(s.focus || [])]))];
   if (!all.some((x) => parts[x].isCar)) setView('engine', false);
@@ -4171,6 +4270,7 @@ if(requestedGuide){
     button?.click();
   }
 }
-const wantPart = new URLSearchParams(location.search).get('part'); if (wantPart && parts[wantPart]) { select(wantPart, true); openPiece(wantPart, +new URLSearchParams(location.search).get('v') || 0); }
-window.__bench = { CU, openPiece, closePiece, bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, guides, prices, videos, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
+indexParts(parts);
+const wantPart = new URLSearchParams(location.search).get('part'); if (wantPart && parts[wantPart]) { const q = new URLSearchParams(location.search), num = (k) => q.has(k) ? Math.max(0, +q.get(k) - 1 || 0) : -1; openAt(wantPart, { v: +q.get('v') || 0, fault: num('broken'), fix: num('fix'), piece: num('piece') }); }
+window.__bench = { FAULTS, SOUNDS, COMMON, WHERE, find, stepsOf, startFix, fixGo, endFix, showFault, openAt, fx: () => FX, CU, openPiece, closePiece, bodyGLB: () => bodyGLB, env: () => envRT, renderer, gl: glState, S, parts, DIAG, guides, prices, videos, select, startJob, setTab, setView, setBody, setOpen, setQuality, useModel, removeModel, model: () => custom, cam: (p, t, fov) => { camTween = null; if (fov) { camera.fov = fov; if (fov < 5) { camera.far = 4000; camera.near = 400; controls.maxDistance = 4000; } camera.updateProjectionMatrix(); } camera.position.set(...p); controls.target.set(...t); controls.update(); }, camera, scene, THREE };
 </script>
